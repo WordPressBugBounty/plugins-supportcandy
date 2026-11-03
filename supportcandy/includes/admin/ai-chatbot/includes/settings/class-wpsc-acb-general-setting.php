@@ -60,113 +60,97 @@ if ( ! class_exists( 'WPSC_ACB_General_Setting' ) ) :
 			}
 			?>
 			<form action="#" onsubmit="return false;" class="wpsc-frm-acb-settings">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/chatbot-general/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
+
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Chatbot', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for="wpsc-acb-service-status"><?php esc_attr_e( 'AI Chatbot Status', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Shows the AI chatbot on your website. The chatbot only appears when this is enabled and your AI provider is connected.', 'supportcandy' ); ?></p>
+							<select id="wpsc-acb-service-status" name="acb-service-status" style="max-width: 250px;">
+								<option value="1" <?php selected( $acb_settings['status'], '1' ); ?>><?php esc_html_e( 'Enable', 'supportcandy' ); ?></option>
+								<option value="0" <?php selected( $acb_settings['status'], '0' ); ?>><?php esc_html_e( 'Disable', 'supportcandy' ); ?></option>
+							</select>
+						</div>
+						<div class="wpsc-input-group wpsc-acb-status-dependent" <?php echo '0' === (string) $acb_settings['status'] ? 'style="display:none;"' : ''; ?>>
+							<div class="label-container">
+								<label for="wpsc-acb-chat-show-footer-branding"><?php esc_attr_e( 'Show footer branding', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Shows a "Powered by" SupportCandy link at the bottom of the chat window, below the message box.', 'supportcandy' ); ?></p>
+							<div class="divide-bar">
+								<select id="wpsc-acb-chat-show-footer-branding" name="show-footer-branding" class="wpsc-acb-chat-show-footer-branding" style="max-width: 250px;">
+									<option <?php selected( $acb_settings['show-footer-branding'], '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
+									<option <?php selected( $acb_settings['show-footer-branding'], '0' ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
+								</select>
+							</div>
+						</div>
+						<div class="wpsc-input-group wpsc-acb-status-dependent" <?php echo '0' === (string) $acb_settings['status'] ? 'style="display:none;"' : ''; ?>>
+							<div class="label-container">
+								<label for="wpsc-acb-custom-prompt"><?php esc_attr_e( 'Chatbot Custom Prompt (Additional instructions)', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Extra instructions added to the chatbot\'s built-in prompt for every conversation. Leave empty to use only the built-in prompt.', 'supportcandy' ); ?></p>
+							<textarea id="wpsc-acb-custom-prompt" name="custom-prompt" rows="4"><?php echo esc_textarea( $acb_settings['custom-prompt'] ); ?></textarea>
+						</div>
+					</div>
 				</div>
 
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for="wpsc-acb-service-status"><?php esc_attr_e( 'AI Chatbot Status', 'supportcandy' ); ?></label>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Greeting Bubble', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for="wpsc-acb-sessions-popup-delay-status"><?php esc_attr_e( 'Greeting Bubble Status', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Shows the greeting message in a small bubble next to the chatbot launcher, inviting visitors to open the chat. It is not shown if the visitor already has an active chat session.', 'supportcandy' ); ?></p>
+							<select id="wpsc-acb-sessions-popup-delay-status" name="popup-delay-status" style="max-width: 250px;">
+								<option value="1" <?php selected( $acb_settings['popup-delay-status'], '1' ); ?>><?php esc_html_e( 'Enable', 'supportcandy' ); ?></option>
+								<option value="0" <?php selected( $acb_settings['popup-delay-status'], '0' ); ?>><?php esc_html_e( 'Disable', 'supportcandy' ); ?></option>
+							</select>
+						</div>
+						<div class="wpsc-input-group wpsc-acb-popup-delay-dependent" <?php echo '0' === (string) $acb_settings['popup-delay-status'] ? 'style="display:none;"' : ''; ?>>
+							<div class="label-container">
+								<label for="wpsc-acb-sessions-popup-delay"><?php esc_attr_e( 'Greeting Bubble Delay', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Number of seconds to wait after the page loads before the greeting bubble appears.', 'supportcandy' ); ?></p>
+							<input type="number" id="wpsc-acb-sessions-popup-delay" name="popup-delay" value="<?php echo esc_attr( $acb_settings['popup-delay'] ); ?>" min="1" style="max-width: 100px;" />
+						</div>
+						<div class="wpsc-input-group wpsc-acb-popup-delay-dependent" <?php echo '0' === (string) $acb_settings['popup-delay-status'] ? 'style="display:none;"' : ''; ?>>
+							<div class="label-container">
+								<label for="wpsc-acb-sessions-popup-display-limit"><?php esc_attr_e( 'Greeting Bubble Display Limit', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Maximum number of times the greeting bubble is shown to the same visitor within 24 hours.', 'supportcandy' ); ?></p>
+							<input type="number" id="wpsc-acb-sessions-popup-display-limit" name="popup-display-limit" value="<?php echo esc_attr( $acb_settings['popup-display-limit'] ); ?>" min="1" style="max-width: 100px;" />
+						</div>
 					</div>
-					<select id="wpsc-acb-service-status" name="acb-service-status" style="max-width: 250px;">
-						<option value="1" <?php selected( $acb_settings['status'], '1' ); ?>><?php esc_html_e( 'Enable', 'supportcandy' ); ?></option>
-						<option value="0" <?php selected( $acb_settings['status'], '0' ); ?>><?php esc_html_e( 'Disable', 'supportcandy' ); ?></option>
-					</select>
-					<span class="extra-info">
-						<?php esc_attr_e( 'Enable this to power the AI chatbot on your website.', 'supportcandy' ); ?>
-					</span>
-				</div>
-				
-
-				<div class="wpsc-input-group wpsc-acb-status-dependent" <?php echo '0' === (string) $acb_settings['status'] ? 'style="display:none;"' : ''; ?>>
-					<div class="label-container">
-						<label for="wpsc-acb-delete-session"><?php esc_attr_e( 'Auto delete AI chatbot sessions', 'supportcandy' ); ?></label>
-					</div>
-					<div class="divide-bar">
-						<input type="number" class="wpsc-acb-delete-session" id="wpsc-acb-delete-session" name="delete-acb-session-time" value="<?php echo esc_attr( $acb_settings['delete-acb-session-time'] ); ?>" style="max-width: 100px;">
-						<select id="wpsc-acb-auto-delete-logs-unit" name="delete-acb-session-unit" class="wpsc-acb-auto-delete-logs-unit" style="max-width: 250px;">
-							<option <?php selected( $acb_settings['delete-acb-session-unit'], 'days' ); ?> value="days"><?php esc_attr_e( 'Day(s)', 'supportcandy' ); ?></option>
-							<option <?php selected( $acb_settings['delete-acb-session-unit'], 'month' ); ?> value="month"><?php esc_attr_e( 'Month(s)', 'supportcandy' ); ?></option>
-							<option <?php selected( $acb_settings['delete-acb-session-unit'], 'year' ); ?> value="year"><?php esc_attr_e( 'Year(s)', 'supportcandy' ); ?></option>
-						</select>
-					</div>
-					<span class="extra-info">
-						<?php esc_attr_e( 'Specify the duration after which AI chatbot logs should be automatically deleted.', 'supportcandy' ); ?>
-					</span>
-				</div>
-
-				<div class="wpsc-input-group wpsc-acb-status-dependent" <?php echo '0' === (string) $acb_settings['status'] ? 'style="display:none;"' : ''; ?>>
-					<div class="label-container">
-						<label for="wpsc-acb-chat-show-footer-branding"><?php esc_attr_e( 'Show footer branding', 'supportcandy' ); ?></label>
-					</div>
-					<div class="divide-bar">
-						<select id="wpsc-acb-chat-show-footer-branding" name="show-footer-branding" class="wpsc-acb-chat-show-footer-branding" style="max-width: 250px;">
-							<option <?php selected( $acb_settings['show-footer-branding'], '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
-							<option <?php selected( $acb_settings['show-footer-branding'], '0' ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
-						</select>
-					</div>
-					<span class="extra-info">
-						<?php esc_attr_e( 'Display the "Powered by SupportCandy" message in the chatbot footer.', 'supportcandy' ); ?>
-					</span>
 				</div>
 
-				<div class="wpsc-input-group wpsc-acb-status-dependent" <?php echo '0' === (string) $acb_settings['status'] ? 'style="display:none;"' : ''; ?>>
-					<div class="label-container">
-						<label for="wpsc-acb-sessions-per-page"><?php esc_attr_e( 'Number of sessions per page', 'supportcandy' ); ?></label>
+				<div class="wpsc-setting-group wpsc-acb-status-dependent" <?php echo '0' === (string) $acb_settings['status'] ? 'style="display:none;"' : ''; ?>>
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Sessions', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for="wpsc-acb-delete-session"><?php esc_attr_e( 'Auto delete AI chatbot sessions', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Chat sessions with no activity for longer than this are deleted automatically. Enter 0 to keep sessions forever.', 'supportcandy' ); ?></p>
+							<div class="divide-bar">
+								<input type="number" class="wpsc-acb-delete-session" id="wpsc-acb-delete-session" name="delete-acb-session-time" value="<?php echo esc_attr( $acb_settings['delete-acb-session-time'] ); ?>" style="max-width: 100px;">
+								<select id="wpsc-acb-auto-delete-logs-unit" name="delete-acb-session-unit" class="wpsc-acb-auto-delete-logs-unit" style="max-width: 250px;">
+									<option <?php selected( $acb_settings['delete-acb-session-unit'], 'days' ); ?> value="days"><?php esc_attr_e( 'Day(s)', 'supportcandy' ); ?></option>
+									<option <?php selected( $acb_settings['delete-acb-session-unit'], 'month' ); ?> value="month"><?php esc_attr_e( 'Month(s)', 'supportcandy' ); ?></option>
+									<option <?php selected( $acb_settings['delete-acb-session-unit'], 'year' ); ?> value="year"><?php esc_attr_e( 'Year(s)', 'supportcandy' ); ?></option>
+								</select>
+							</div>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for="wpsc-acb-sessions-per-page"><?php esc_attr_e( 'Number of sessions per page', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'How many chat sessions are listed per page on the AI Chatbot "Chat Sessions" admin page.', 'supportcandy' ); ?></p>
+							<input type="number" id="wpsc-acb-sessions-per-page" name="sessions-per-page" value="<?php echo esc_attr( $acb_settings['sessions-per-page'] ); ?>" min="1" style="max-width: 100px;" />
+						</div>
 					</div>
-					<input type="number" id="wpsc-acb-sessions-per-page" name="sessions-per-page" value="<?php echo esc_attr( $acb_settings['sessions-per-page'] ); ?>" min="1" style="max-width: 100px;" />
-					<span class="extra-info">
-						<?php esc_attr_e( 'Set the number of chat sessions to display per page.', 'supportcandy' ); ?>
-					</span>
-				</div>
-
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for="wpsc-acb-sessions-popup-delay-status"><?php esc_attr_e( 'Greeting Bubble Status', 'supportcandy' ); ?></label>
-					</div>
-					<select id="wpsc-acb-sessions-popup-delay-status" name="popup-delay-status" style="max-width: 250px;">
-						<option value="1" <?php selected( $acb_settings['popup-delay-status'], '1' ); ?>><?php esc_html_e( 'Enable', 'supportcandy' ); ?></option>
-						<option value="0" <?php selected( $acb_settings['popup-delay-status'], '0' ); ?>><?php esc_html_e( 'Disable', 'supportcandy' ); ?></option>
-					</select>
-					<span class="extra-info">
-						<?php esc_attr_e( 'Enable to automatically show a small greeting bubble near the chatbot launcher after the Greeting Bubble Delay below, up to the Greeting Bubble Display Limit. The chatbot itself never opens automatically - the bubble only invites the visitor to open it. Disable to turn off the automatic bubble entirely - visitors can still open the chatbot manually.', 'supportcandy' ); ?>
-					</span>
-				</div>
-
-				<div class="wpsc-input-group wpsc-acb-popup-delay-dependent" <?php echo '0' === (string) $acb_settings['popup-delay-status'] ? 'style="display:none;"' : ''; ?>>
-					<div class="label-container">
-						<label for="wpsc-acb-sessions-popup-delay"><?php esc_attr_e( 'Greeting Bubble Delay', 'supportcandy' ); ?></label>
-					</div>
-					<input type="number" id="wpsc-acb-sessions-popup-delay" name="popup-delay" value="<?php echo esc_attr( $acb_settings['popup-delay'] ); ?>" min="1" style="max-width: 100px;" />
-					<span class="extra-info">
-						<?php esc_attr_e( 'Time to wait before showing the greeting bubble after a visitor lands on the site. (e.g., after 10 seconds of site visit).', 'supportcandy' ); ?>
-					</span>
-				</div>
-
-				<div class="wpsc-input-group wpsc-acb-popup-delay-dependent" <?php echo '0' === (string) $acb_settings['popup-delay-status'] ? 'style="display:none;"' : ''; ?>>
-					<div class="label-container">
-						<label for="wpsc-acb-sessions-popup-display-limit"><?php esc_attr_e( 'Greeting Bubble Display Limit', 'supportcandy' ); ?></label>
-					</div>
-					<input type="number" id="wpsc-acb-sessions-popup-display-limit" name="popup-display-limit" value="<?php echo esc_attr( $acb_settings['popup-display-limit'] ); ?>" min="1" style="max-width: 100px;" />
-					<span class="extra-info">
-						<?php esc_attr_e( 'Maximum number of times the greeting bubble is shown to the same visitor within 24 hours, shared across all of their open browser tabs. (e.g., show only 3 times, then stop until the 24 hours are up)', 'supportcandy' ); ?>
-					</span>
-				</div>
-
-				<div class="wpsc-input-group wpsc-acb-status-dependent" <?php echo '0' === (string) $acb_settings['status'] ? 'style="display:none;"' : ''; ?>>
-					<div class="label-container">
-						<label for="wpsc-acb-custom-prompt"><?php esc_attr_e( 'Chatbot Custom Prompt (Additional instructions)', 'supportcandy' ); ?></label>
-					</div>
-					<textarea id="wpsc-acb-custom-prompt" name="custom-prompt" rows="4"><?php echo esc_textarea( $acb_settings['custom-prompt'] ); ?></textarea>
-					<span class="extra-info">
-					<?php esc_attr_e( 'Add extra instructions for the chatbot, such as tone of voice, business specific rules, or things it should always mention or avoid. These instructions are appended to the chatbot\'s system prompt and applied to every conversation.', 'supportcandy' ); ?>
-					</span>
 				</div>
 
 				<input type="hidden" name="action" value="wpsc_set_acb_settings">

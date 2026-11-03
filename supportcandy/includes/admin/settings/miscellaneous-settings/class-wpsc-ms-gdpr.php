@@ -44,12 +44,12 @@ if ( ! class_exists( 'WPSC_MS_GDPR' ) ) :
 			$gdpr      = apply_filters(
 				'wpsc_gdpr_settings',
 				array(
-					'allow-gdpr'                   => 1,
+					'allow-gdpr'                   => 0,
 					'gdpr-text'                    => $gdpr_text,
 					'personal-data-retention-time' => 0,
 					'personal-data-retention-unit' => 'days',
 					'editor'                       => 'html',
-					'allow-gdpr-reg-user'          => 1,
+					'allow-gdpr-reg-user'          => 0,
 					'gdpr-text-reg-user'           => $gdpr_text,
 					'editor-reg-user'              => 'html',
 					'ip-address-collection'        => 1,
@@ -73,95 +73,103 @@ if ( ! class_exists( 'WPSC_MS_GDPR' ) ) :
 			$settings = get_option( 'wpsc-gdpr-settings', array() );?>
 
 			<form action="#" onsubmit="return false;" class="wpsc-frm-ms-gdpr">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/gdpr/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
-				<h3><?php esc_attr_e( 'Create ticket form', 'supportcandy' ); ?></h3>
 
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></label>
-					</div>
-					<select id="wpsc-allow-gdpr" name="allow-gdpr">
-						<option <?php selected( $settings['allow-gdpr'], 1 ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
-						<option <?php selected( $settings['allow-gdpr'], 0 ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
-					</select>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Checkbox text', 'supportcandy' ); ?></label>
-					</div>
-					<div class="textarea-container ">
-						<div class="wpsc_tinymce_editor_btns">
-							<div class="inner-container">
-								<button class="visual wpsc-switch-editor wpsc-switch-editor-ct <?php echo esc_attr( $settings['editor'] ) == 'html' ? 'active' : ''; ?>" type="button" onclick="wpsc_get_tinymce(this, 'gdpr-text','gdpr_body');"><?php esc_attr_e( 'Visual', 'supportcandy' ); ?></button>
-								<button class="text wpsc-switch-editor wpsc-switch-editor-ct <?php echo esc_attr( $settings['editor'] ) == 'text' ? 'active' : ''; ?>" type="button" onclick="wpsc_get_textarea(this, 'gdpr-text')"><?php esc_attr_e( 'Text', 'supportcandy' ); ?></button>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Create ticket form', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Adds a required GDPR consent checkbox to the create ticket form. The ticket cannot be submitted until it is checked.', 'supportcandy' ); ?></p>
+							<select id="wpsc-allow-gdpr" name="allow-gdpr">
+								<option <?php selected( $settings['allow-gdpr'], 1 ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
+								<option <?php selected( $settings['allow-gdpr'], 0 ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
+							</select>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Checkbox text', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Consent text shown next to the GDPR checkbox on the create ticket form.', 'supportcandy' ); ?></p>
+							<div class="textarea-container ">
+								<div class="wpsc_tinymce_editor_btns">
+									<div class="inner-container">
+										<button class="visual wpsc-switch-editor wpsc-switch-editor-ct <?php echo esc_attr( $settings['editor'] ) == 'html' ? 'active' : ''; ?>" type="button" onclick="wpsc_get_tinymce(this, 'gdpr-text','gdpr_body');"><?php esc_attr_e( 'Visual', 'supportcandy' ); ?></button>
+										<button class="text wpsc-switch-editor wpsc-switch-editor-ct <?php echo esc_attr( $settings['editor'] ) == 'text' ? 'active' : ''; ?>" type="button" onclick="wpsc_get_textarea(this, 'gdpr-text')"><?php esc_attr_e( 'Text', 'supportcandy' ); ?></button>
+									</div>
+								</div>
+								<?php
+								$gdpr_text = $settings['gdpr-text'] ? WPSC_Translations::get( 'wpsc-gdpr', stripslashes( $settings['gdpr-text'] ) ) : stripslashes( $settings['gdpr-text'] );
+								?>
+								<textarea name="gdpr-text" id="gdpr-text" class="wpsc_textarea"><?php echo wp_kses_post( $gdpr_text ); ?></textarea>
 							</div>
 						</div>
-						<?php
-						$gdpr_text = $settings['gdpr-text'] ? WPSC_Translations::get( 'wpsc-gdpr', stripslashes( $settings['gdpr-text'] ) ) : stripslashes( $settings['gdpr-text'] );
-						?>
-						<textarea name="gdpr-text" id="gdpr-text" class="wpsc_textarea"><?php echo wp_kses_post( $gdpr_text ); ?></textarea>
-					</div>
-				</div>
 
-				<hr>
-				<h3><?php esc_attr_e( 'Registration form', 'supportcandy' ); ?></h3>
 				
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></label>
 					</div>
-					<select id="wpsc-allow-gdpr-reg-user" name="allow-gdpr-reg-user">
-						<option <?php selected( $settings['allow-gdpr-reg-user'], 1 ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
-						<option <?php selected( $settings['allow-gdpr-reg-user'], 0 ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
-					</select>
 				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Checkbox text', 'supportcandy' ); ?></label>
-					</div>
-					<div class="textarea-container ">
-						<div class="wpsc_tinymce_editor_btns">
-							<div class="inner-container">
-								<button class="visual wpsc-switch-editor wpsc-switch-editor-reg-user <?php echo esc_attr( $settings['editor-reg-user'] ) == 'html' ? 'active' : ''; ?>" type="button" onclick="wpsc_get_tinymce(this, 'gdpr-text-reg-user','gdpr_body');"><?php esc_attr_e( 'Visual', 'supportcandy' ); ?></button>
-								<button class="text wpsc-switch-editor wpsc-switch-editor-reg-user <?php echo esc_attr( $settings['editor-reg-user'] ) == 'text' ? 'active' : ''; ?>" type="button" onclick="wpsc_get_textarea(this, 'gdpr-text-reg-user')"><?php esc_attr_e( 'Text', 'supportcandy' ); ?></button>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Registration form', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Adds a required GDPR consent checkbox to the SupportCandy registration form. Users must check it to register.', 'supportcandy' ); ?></p>
+							<select id="wpsc-allow-gdpr-reg-user" name="allow-gdpr-reg-user">
+								<option <?php selected( $settings['allow-gdpr-reg-user'], 1 ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
+								<option <?php selected( $settings['allow-gdpr-reg-user'], 0 ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
+							</select>
+						</div>
+						<div class="wpsc-input-group" data-depends-on="allow-gdpr-reg-user" data-depends-value="1">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Checkbox text', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Consent text shown next to the GDPR checkbox on the registration form.', 'supportcandy' ); ?></p>
+							<div class="textarea-container ">
+								<div class="wpsc_tinymce_editor_btns">
+									<div class="inner-container">
+										<button class="visual wpsc-switch-editor wpsc-switch-editor-reg-user <?php echo esc_attr( $settings['editor-reg-user'] ) == 'html' ? 'active' : ''; ?>" type="button" onclick="wpsc_get_tinymce(this, 'gdpr-text-reg-user','gdpr_body');"><?php esc_attr_e( 'Visual', 'supportcandy' ); ?></button>
+										<button class="text wpsc-switch-editor wpsc-switch-editor-reg-user <?php echo esc_attr( $settings['editor-reg-user'] ) == 'text' ? 'active' : ''; ?>" type="button" onclick="wpsc_get_textarea(this, 'gdpr-text-reg-user')"><?php esc_attr_e( 'Text', 'supportcandy' ); ?></button>
+									</div>
+								</div>
+								<?php
+								$gdpr_text = $settings['gdpr-text-reg-user'] ? WPSC_Translations::get( 'wpsc-gdpr-reg-user', stripslashes( $settings['gdpr-text-reg-user'] ) ) : stripslashes( $settings['gdpr-text-reg-user'] );
+								?>
+								<textarea name="gdpr-text-reg-user" id="gdpr-text-reg-user" class="wpsc_textarea"><?php echo wp_kses_post( $gdpr_text ); ?></textarea>
 							</div>
 						</div>
-						<?php
-						$gdpr_text = $settings['gdpr-text-reg-user'] ? WPSC_Translations::get( 'wpsc-gdpr-reg-user', stripslashes( $settings['gdpr-text-reg-user'] ) ) : stripslashes( $settings['gdpr-text-reg-user'] );
-						?>
-						<textarea name="gdpr-text-reg-user" id="gdpr-text-reg-user" class="wpsc_textarea"><?php echo wp_kses_post( $gdpr_text ); ?></textarea>
 					</div>
 				</div>
-				<hr>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Personal data retention', 'supportcandy' ); ?></label>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Data & Privacy', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Personal data retention', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Tickets not updated for this long are made anonymous: the customer is replaced with an anonymous user and fields marked as personal info are cleared. Set 0 to turn off.', 'supportcandy' ); ?></p>
+							<div class="divide-bar">
+								<input type="number" id="wpsc-personal-data-retention-time" name="personal-data-retention-time" value="<?php echo esc_attr( $settings['personal-data-retention-time'] ); ?>">
+								<select id="wpsc-personal-data-retention-unit" name="personal-data-retention-unit">
+									<option <?php selected( $settings['personal-data-retention-unit'], 'days' ); ?> value="days"><?php esc_attr_e( 'Day(s)', 'supportcandy' ); ?></option>
+									<option <?php selected( $settings['personal-data-retention-unit'], 'month' ); ?> value="month"><?php esc_attr_e( 'Month(s)', 'supportcandy' ); ?></option>
+									<option <?php selected( $settings['personal-data-retention-unit'], 'year' ); ?> value="year"><?php esc_attr_e( 'Year(s)', 'supportcandy' ); ?></option>
+								</select>  
+							</div>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'IP Address Collection', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Saves the user\'s IP address with new tickets and replies. When disabled, no IP address is stored.', 'supportcandy' ); ?></p>
+							<select id="wpsc-ip-address-collection" name="ip-address-collection">
+								<option <?php selected( $settings['ip-address-collection'], 1 ); ?> value="1"><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></option>
+								<option <?php selected( $settings['ip-address-collection'], 0 ); ?> value="0"><?php esc_attr_e( 'Disable', 'supportcandy' ); ?></option>
+							</select>
+						</div>
 					</div>
-					<div class="divide-bar">
-						<input type="number" id="wpsc-personal-data-retention-time" name="personal-data-retention-time" value="<?php echo esc_attr( $settings['personal-data-retention-time'] ); ?>">
-						<select id="wpsc-personal-data-retention-unit" name="personal-data-retention-unit">
-							<option <?php selected( $settings['personal-data-retention-unit'], 'days' ); ?> value="days"><?php esc_attr_e( 'Day(s)', 'supportcandy' ); ?></option>
-							<option <?php selected( $settings['personal-data-retention-unit'], 'month' ); ?> value="month"><?php esc_attr_e( 'Month(s)', 'supportcandy' ); ?></option>
-							<option <?php selected( $settings['personal-data-retention-unit'], 'year' ); ?> value="year"><?php esc_attr_e( 'Year(s)', 'supportcandy' ); ?></option>
-						</select>  
-					</div>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'IP Address Collection', 'supportcandy' ); ?></label>
-					</div>
-					<select id="wpsc-ip-address-collection" name="ip-address-collection">
-						<option <?php selected( $settings['ip-address-collection'], 1 ); ?> value="1"><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></option>
-						<option <?php selected( $settings['ip-address-collection'], 0 ); ?> value="0"><?php esc_attr_e( 'Disable', 'supportcandy' ); ?></option>
-					</select>
 				</div>
 				<?php do_action( 'wpsc_ms_gdpr' ); ?>
 				<input type="hidden" name="action" value="wpsc_set_ms_gdpr">
@@ -169,6 +177,7 @@ if ( ! class_exists( 'WPSC_MS_GDPR' ) ) :
 				<input id="editor-reg-user" type="hidden" name="editor-reg-user" value="<?php echo esc_attr( $settings['editor-reg-user'] ); ?>">
 				<input type="hidden" name="_ajax_nonce" value="<?php echo esc_attr( wp_create_nonce( 'wpsc_set_ms_gdpr' ) ); ?>">
 			</form>
+			<script>wpsc_init_dependent_fields( jQuery( '.wpsc-frm-ms-gdpr' ) );</script>
 			<script>
 				<?php
 				if ( $settings['editor'] == 'html' ) {
@@ -443,7 +452,7 @@ if ( ! class_exists( 'WPSC_MS_GDPR' ) ) :
 		/**
 		 * Register privacy exporters
 		 *
-		 * @param array $exporters - privacy expoters.
+		 * @param array $exporters - privacy exporters.
 		 * @return array
 		 */
 		public static function wpsc_register_privacy_exporters( $exporters ) {
@@ -610,7 +619,7 @@ if ( ! class_exists( 'WPSC_MS_GDPR' ) ) :
 		/**
 		 * Register privacy erasers
 		 *
-		 * @param array $erasers - rpivacy erasers.
+		 * @param array $erasers - privacy erasers.
 		 * @return array
 		 */
 		public static function wpsc_register_privacy_erasers( $erasers = array() ) {
@@ -665,7 +674,7 @@ if ( ! class_exists( 'WPSC_MS_GDPR' ) ) :
 			WPSC_Customer::destroy( $customer );
 
 			/* translators: %s: email address */
-			$message = sprintf( __( 'Tickets of customer having email %s has been anonymized.', 'supportcandy' ), $email_address );
+			$message = sprintf( __( 'Tickets of customer having email %s have been anonymized.', 'supportcandy' ), $email_address );
 			return array(
 				'items_removed'  => true,
 				'items_retained' => false,

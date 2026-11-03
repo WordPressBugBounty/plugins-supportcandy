@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! class_exists( 'WPSC_Onboarding_Step_Whats_Next' ) ) :
 
 	/**
-	 * Onboarding step 8: What's Next - optional add-ons showcase.
+	 * Onboarding step 4: What's Next - optional add-ons showcase.
 	 *
 	 * Visually similar to (and reuses the same images/links as) the existing
 	 * WPSC_Addons showcase page, curated down to a handful of add-ons most

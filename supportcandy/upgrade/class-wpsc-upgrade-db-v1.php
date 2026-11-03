@@ -26,7 +26,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V1' ) ) :
 			add_action( 'admin_menu', array( __CLASS__, 'load_admin_menus' ), 11 );
 			add_action( 'admin_enqueue_scripts', 'wpsc_upgrade_enqueue_scripts' );
 
-			// register custom post typs for upgrade.
+			// register custom post types for upgrade.
 			add_action( 'init', 'wpsc_upgrade_register_post_type' );
 
 			// check compatibility.
@@ -203,7 +203,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V1' ) ) :
 		}
 
 		/**
-		 * Check v3 compatiblity of current installation
+		 * Check v3 compatibility of current installation
 		 *
 		 * @return void
 		 */
@@ -2311,7 +2311,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V1' ) ) :
 			// reply form position.
 			$position = get_option( 'wpsc_reply_form_position' );
 			$gs['reply-form-position'] = $position == 1 ? 'top' : 'bottom';
-			// ticket alice.
+			// ticket alias.
 			$gs['ticket-alice'] = get_option( 'wpsc_ticket_alice' );
 			// Attachment max filesize.
 			$file_attachments['attachments-max-filesize'] = get_option( 'wpsc_attachment_max_filesize' );

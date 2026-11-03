@@ -105,7 +105,7 @@ if ( ! class_exists( 'WPSC_Log' ) ) :
 		/**
 		 * Model constructor
 		 *
-		 * @param int $id - Optional. Data record id to retrive object for.
+		 * @param int $id - Optional. Data record id to retrieve object for.
 		 */
 		public function __construct( $id = 0 ) {
 

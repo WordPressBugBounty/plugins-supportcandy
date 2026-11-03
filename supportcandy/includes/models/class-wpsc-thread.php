@@ -148,7 +148,7 @@ if ( ! class_exists( 'WPSC_Thread' ) ) :
 		/**
 		 * Model constructor
 		 *
-		 * @param int $id - Optional. Data record id to retrive object for.
+		 * @param int $id - Optional. Data record id to retrieve object for.
 		 */
 		public function __construct( $id = 0 ) {
 
@@ -510,7 +510,7 @@ if ( ! class_exists( 'WPSC_Thread' ) ) :
 		/**
 		 * Add ticket search compatibility for fields of this custom field type.
 		 *
-		 * @param array  $sql - Array of sql peices that can be joined later.
+		 * @param array  $sql - Array of sql pieces that can be joined later.
 		 * @param array  $filter - User filter.
 		 * @param array  $custom_fields - Custom fields array applicable for search.
 		 * @param string $search - search string.

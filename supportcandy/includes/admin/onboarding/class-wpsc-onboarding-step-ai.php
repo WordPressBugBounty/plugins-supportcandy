@@ -33,7 +33,7 @@ if ( ! class_exists( 'WPSC_Onboarding_Step_AI' ) ) :
 			$max_tokens  = ! empty( $ai_settings['max-tokens'] ) ? intval( $ai_settings['max-tokens'] ) : 4096;
 			?>
 			<div class="wpsc-onboarding-step">
-				<h2><?php esc_attr_e( 'AI Assistant & Chatbot', 'supportcandy' ); ?></h2>
+				<h2><?php esc_attr_e( 'AI Assistant & Chatbot (Optional)', 'supportcandy' ); ?></h2>
 				<p class="wpsc-onboarding-step-desc">
 					<?php esc_attr_e( 'AI Assistant and Chatbot can help your support team summarize tickets, draft replies, answer customer questions, and provide AI-powered support using your configured knowledge. This is entirely optional and can be set up anytime later from Settings.', 'supportcandy' ); ?>
 				</p>

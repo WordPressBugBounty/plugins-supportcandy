@@ -152,7 +152,7 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 				$this->agent    = $agent;
 			}
 
-			// set leval.
+			// set level.
 			if ( WPSC_Functions::is_site_admin() ) {
 				$this->level = 'admin';
 			} elseif ( $this->is_agent ) {
@@ -812,6 +812,10 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 
 			$data = apply_filters( 'wpsc_register_user_data', $data );
 
+			if ( ! WPSC_Email_OTP::can_send( $email_address ) ) {
+				wp_send_json_error( __( 'Too many requests. Please try again later.', 'supportcandy' ), 429 );
+			}
+
 			$otp = WPSC_Email_OTP::insert(
 				array(
 					'email'       => $email_address,
@@ -933,8 +937,7 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 				)
 			);
 			if ( is_wp_error( $user_id ) ) {
-				wp_send_json( array( 'isSuccess' => 0 ) );
-				wp_die();
+				wp_send_json_error( wp_strip_all_tags( $user_id->get_error_message() ), 400 );
 			}
 
 			$user = wp_signon(
@@ -949,7 +952,7 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 		}
 
 		/**
-		 * User registrstion OTP email template section
+		 * User registration OTP email template section
 		 *
 		 * @param array $sections - section name.
 		 * @return array
@@ -1012,26 +1015,32 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 				wp_send_json_error( 'Bad request', 400 );
 			}
 
+			// The response must be the same whether or not the email belongs to a customer, so that it cannot be used to
+			// find out which emails are registered. The OTP is created and emailed only for existing customers.
 			$customer = WPSC_Customer::get_by_email( $email_address );
-			if ( ! $customer->id ) {
-				esc_attr_e( 'Invalid email address!', 'supportcandy' );
-				wp_die();
+			$can_send = WPSC_Email_OTP::can_send( $email_address );
+			$otp_id   = 0;
+			if ( $customer->id && $can_send ) {
+
+				$otp = WPSC_Email_OTP::insert(
+					array(
+						'email'       => $email_address,
+						'date_expiry' => ( new DateTime() )->add( new DateInterval( 'P1D' ) )->format( 'Y-m-d H:i:s' ),
+						'data'        => wp_json_encode(
+							array(
+								'email' => $email_address,
+							)
+						),
+					)
+				);
+
+				if ( $otp ) {
+					// Send OTP for login.
+					WPSC_EN_Guest_Login_OTP::send_otp( $otp );
+					$otp_id = $otp->id;
+				}
 			}
-
-			$otp = WPSC_Email_OTP::insert(
-				array(
-					'email'       => $email_address,
-					'date_expiry' => ( new DateTime() )->add( new DateInterval( 'P1D' ) )->format( 'Y-m-d H:i:s' ),
-					'data'        => wp_json_encode(
-						array(
-							'email' => $email_address,
-						)
-					),
-				)
-			);
-
-			// Send OTP for login.
-			WPSC_EN_Guest_Login_OTP::send_otp( $otp );
+			$otp_id = $otp_id ? $otp_id : WPSC_Email_OTP::get_decoy_id();
 			?>
 
 			<h2><?php esc_attr_e( 'Please sign in', 'supportcandy' ); ?></h2>
@@ -1040,7 +1049,7 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 				<input type="text" name="otp" autocomplete="off"/>
 				<button class="wpsc-button normal primary" onclick="wpsc_confirm_guest_login(this)"><?php esc_attr_e( 'Submit', 'supportcandy' ); ?></button>
 				<input type="hidden" name="action" value="wpsc_confirm_guest_login"/>
-				<input type="hidden" name="otp_id" value="<?php echo esc_attr( $otp->id ); ?>">
+				<input type="hidden" name="otp_id" value="<?php echo esc_attr( $otp_id ); ?>">
 				<input type="hidden" name="_ajax_nonce" value="<?php echo esc_attr( wp_create_nonce( 'wpsc_confirm_guest_login' ) ); ?>">
 			</form>
 			<?php
@@ -1054,9 +1063,8 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 		 */
 		public static function confirm_guest_login() {
 
-			// Add rate limiting.
-			$ip_address = WPSC_DF_IP_Address::get_current_user_ip();
-			$attempt_key = 'wpsc_otp_attempts_' . md5( $ip_address );
+			// Add rate limiting. Keyed on the client, independent of the IP address collection setting.
+			$attempt_key = 'wpsc_otp_attempts_' . WPSC_Email_OTP::get_client_key();
 			$attempts = get_transient( $attempt_key );
 			$attempts = $attempts ? $attempts : 1;
 
@@ -1084,12 +1092,9 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 				wp_send_json_error( 'Bad request', 400 );
 			}
 
+			// Unknown OTP ids are treated like a wrong code so that the response does not reveal whether an OTP exists.
 			$otp = new WPSC_Email_OTP( $id );
-			if ( ! $otp->id ) {
-				wp_send_json_error( 'Bad request', 400 );
-			}
-
-			if ( ! $otp->is_valid( $verification_otp ) ) {
+			if ( ! $otp->id || ! $otp->is_valid( $verification_otp ) ) {
 
 				// Increment attempt counter.
 				++$attempts;
@@ -1102,7 +1107,9 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 				set_transient( $otp_attempt_key, $otp_attempts, 600 );
 
 				if ( $otp_attempts >= 3 ) {
-					WPSC_Email_OTP::destroy( $otp );
+					if ( $otp->id ) {
+						WPSC_Email_OTP::destroy( $otp );
+					}
 					wp_send_json_error( 'OTP has been invalidated due to too many failed attempts', 403 );
 				}
 
@@ -1150,9 +1157,37 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 				'token' => $data['auth_token'],
 			);
 
-			setcookie( 'wpsc_guest_login_auth', wp_json_encode( $auth ), $otp->date_expiry->getTimestamp(), '/' );
+			self::set_guest_login_cookie( wp_json_encode( $auth ), $otp->date_expiry->getTimestamp() );
 
 			wp_send_json( array( 'isSuccess' => 1 ) );
+		}
+
+		/**
+		 * Set (or clear, with an empty value) the guest login cookie. HttpOnly keeps it away from scripts, Secure
+		 * limits it to HTTPS where available, and SameSite=Lax keeps it from being sent with cross-site requests other
+		 * than top-level navigation (needed for ticket links in emails).
+		 *
+		 * @param string $value - cookie value.
+		 * @param int    $expires - expiry timestamp.
+		 * @return void
+		 */
+		public static function set_guest_login_cookie( $value, $expires ) {
+
+			if ( headers_sent() ) {
+				return;
+			}
+
+			setcookie(
+				'wpsc_guest_login_auth',
+				$value,
+				array(
+					'expires'  => $expires,
+					'path'     => '/',
+					'secure'   => is_ssl(),
+					'httponly' => true,
+					'samesite' => 'Lax',
+				)
+			);
 		}
 
 		/**
@@ -1248,7 +1283,7 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 
 			if ( $otp ) :
 				WPSC_Email_OTP::destroy( $otp[0] );
-				@setcookie( 'wpsc_guest_login_auth', '', time(), '/' ); //phpcs:ignore
+				self::set_guest_login_cookie( '', time() );
 			endif;
 
 			if ( $current_user->ID ) {

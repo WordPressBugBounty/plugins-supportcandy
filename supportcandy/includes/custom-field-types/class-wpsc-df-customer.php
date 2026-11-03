@@ -148,7 +148,7 @@ if ( ! class_exists( 'WPSC_DF_Customer' ) ) :
 		public static $has_macro = false;
 
 		/**
-		 * Set whether fields of this custom field type is applicalbe for search on ticket list page.
+		 * Set whether fields of this custom field type is applicable for search on ticket list page.
 		 *
 		 * @var boolean
 		 */
@@ -250,7 +250,7 @@ if ( ! class_exists( 'WPSC_DF_Customer' ) ) :
 		 *
 		 * @param string            $operator - condition operator on which operands should be returned.
 		 * @param WPSC_Custom_Field $cf - custom field object.
-		 * @param array             $filter - Exising functions (if any).
+		 * @param array             $filter - Existing functions (if any).
 		 * @return void
 		 */
 		public static function get_operands( $operator, $cf, $filter = array() ) {
@@ -435,7 +435,7 @@ if ( ! class_exists( 'WPSC_DF_Customer' ) ) :
 		 *
 		 * @param array   $data - Array of values to to stored in ticket in an insert function.
 		 * @param array   $custom_fields - Array containing all applicable custom fields indexed by unique custom field types.
-		 * @param boolean $is_my_profile - Whether it or not it is created from my-profile. This function is used by create ticket as well as my-profile. Due to customer fields handling is done same way, this flag gives apportunity to identify where it being called.
+		 * @param boolean $is_my_profile - Whether it or not it is created from my-profile. This function is used by create ticket as well as my-profile. Due to customer fields handling is done same way, this flag gives opportunity to identify where it being called.
 		 * @return array
 		 */
 		public static function set_create_ticket_data( $data, $custom_fields, $is_my_profile ) {
@@ -513,7 +513,7 @@ if ( ! class_exists( 'WPSC_DF_Customer' ) ) :
 		/**
 		 * Add ticket search compatibility for fields of this custom field type.
 		 *
-		 * @param array  $sql - Array of sql peices that can be joined later.
+		 * @param array  $sql - Array of sql pieces that can be joined later.
 		 * @param array  $filter - User filter.
 		 * @param array  $custom_fields - Custom fields array applicable for search.
 		 * @param string $search - search string.
@@ -575,6 +575,7 @@ if ( ! class_exists( 'WPSC_DF_Customer' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Extra info', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Help text shown with the field in the ticket form.', 'supportcandy' ); ?></p>
 					<input name="extra_info" type="text" value="<?php echo esc_attr( $cf->extra_info ); ?>" autocomplete="off" />
 				</div>
 				<?php
@@ -662,6 +663,7 @@ if ( ! class_exists( 'WPSC_DF_Customer' ) ) :
 			}
 
 			$current_user = WPSC_Current_User::$current_user;
+			$filter_items = array();
 			if ( $current_user->is_agent ) {
 				$filter_items = get_option( 'wpsc-atl-filter-items', array() );
 			} elseif ( $current_user->is_customer && ! $current_user->is_agent ) {

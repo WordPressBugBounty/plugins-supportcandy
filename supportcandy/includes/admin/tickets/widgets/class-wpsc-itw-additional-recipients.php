@@ -205,7 +205,7 @@ if ( ! class_exists( 'WPSC_ITW_Additional_Recipients' ) ) :
 		}
 
 		/**
-		 * Set additinal recipients
+		 * Set additional recipients
 		 * Ignore phpcs nonce issue as we already checked where it is called from.
 		 *
 		 * @return void
@@ -271,12 +271,14 @@ if ( ! class_exists( 'WPSC_ITW_Additional_Recipients' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Title', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Heading shown on the widget in the ticket page.', 'supportcandy' ); ?></p>
 					<input name="label" type="text" value="<?php echo esc_attr( $additional_recipients['title'] ); ?>" autocomplete="off">
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Shows or hides this widget on the ticket page.', 'supportcandy' ); ?></p>
 					<select name="is_enable">
 						<option <?php selected( $additional_recipients['is_enable'], '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $additional_recipients['is_enable'], '0' ); ?>  value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -286,6 +288,7 @@ if ( ! class_exists( 'WPSC_ITW_Additional_Recipients' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allowed for customer', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Lets customers see this widget on their own tickets.', 'supportcandy' ); ?></p>
 					<select id="allow-customer" name="allow-customer">
 						<option <?php selected( $additional_recipients['allow-customer'], '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $additional_recipients['allow-customer'], '0' ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -295,6 +298,7 @@ if ( ! class_exists( 'WPSC_ITW_Additional_Recipients' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allowed agent roles', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Agents with these roles can see this widget.', 'supportcandy' ); ?></p>
 					<select multiple id="wpsc-select-agents" name="agents[]" placeholder="search agent...">
 						<?php
 						foreach ( $roles as $key => $role ) :

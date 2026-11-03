@@ -101,7 +101,7 @@ if ( ! class_exists( 'WPSC_Ticket' ) ) :
 		/**
 		 * Model constructor
 		 *
-		 * @param int $id - Optional. Data record id to retrive object for.
+		 * @param int $id - Optional. Data record id to retrieve object for.
 		 */
 		public function __construct( $id = 0 ) {
 
@@ -740,7 +740,7 @@ if ( ! class_exists( 'WPSC_Ticket' ) ) :
 					if ( $agent->is_agentgroup ) {
 						continue;
 					}
-					if ( $agent_roles[ $agent->role ]['caps']['view-assigned-me'] ) {
+					if ( isset( $agent_roles[ $agent->role ] ) && $agent_roles[ $agent->role ]['caps']['view-assigned-me'] ) {
 						$agents[] = $agent;
 					}
 				}
@@ -846,7 +846,7 @@ if ( ! class_exists( 'WPSC_Ticket' ) ) :
 					if ( $agent->is_agentgroup ) {
 						continue;
 					}
-					if ( $agent_roles[ $agent->role ]['caps']['view-assigned-me'] ) {
+					if ( isset( $agent_roles[ $agent->role ] ) && $agent_roles[ $agent->role ]['caps']['view-assigned-me'] ) {
 						$agents[] = $agent;
 					}
 				}
@@ -1146,6 +1146,115 @@ if ( ! class_exists( 'WPSC_Ticket' ) ) :
 			}
 
 			return $result;
+		}
+
+		/**
+		 * Aggregate per-ticket values over the tickets matching a filter, optionally grouped. Each matching
+		 * ticket is one row of the inner query (DISTINCT t.id), so a join that repeats ticket rows (e.g. a
+		 * description filter joining threads) can't count a ticket twice.
+		 *
+		 * Every value in $columns and $aggregates must be a trusted, hard-coded SQL expression - never build
+		 * it from user input. $columns are evaluated per ticket (alias t), $aggregates over those columns.
+		 *
+		 * @param array $filter - array containing array items like search, where, etc.
+		 * @param array $columns - map of column alias => raw SQL expression per ticket, e.g. 'frd' => 't.frd'.
+		 * @param array $aggregates - map of result key => raw SQL aggregate over the column aliases.
+		 * @param array $group_by - column aliases to group by (empty for a single row).
+		 * @return array Grouped: list of rows (group columns + aggregate keys). Not grouped: one row.
+		 */
+		public static function aggregate_rows( $filter, $columns, $aggregates, $group_by = array() ) {
+
+			global $wpdb;
+
+			$filter['is_active'] = isset( $filter['is_active'] ) ? $filter['is_active'] : 1;
+			$filter['orderby_slug'] = isset( $filter['orderby'] ) ? $filter['orderby'] : '';
+
+			$joins = self::get_joins( $filter );
+			$where = self::get_where( $filter );
+
+			$inner = array( 't.id AS wpsc_ticket_id' );
+			foreach ( $columns as $alias => $expr ) {
+				$inner[] = $expr . ' AS ' . $alias;
+			}
+
+			$select = $group_by;
+			foreach ( $aggregates as $key => $expr ) {
+				$select[] = $expr . ' AS ' . $key;
+			}
+
+			$sql  = 'SELECT ' . implode( ', ', $select ) . ' FROM (';
+			$sql .= 'SELECT DISTINCT ' . implode( ', ', $inner ) . ' FROM ' . $wpdb->prefix . 'psmsc_tickets t ' . $joins . $where;
+			$sql .= ') AS wpsc_ticket_rows';
+
+			if ( $group_by ) {
+				$sql .= ' GROUP BY ' . implode( ', ', $group_by );
+				return $wpdb->get_results( $sql, ARRAY_A );
+			}
+
+			$row = $wpdb->get_row( $sql, ARRAY_A );
+
+			$result = array();
+			foreach ( $aggregates as $key => $expr ) {
+				$result[ $key ] = isset( $row[ $key ] ) ? $row[ $key ] : null;
+			}
+
+			return $result;
+		}
+
+		/**
+		 * SQL subquery selecting the ids of the tickets matching a filter, for queries on related tables
+		 * (e.g. "logs of the tickets this agent can see": "l.ticket IN ( <subquery> )").
+		 *
+		 * @param array $filter - array containing array items like search, where, etc.
+		 * @return string
+		 */
+		public static function get_ids_subquery( $filter ) {
+
+			global $wpdb;
+
+			$filter['is_active'] = isset( $filter['is_active'] ) ? $filter['is_active'] : 1;
+			$filter['orderby_slug'] = isset( $filter['orderby'] ) ? $filter['orderby'] : '';
+
+			return 'SELECT DISTINCT t.id FROM ' . $wpdb->prefix . 'psmsc_tickets t ' . self::get_joins( $filter ) . self::get_where( $filter );
+		}
+
+		/**
+		 * Count threads of the given types created in a date range, grouped by author (customer id), over
+		 * the tickets matching a filter. E.g. replies each agent sent in a report period.
+		 *
+		 * @param array  $filter - array containing array items like search, where, etc. (applies to which
+		 *                         tickets' threads are counted).
+		 * @param array  $thread_types - thread 'type' values to count, e.g. array( 'reply' ).
+		 * @param string $from_date - range start in UTC (as stored), 'Y-m-d H:i:s'.
+		 * @param string $to_date - range end in UTC (as stored), 'Y-m-d H:i:s'.
+		 * @return array Map of author customer id => thread count.
+		 */
+		public static function count_threads_by_author( $filter, $thread_types, $from_date, $to_date ) {
+
+			global $wpdb;
+
+			$filter['is_active'] = isset( $filter['is_active'] ) ? $filter['is_active'] : 1;
+			$filter['orderby_slug'] = isset( $filter['orderby'] ) ? $filter['orderby'] : '';
+
+			$joins = self::get_joins( $filter );
+			$where = self::get_where( $filter );
+
+			// Alias wth: a description filter or thread search already joins threads as th.
+			$type_placeholders = implode( ', ', array_fill( 0, count( $thread_types ), '%s' ) );
+			$thread_join = $wpdb->prepare(
+				"INNER JOIN {$wpdb->prefix}psmsc_threads wth ON wth.ticket = t.id AND wth.is_active = 1 AND wth.type IN ( {$type_placeholders} ) AND wth.date_created BETWEEN %s AND %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				array_merge( $thread_types, array( $from_date, $to_date ) )
+			);
+
+			$sql  = 'SELECT wth.customer AS wpsc_author, COUNT(DISTINCT wth.id) AS wpsc_cnt FROM ' . $wpdb->prefix . 'psmsc_tickets t ';
+			$sql .= $thread_join . ' ' . $joins . $where . 'GROUP BY wth.customer';
+
+			$counts = array();
+			foreach ( $wpdb->get_results( $sql, ARRAY_A ) as $row ) {
+				$counts[ (int) $row['wpsc_author'] ] = (int) $row['wpsc_cnt'];
+			}
+
+			return $counts;
 		}
 	}
 endif;

@@ -12,7 +12,7 @@ if ( ! class_exists( 'WPSC_Current_Agent_Profile' ) ) :
 		 */
 		public static function init() {
 
-			// Get aget profile layout.
+			// Get agent profile layout.
 			add_action( 'wp_ajax_wpsc_get_agent_profile', array( __CLASS__, 'get_agent_profile' ) );
 			add_action( 'wp_ajax_nopriv_wpsc_get_agent_profile', array( __CLASS__, 'get_agent_profile' ) );
 
@@ -82,7 +82,7 @@ if ( ! class_exists( 'WPSC_Current_Agent_Profile' ) ) :
 			<div class="wpsc-tff wpsc-xs-12 wpsc-sm-12 wpsc-md-12 wpsc-lg-12">
 				<div class="wpsc-up-container">
 					<div class="wpsc-up-picture img">
-						<?php echo get_avatar( $current_user->customer->email, 50 ); ?>
+						<?php WPSC_Functions::print_avatar( $current_user->customer->name, $current_user->customer->email, $current_user->customer->id, 50 ); ?>
 					</div>
 					<div class="wpsc-up-info">
 						<div class="wpsc-up-name"><?php echo esc_attr( $current_user->customer->name ); ?></div>
@@ -358,7 +358,7 @@ if ( ! class_exists( 'WPSC_Current_Agent_Profile' ) ) :
 			?>
 
 			<form action="#" onsubmit="return false;" class="wpsc-frm-agent-wh">
-				<table class="wpsc-working-hrs">
+				<table class="wpsc-working-hrs" <?php WPSC_Working_Hour::copy_hours_attrs(); ?>>
 				<?php
 				for ( $i = 1; $i <= 7; $i++ ) :
 					$start_time = $working_hrs[ $i ]->start_time;
@@ -378,6 +378,8 @@ if ( ! class_exists( 'WPSC_Current_Agent_Profile' ) ) :
 									<?php WPSC_Working_Hour::get_end_time_slots( $start_time, $end_time ); ?>
 								</select>
 							</td>
+							<td><button type="button" class="wpsc-button small secondary wpsc-wh-copy" data-day="<?php echo esc_attr( $i ); ?>"><?php esc_attr_e( 'Copy to...', 'supportcandy' ); ?></button>
+								<button type="button" class="wpsc-button small secondary wpsc-wh-24h"><?php esc_attr_e( '24 hours', 'supportcandy' ); ?></button></td>
 						</tr>
 						<?php
 					endfor;
@@ -738,7 +740,7 @@ if ( ! class_exists( 'WPSC_Current_Agent_Profile' ) ) :
 
 				<div class="wpsc-input-group is-recurring">
 					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Repeate every year', 'supportcandy' ); ?></label>
+						<label for=""><?php esc_attr_e( 'Repeat every year', 'supportcandy' ); ?></label>
 					</div>
 					<select name="is-recurring">
 						<option value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>

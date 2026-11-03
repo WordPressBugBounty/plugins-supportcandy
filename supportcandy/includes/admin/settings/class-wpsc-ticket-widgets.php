@@ -43,17 +43,9 @@ if ( ! class_exists( 'WPSC_Ticket_Widgets' ) ) :
 
 			<div class="wpsc-setting-header">
 				<h2><?php esc_attr_e( 'Ticket Widgets', 'supportcandy' ); ?></h2>
+				<?php WPSC_Functions::docs_button( 'https://supportcandy.net/docs/ticket-widget-settings/' ); ?>
 			</div>
 			<div class="wpsc-setting-section-body">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/ticket-widget-settings/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<?php
 				$enabled_count = 0;
 				foreach ( $ticket_widgets as $ticket_widget ) {

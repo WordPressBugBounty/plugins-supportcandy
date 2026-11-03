@@ -43,15 +43,6 @@ if ( ! class_exists( 'WPSC_Dashboard_Cards_Setting' ) ) :
 			$dbc = get_option( 'wpsc-dashboard-cards', array() );
 			ob_start(); ?>
 
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/dashboard-cards/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<?php
 			$enabled_count = 0;
 			foreach ( $dbc as $card ) {

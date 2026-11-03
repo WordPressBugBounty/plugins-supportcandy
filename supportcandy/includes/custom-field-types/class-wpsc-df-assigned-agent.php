@@ -148,7 +148,7 @@ if ( ! class_exists( 'WPSC_DF_Assigned_Agent' ) ) :
 		public static $has_macro = true;
 
 		/**
-		 * Set whether fields of this custom field type is applicalbe for search on ticket list page.
+		 * Set whether fields of this custom field type is applicable for search on ticket list page.
 		 *
 		 * @var boolean
 		 */
@@ -256,7 +256,7 @@ if ( ! class_exists( 'WPSC_DF_Assigned_Agent' ) ) :
 		 *
 		 * @param string            $operator - condition operator on which operands should be returned.
 		 * @param WPSC_Custom_Field $cf - custom field object.
-		 * @param array             $filter - Exising functions (if any).
+		 * @param array             $filter - Existing functions (if any).
 		 * @return void
 		 */
 		public static function get_operands( $operator, $cf, $filter = array() ) {
@@ -347,7 +347,7 @@ if ( ! class_exists( 'WPSC_DF_Assigned_Agent' ) ) :
 		 *
 		 * @param array             $condition - condition data.
 		 * @param WPSC_Custom_Field $cf - custom field object.
-		 * @param mixed             $assigned_agents - value to comapre.
+		 * @param mixed             $assigned_agents - value to compare.
 		 * @return boolean
 		 */
 		public static function is_valid( $condition, $cf, $assigned_agents ) {
@@ -874,7 +874,7 @@ if ( ! class_exists( 'WPSC_DF_Assigned_Agent' ) ) :
 		 *
 		 * @param array   $data - Array of values to to stored in ticket in an insert function.
 		 * @param array   $custom_fields - Array containing all applicable custom fields indexed by unique custom field types.
-		 * @param boolean $is_my_profile - Whether it or not it is created from my-profile. This function is used by create ticket as well as my-profile. Due to customer fields handling is done same way, this flag gives apportunity to identify where it being called.
+		 * @param boolean $is_my_profile - Whether it or not it is created from my-profile. This function is used by create ticket as well as my-profile. Due to customer fields handling is done same way, this flag gives opportunity to identify where it being called.
 		 * @return array
 		 */
 		public static function set_create_ticket_data( $data, $custom_fields, $is_my_profile ) {
@@ -981,6 +981,7 @@ if ( ! class_exists( 'WPSC_DF_Assigned_Agent' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Extra info', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Help text shown with the field in the ticket form.', 'supportcandy' ); ?></p>
 					<input name="extra_info" type="text" value="<?php echo esc_attr( $cf->extra_info ); ?>" autocomplete="off" />
 				</div>
 				<?php
@@ -996,6 +997,7 @@ if ( ! class_exists( 'WPSC_DF_Assigned_Agent' ) ) :
 							<?php esc_attr_e( 'Default value', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Value saved when nothing is entered.', 'supportcandy' ); ?></p>
 
 					<div class="ticket-fields-assigned-agent">
 						<select multiple class="wpsc-default-assigned-agent" name="default_value[]">
@@ -1056,6 +1058,7 @@ if ( ! class_exists( 'WPSC_DF_Assigned_Agent' ) ) :
 							<?php esc_attr_e( 'Auto-fill in ticket form', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Pre-fills the ticket form with the default value.', 'supportcandy' ); ?></p>
 					<select name="is_auto_fill">
 						<option <?php selected( $cf->is_auto_fill, '0' ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
 						<option <?php selected( $cf->is_auto_fill, '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
@@ -1072,6 +1075,7 @@ if ( ! class_exists( 'WPSC_DF_Assigned_Agent' ) ) :
 							<?php esc_attr_e( 'Placeholder', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Hint text shown inside the empty input.', 'supportcandy' ); ?></p>
 					<input type="text" name="placeholder_text" value="<?php echo esc_attr( $cf->placeholder_text ); ?>" autocomplete="off">
 				</div>
 				<?php
@@ -1085,6 +1089,7 @@ if ( ! class_exists( 'WPSC_DF_Assigned_Agent' ) ) :
 							<?php esc_attr_e( 'Ticket list width (pixels)', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Column width when this field is shown in the ticket list.', 'supportcandy' ); ?></p>
 					<input type="number" name="tl_width" value="<?php echo esc_attr( intval( $cf->tl_width ) ); ?>" autocomplete="off">
 				</div>
 				<?php
@@ -1209,10 +1214,7 @@ if ( ! class_exists( 'WPSC_DF_Assigned_Agent' ) ) :
 				foreach ( $agents as $agent ) :
 					?>
 					<div class="user-list-item">
-						<?php
-						$email = ! $agent->is_agentgroup ? $agent->customer->email : '';
-						echo get_avatar( $email, 40 );
-						?>
+						<?php WPSC_Functions::print_avatar( $agent->name, ! $agent->is_agentgroup ? $agent->customer->email : '', $agent->is_agentgroup ? $agent->id : $agent->customer->id, 28 ); ?>
 						<div class="ul-body">
 							<div class="ul-label"><?php echo esc_attr( $agent->name ); ?></div>
 						</div>
@@ -1254,23 +1256,19 @@ if ( ! class_exists( 'WPSC_DF_Assigned_Agent' ) ) :
 			}
 
 			$current_user = WPSC_Current_User::$current_user;
+			$ms_advanced  = get_option( 'wpsc-ms-advanced-settings' );
+			if ( ! ( $ms_advanced['self-assign'] && $current_user->is_agent && $current_user->agent->has_cap( 'aa-unassigned' ) ) ) {
+				wp_send_json_error( 'Unauthorized request!', 401 );
+			}
 			$agent = new WPSC_Agent( $current_user->agent->id );
-			if ( ! WPSC_Individual_Ticket::$view_profile == 'agent' && ! $current_user->agent->has_cap( 'aa-unassigned' ) ) {
-				return;
+
+			WPSC_Individual_Ticket::load_current_ticket();
+			if ( WPSC_Individual_Ticket::$view_profile != 'agent' || WPSC_Individual_Ticket::$is_restricted ) {
+				wp_send_json_error( 'Unauthorized request!', 401 );
 			}
 
-			$ticket_id = isset( $_POST['ticket_id'] ) ? intval( $_POST['ticket_id'] ) : 0;
-			if ( ! $ticket_id ) {
-				wp_send_json_error( 'Bad Request', 400 );
-			}
-
-			// Ticket id.
-			$ticket = new WPSC_Ticket( $ticket_id );
-			if ( ! $ticket->id ) {
-				wp_send_json_error( 'Something went wrong!', 400 );
-			}
-
-			if ( $ticket->assigned_agent ) {
+			$ticket = WPSC_Individual_Ticket::$ticket;
+			if ( ! $ticket->is_active || $ticket->assigned_agent ) {
 				wp_send_json_error( 'Something went wrong!', 400 );
 			}
 
@@ -1346,6 +1344,7 @@ if ( ! class_exists( 'WPSC_DF_Assigned_Agent' ) ) :
 			}
 
 			$current_user = WPSC_Current_User::$current_user;
+			$filter_items = array();
 			if ( $current_user->is_agent ) {
 				$filter_items = get_option( 'wpsc-atl-filter-items', array() );
 			} elseif ( $current_user->is_customer && ! $current_user->is_agent ) {
@@ -1385,7 +1384,7 @@ if ( ! class_exists( 'WPSC_DF_Assigned_Agent' ) ) :
 
 			$tff = get_option( 'wpsc-tff', array() );
 
-			$allowed_user = $tff['assigned_agent']['allowed_user'];
+			$allowed_user = isset( $tff['assigned_agent']['allowed_user'] ) ? $tff['assigned_agent']['allowed_user'] : '';
 
 			$current_user = WPSC_Current_User::$current_user;
 			if ( ! (

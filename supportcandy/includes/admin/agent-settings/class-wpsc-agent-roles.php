@@ -46,17 +46,9 @@ if ( ! class_exists( 'WPSC_Agent_Roles' ) ) :
 
 			<div class="wpsc-setting-header">
 				<h2><?php esc_attr_e( 'Agent Roles', 'supportcandy' ); ?></h2>
+				<?php WPSC_Functions::docs_button( 'https://supportcandy.net/docs/add-new-agent-role/' ); ?>
 			</div>
 			<div class="wpsc-setting-section-body">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/add-new-agent-role/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<div class="wpsc-setting-cards-container">
 					<div style="width: 100%;">
 						<table class="agent-role-list-table wpsc-setting-tbl">
@@ -159,6 +151,15 @@ if ( ! class_exists( 'WPSC_Agent_Roles' ) ) :
 						</label>
 					</div>
 					<input id="label" type="text" name="label" autocomplete="off">
+				</div>
+
+				<div class="wpsc-input-group" style="margin-top: 20px;">
+					<div class="label-container">
+						<label for=""><?php esc_attr_e( 'Ticket permissions', 'supportcandy' ); ?></label>
+					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Each capability can be allowed separately for three groups of tickets. Unassigned: tickets with no agent assigned. Assigned to me: tickets where this agent is one of the assignees. Assigned to others: tickets assigned only to other agents.', 'supportcandy' ); ?></p>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Example: for View Tickets, tick Unassigned and Assigned to me. Agents with this role will then see unassigned tickets and their own tickets, but not tickets assigned to their colleagues. Agents can always see tickets they created for themselves.', 'supportcandy' ); ?></p>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'The other capabilities only work on tickets the agent can open, so allow View Tickets for the same groups.', 'supportcandy' ); ?></p>
 				</div>
 
 				<table id="wpsc_add_agent_role">
@@ -278,7 +279,7 @@ if ( ! class_exists( 'WPSC_Agent_Roles' ) ) :
 						</tr>
 
 						<tr>
-							<td><label for=""><?php esc_attr_e( 'Archive tickets', 'supportcandy' ); ?></label></td>
+							<td><label for=""><?php esc_attr_e( 'Archive Tickets', 'supportcandy' ); ?></label></td>
 							<td><input name="caps[]" type="checkbox" value="at-unassigned" class="wpsc-una"></td>
 							<td><input name="caps[]" type="checkbox" value="at-assigned-me" class="wpsc-ame"></td>
 							<td><input name="caps[]" type="checkbox" value="at-assigned-others" class="wpsc-ao"></td>
@@ -292,18 +293,19 @@ if ( ! class_exists( 'WPSC_Agent_Roles' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Other permissions', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'These permissions apply to the role as a whole, whether or not tickets are assigned to the agent.', 'supportcandy' ); ?></p>
 					<div class="checkbox-group">
 						<div>
 							<input name="caps[]" type="checkbox" value="backend-access">
-							<span><?php esc_attr_e( 'WP dashboard access', 'supportcandy' ); ?></span>
+							<span><?php esc_attr_e( 'Access the Support menu in WP admin', 'supportcandy' ); ?></span>
 						</div>
 						<div>
 							<input name="caps[]" type="checkbox" value="create-as">
-							<span><?php esc_attr_e( 'Create ticket on others behalf', 'supportcandy' ); ?></span>
+							<span><?php esc_attr_e( 'Create tickets on behalf of others', 'supportcandy' ); ?></span>
 						</div>
 						<div>
 							<input name="caps[]" type="checkbox" value="dtt-access">
-							<span><?php esc_attr_e( 'Deleted filter access', 'supportcandy' ); ?></span>
+							<span><?php esc_attr_e( 'View and restore deleted tickets', 'supportcandy' ); ?></span>
 						</div>
 						<div>
 							<input name="caps[]" type="checkbox" value="eci-access">
@@ -311,15 +313,15 @@ if ( ! class_exists( 'WPSC_Agent_Roles' ) ) :
 						</div>
 						<div>
 							<input name="caps[]" type="checkbox" value="dash-access">
-							<span><?php esc_attr_e( 'Dashboard access', 'supportcandy' ); ?></span>
+							<span><?php esc_attr_e( 'View the SupportCandy dashboard', 'supportcandy' ); ?></span>
 						</div>
 						<div>
 							<input name="caps[]" type="checkbox" value="at-access">
-							<span><?php esc_attr_e( 'Archive ticket access', 'supportcandy' ); ?></span>
+							<span><?php esc_attr_e( 'View archived tickets', 'supportcandy' ); ?></span>
 						</div>
 						<div>
 							<input name="caps[]" type="checkbox" value="at-delete-access">
-							<span><?php esc_attr_e( 'Archive ticket Permanent delete access', 'supportcandy' ); ?></span>
+							<span><?php esc_attr_e( 'Permanently delete archived tickets', 'supportcandy' ); ?></span>
 						</div>
 						<?php do_action( 'wpsc_add_agent_role_other_permissions' ); ?>
 					</div>
@@ -572,6 +574,15 @@ if ( ! class_exists( 'WPSC_Agent_Roles' ) ) :
 					<input id="label" type="text" name="label" autocomplete="off" value="<?php echo esc_attr( $role['label'] ); ?>">
 				</div>
 
+				<div class="wpsc-input-group" style="margin-top: 20px;">
+					<div class="label-container">
+						<label for=""><?php esc_attr_e( 'Ticket permissions', 'supportcandy' ); ?></label>
+					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Each capability can be allowed separately for three groups of tickets. Unassigned: tickets with no agent assigned. Assigned to me: tickets where this agent is one of the assignees. Assigned to others: tickets assigned only to other agents.', 'supportcandy' ); ?></p>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Example: for View Tickets, tick Unassigned and Assigned to me. Agents with this role will then see unassigned tickets and their own tickets, but not tickets assigned to their colleagues. Agents can always see tickets they created for themselves.', 'supportcandy' ); ?></p>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'The other capabilities only work on tickets the agent can open, so allow View Tickets for the same groups.', 'supportcandy' ); ?></p>
+				</div>
+
 				<table id="wpsc_edit_agent_role">
 					<thead>
 						<tr>
@@ -688,7 +699,7 @@ if ( ! class_exists( 'WPSC_Agent_Roles' ) ) :
 						</tr>
 
 						<tr>
-							<td><label for=""><?php esc_attr_e( 'Archive ticket', 'supportcandy' ); ?></label></td>
+							<td><label for=""><?php esc_attr_e( 'Archive Tickets', 'supportcandy' ); ?></label></td>
 							<td><input name="caps[]" type="checkbox" <?php checked( $role['caps']['at-unassigned'], 1 ); ?> value="at-unassigned" class="wpsc-una"></td>
 							<td><input name="caps[]" type="checkbox" <?php checked( $role['caps']['at-assigned-me'], 1 ); ?> value="at-assigned-me" class="wpsc-ame"></td>
 							<td><input name="caps[]" type="checkbox" <?php checked( $role['caps']['at-assigned-others'], 1 ); ?> value="at-assigned-others" class="wpsc-ao"></td>
@@ -700,18 +711,19 @@ if ( ! class_exists( 'WPSC_Agent_Roles' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Other permissions', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'These permissions apply to the role as a whole, whether or not tickets are assigned to the agent.', 'supportcandy' ); ?></p>
 					<div class="checkbox-group">
 						<div>
 							<input name="caps[]" type="checkbox" <?php checked( $role['caps']['backend-access'], 1 ); ?> value="backend-access">
-							<span><?php esc_attr_e( 'WP dashboard access', 'supportcandy' ); ?></span>
+							<span><?php esc_attr_e( 'Access the Support menu in WP admin', 'supportcandy' ); ?></span>
 						</div>
 						<div>
 							<input name="caps[]" type="checkbox" <?php checked( $role['caps']['create-as'], 1 ); ?> value="create-as">
-							<span><?php esc_attr_e( 'Create ticket on others behalf', 'supportcandy' ); ?></span>
+							<span><?php esc_attr_e( 'Create tickets on behalf of others', 'supportcandy' ); ?></span>
 						</div>
 						<div>
 							<input name="caps[]" type="checkbox" <?php checked( $role['caps']['dtt-access'], 1 ); ?> value="dtt-access">
-							<span><?php esc_attr_e( 'Deleted filter access', 'supportcandy' ); ?></span>
+							<span><?php esc_attr_e( 'View and restore deleted tickets', 'supportcandy' ); ?></span>
 						</div>
 						<div>
 							<input name="caps[]" type="checkbox" <?php checked( $role['caps']['eci-access'], 1 ); ?> value="eci-access">
@@ -719,15 +731,15 @@ if ( ! class_exists( 'WPSC_Agent_Roles' ) ) :
 						</div>
 						<div>
 							<input name="caps[]" type="checkbox" <?php checked( $role['caps']['dash-access'], 1 ); ?> value="dash-access">
-							<span><?php esc_attr_e( 'Dashboard access', 'supportcandy' ); ?></span>
+							<span><?php esc_attr_e( 'View the SupportCandy dashboard', 'supportcandy' ); ?></span>
 						</div>
 						<div>
 							<input name="caps[]" type="checkbox" <?php checked( $role['caps']['at-access'], 1 ); ?> value="at-access">
-							<span><?php esc_attr_e( 'Archive ticket access', 'supportcandy' ); ?></span>
+							<span><?php esc_attr_e( 'View archived tickets', 'supportcandy' ); ?></span>
 						</div>
 						<div>
 							<input name="caps[]" type="checkbox" <?php checked( $role['caps']['at-delete-access'], 1 ); ?> value="at-delete-access">
-							<span><?php esc_attr_e( 'Archive ticket Permanent delete access', 'supportcandy' ); ?></span>
+							<span><?php esc_attr_e( 'Permanently delete archived tickets', 'supportcandy' ); ?></span>
 						</div>
 						<?php do_action( 'wpsc_edit_agent_role_other_permissions', $role ); ?>
 					</div>

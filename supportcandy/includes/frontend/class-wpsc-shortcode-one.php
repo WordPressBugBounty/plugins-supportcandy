@@ -263,6 +263,10 @@ if ( ! class_exists( 'WPSC_Shortcode_One' ) ) :
 			// Current section.
 			$localizations['current_section'] = self::$current_section;
 
+			// Section on page load and callbacks used to restore screens on browser back/forward.
+			$localizations['initial_section']   = self::$current_section;
+			$localizations['section_callbacks'] = wp_list_pluck( self::$sections, 'callback' );
+
 			// Current ticket id.
 			if ( self::$current_section === 'ticket-list' && isset( $_REQUEST['ticket-id'] ) ) { // phpcs:ignore
 				$localizations['current_ticket_id'] = intval( $_REQUEST['ticket-id'] ); // phpcs:ignore
@@ -336,6 +340,62 @@ if ( ! class_exists( 'WPSC_Shortcode_One' ) ) :
 			<script type="text/javascript">
 
 				/**
+				 * Set shortcode url. Adds a history entry when moving to a different
+				 * screen so that browser back/forward works, otherwise replaces current one.
+				 */
+				function wpsc_tickets_set_url(url) {
+					url = new URL(url, window.location.href).toString();
+					if (
+						typeof supportcandy.tickets_url === 'undefined' ||
+						supportcandy.is_tickets_popstate ||
+						url === window.location.href
+					) {
+						window.history.replaceState({}, null, url);
+					} else {
+						window.history.pushState({}, null, url);
+					}
+					supportcandy.tickets_url = url;
+				}
+
+				/**
+				 * Restore shortcode screen on browser back/forward.
+				 */
+				jQuery(window).on('popstate', function () {
+
+					if (typeof supportcandy.section_callbacks === 'undefined') {
+						return;
+					}
+
+					if (wpsc_is_description_text()) {
+						if (!confirm(supportcandy.translations.warning_message)) {
+							// stay on current screen, restore its url.
+							window.history.pushState({}, null, supportcandy.tickets_url);
+							return;
+						}
+						var is_tinymce = (typeof tinyMCE != 'undefined') && tinyMCE.activeEditor && !tinyMCE.activeEditor.isHidden();
+						if (is_tinymce && tinymce.get('description')) {
+							tinyMCE.get('description').setContent('');
+						} else {
+							jQuery('#description').val('');
+						}
+						wpsc_clear_saved_draft_reply(jQuery('#wpsc-current-ticket').val());
+					}
+
+					var params = new URL(window.location.href).searchParams;
+					var section = params.get('wpsc-section') || supportcandy.initial_section;
+					var id = params.get('ticket-id');
+					var callback = supportcandy.section_callbacks[section] || supportcandy.section_callbacks['ticket-list'];
+
+					supportcandy.is_tickets_popstate = true;
+					if (section === 'ticket-list' && id) {
+						wpsc_get_individual_ticket(id);
+					} else if (typeof window[callback] === 'function') {
+						window[callback]();
+					}
+					supportcandy.is_tickets_popstate = false;
+				});
+
+				/**
 				 * Get ticket list
 				 */
 				function wpsc_get_ticket_list(is_humbargar = false) {
@@ -368,7 +428,7 @@ if ( ! class_exists( 'WPSC_Shortcode_One' ) ) :
 
 					wpsc_update_live_agents();
 
-					// set flag to differenciate between ticket list and individual ticket
+					// set flag to differentiate between ticket list and individual ticket
 					supportcandy.ticketListIsIndividual = false;
 
 					jQuery('.wpsc-tickets-nav, .wpsc-humbargar-menu-item').removeClass('active');
@@ -381,7 +441,7 @@ if ( ! class_exists( 'WPSC_Shortcode_One' ) ) :
 					search_params.set('wpsc-section', 'ticket-list');
 					search_params.delete('ticket-id');
 					url.search = search_params.toString();
-					window.history.replaceState({}, null, url.toString());
+					wpsc_tickets_set_url(url.toString());
 
 					jQuery('.wpsc-body').html(supportcandy.loader_html);
 
@@ -418,11 +478,11 @@ if ( ! class_exists( 'WPSC_Shortcode_One' ) ) :
 					search_params.set('wpsc-section', 'ticket-list');
 					search_params.set('ticket-id', id);
 					url.search = search_params.toString();
-					window.history.replaceState({}, null, url.toString());
+					wpsc_tickets_set_url(url.toString());
 
 					jQuery('.wpsc-body').html(supportcandy.loader_html);
 
-					// set flag to differenciate between ticket list and individual ticket
+					// set flag to differentiate between ticket list and individual ticket
 					supportcandy.ticketListIsIndividual = true;
 
 					var data = {
@@ -478,7 +538,7 @@ if ( ! class_exists( 'WPSC_Shortcode_One' ) ) :
 					search_params.set('wpsc-section', 'new-ticket');
 					search_params.delete('ticket-id');
 					url.search = search_params.toString();
-					window.history.replaceState({}, null, url.toString());
+					wpsc_tickets_set_url(url.toString());
 
 					jQuery('.wpsc-body').html(supportcandy.loader_html);
 
@@ -516,7 +576,7 @@ if ( ! class_exists( 'WPSC_Shortcode_One' ) ) :
 					search_params.set('wpsc-section', 'my-profile');
 					search_params.delete('ticket-id');
 					url.search = search_params.toString();
-					window.history.replaceState({}, null, url.toString());
+					wpsc_tickets_set_url(url.toString());
 
 					jQuery('.wpsc-body').html(supportcandy.loader_html);
 
@@ -551,7 +611,7 @@ if ( ! class_exists( 'WPSC_Shortcode_One' ) ) :
 					search_params.set('wpsc-section', 'agent-profile');
 					search_params.delete('ticket-id');
 					url.search = search_params.toString();
-					window.history.replaceState({}, null, url.toString());
+					wpsc_tickets_set_url(url.toString());
 
 					jQuery('.wpsc-body').html(supportcandy.loader_html);
 
@@ -589,7 +649,7 @@ if ( ! class_exists( 'WPSC_Shortcode_One' ) ) :
 					search_params.set('wpsc-section', 'dashboard');
 					search_params.delete('ticket-id');
 					url.search = search_params.toString();
-					window.history.replaceState({}, null, url.toString());
+					wpsc_tickets_set_url(url.toString());
 					jQuery( '.wpsc-body' ).html( supportcandy.loader_html );
 
 					var data = { action: 'wpsc_get_agent_dashboard' };

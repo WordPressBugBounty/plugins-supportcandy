@@ -47,17 +47,9 @@ if ( ! class_exists( 'WPSC_Ticket_Priorities' ) ) :
 
 			<div class="wpsc-setting-header">
 				<h2><?php esc_attr_e( 'Ticket Priorities', 'supportcandy' ); ?></h2>
+				<?php WPSC_Functions::docs_button( 'https://supportcandy.net/docs/ticket-priorities/' ); ?>
 			</div>
 			<div class="wpsc-setting-section-body">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/ticket-priorities/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<table class="wpsc-ticket-priorities wpsc-setting-tbl">
 					<thead>
 						<tr>
@@ -185,18 +177,21 @@ if ( ! class_exists( 'WPSC_Ticket_Priorities' ) ) :
 						<label for=""><?php esc_attr_e( 'Name', 'supportcandy' ); ?></label>
 						<span class="required-char">*</span>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Name of the priority shown to agents and customers.', 'supportcandy' ); ?></p>
 					<input name="name" type="text" autocomplete="off">
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Text color of the priority label.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" name="color" value="#ffffff" />
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Background color of the priority label.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" name="bg-color" value="#1E90FF" />
 				</div>
 				<div data-type="" data-required="true" class="wpsc-input-group load-after">
@@ -205,6 +200,7 @@ if ( ! class_exists( 'WPSC_Ticket_Priorities' ) ) :
 							<?php esc_attr_e( 'Load after', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'The priority after which this one appears in lists and dropdowns.', 'supportcandy' ); ?></p>
 					<select name="load-after" class="load-after">
 						<option value="__TOP__">-- <?php esc_attr_e( 'TOP', 'supportcandy' ); ?> --</option>
 						<?php
@@ -283,7 +279,7 @@ if ( ! class_exists( 'WPSC_Ticket_Priorities' ) ) :
 			);
 			$priority = WPSC_Priority::insert( $data );
 
-			// set laod order.
+			// set load order.
 			$priorities = WPSC_Priority::find( array( 'items_per_page' => 0 ) )['results'];
 			$load_after = isset( $_POST['load-after'] ) ? sanitize_text_field( wp_unslash( $_POST['load-after'] ) ) : '__END__';
 
@@ -351,18 +347,21 @@ if ( ! class_exists( 'WPSC_Ticket_Priorities' ) ) :
 						<label for=""><?php esc_attr_e( 'Name', 'supportcandy' ); ?></label>
 						<span class="required-char">*</span>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Name of the priority shown to agents and customers.', 'supportcandy' ); ?></p>
 					<input name="name" type="text" value="<?php echo esc_attr( $priority->name ); ?>" autocomplete="off">
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Text color of the priority label.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" name="color" value="<?php echo esc_attr( $priority->color ); ?>" />
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Background color of the priority label.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" name="bg-color" value="<?php echo esc_attr( $priority->bg_color ); ?>" />
 				</div>
 				<div data-type="" data-required="true" class="wpsc-input-group load-after">
@@ -371,6 +370,7 @@ if ( ! class_exists( 'WPSC_Ticket_Priorities' ) ) :
 							<?php esc_attr_e( 'Load after', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'The priority after which this one appears in lists and dropdowns.', 'supportcandy' ); ?></p>
 					<select name="load-after" class="load-after">
 						<option value="__TOP__">-- <?php esc_attr_e( 'TOP', 'supportcandy' ); ?> --</option>
 						<?php
@@ -464,7 +464,7 @@ if ( ! class_exists( 'WPSC_Ticket_Priorities' ) ) :
 			$priority->bg_color = $bgcolor;
 			$priority->save();
 
-			// set laod order.
+			// set load order.
 			$priorities = WPSC_Priority::find( array( 'items_per_page' => 0 ) )['results'];
 			$load_after = isset( $_POST['load-after'] ) ? sanitize_text_field( wp_unslash( $_POST['load-after'] ) ) : '__END__';
 
@@ -536,6 +536,7 @@ if ( ! class_exists( 'WPSC_Ticket_Priorities' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Replace with', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Tickets that use this priority are moved to the selected priority.', 'supportcandy' ); ?></p>
 					<select name="replace_id">
 						<?php
 						foreach ( $priorities as $prt ) {

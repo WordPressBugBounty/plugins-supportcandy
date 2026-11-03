@@ -17,6 +17,9 @@ if ( ! class_exists( 'WPSC_PS_AI_PR_Controller' ) ) :
 			// Add AI assistant action in ticket reply actions.
 			add_action( 'wpsc_it_editor_actions', array( __CLASS__, 'add_polish_ai_tab' ) );
 
+			// Add AI assistant action in new ticket form description editor.
+			add_action( 'wpsc_tff_editor_actions', array( __CLASS__, 'add_polish_ai_new_ticket_tab' ) );
+
 			// Handle AJAX request to show AI assistant chatbox for improving ticket reply.
 			add_action( 'wp_ajax_wpsc_refine_ticket_reply_with_ai', array( __CLASS__, 'refine_ticket_reply_with_ai' ) );
 			add_action( 'wp_ajax_wpsc_generate_ai_reply', array( __CLASS__, 'generate_ai_reply' ) );
@@ -43,6 +46,34 @@ if ( ! class_exists( 'WPSC_PS_AI_PR_Controller' ) ) :
 		}
 
 		/**
+		 * Add AI assistant action in new ticket form description editor
+		 *
+		 * @return void
+		 */
+		public static function add_polish_ai_new_ticket_tab() {
+
+			if ( ! self::can_polish_new_ticket() ) {
+				return;
+			}
+			?>
+			<span class="wpsc-link wpsc-ai-assistant" onclick="wpsc_polish_reply_with_ai(this, 0, '<?php echo esc_attr( wp_create_nonce( 'wpsc_polish_reply_with_ai' ) ); ?>');"><?php esc_attr_e( 'Polish (AI)', 'supportcandy' ); ?></span>
+			<?php
+		}
+
+		/**
+		 * Check whether current user can use polish AI while opening a new ticket.
+		 * Same as ticket reply, it is available for agents only.
+		 *
+		 * @return boolean
+		 */
+		private static function can_polish_new_ticket() {
+
+			$current_user = WPSC_Current_User::$current_user;
+			$ai_settings = get_option( 'wpsc-ps-ai-assistant-settings', array() );
+			return $current_user->is_agent && ! empty( $ai_settings['is-active'] );
+		}
+
+		/**
 		 * Handle AJAX request to show AI assistant chatbox for improving ticket reply
 		 *
 		 * @return void
@@ -53,20 +84,22 @@ if ( ! class_exists( 'WPSC_PS_AI_PR_Controller' ) ) :
 				wp_send_json_error( __( 'Unauthorized request!', 'supportcandy' ), 401 );
 			}
 
+			// Ticket id 0 means the user is opening a new ticket.
 			$ticket_id = isset( $_POST['ticket_id'] ) ? intval( $_POST['ticket_id'] ) : 0;
-			if ( ! $ticket_id ) {
-				wp_send_json_error( __( 'Unauthorized!', 'supportcandy' ), 401 );
-			}
+			if ( $ticket_id ) {
 
-			$ticket = new WPSC_Ticket( $ticket_id );
-			if ( ! $ticket->id ) {
-				wp_send_json_error( __( 'Ticket not found.', 'supportcandy' ), 404 );
-			}
+				$ticket = new WPSC_Ticket( $ticket_id );
+				if ( ! $ticket->id ) {
+					wp_send_json_error( __( 'Ticket not found.', 'supportcandy' ), 404 );
+				}
 
-			WPSC_Individual_Ticket::$ticket = $ticket;
-			$current_user = WPSC_Current_User::$current_user;
-			$ai_settings = get_option( 'wpsc-ps-ai-assistant-settings', array() );
-			if ( ! ( $current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'reply' ) && ! empty( $ai_settings['is-active'] ) ) ) {
+				WPSC_Individual_Ticket::$ticket = $ticket;
+				$current_user = WPSC_Current_User::$current_user;
+				$ai_settings = get_option( 'wpsc-ps-ai-assistant-settings', array() );
+				if ( ! ( $current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'reply' ) && ! empty( $ai_settings['is-active'] ) ) ) {
+					wp_send_json_error( __( 'Unauthorized request!', 'supportcandy' ), 401 );
+				}
+			} elseif ( ! self::can_polish_new_ticket() ) {
 				wp_send_json_error( __( 'Unauthorized request!', 'supportcandy' ), 401 );
 			}
 
@@ -87,7 +120,7 @@ if ( ! class_exists( 'WPSC_PS_AI_PR_Controller' ) ) :
 			?>
 			<div class="wpsc-ai-assistance-chatbox">
 				<div class="wpsc-ai-message wpsc-customer-reply-message">
-					<span><?php esc_html_e( 'Polish my reply', 'supportcandy' ); ?></span>
+					<span><?php $ticket_id ? esc_html_e( 'Polish my reply', 'supportcandy' ) : esc_html_e( 'Polish my message', 'supportcandy' ); ?></span>
 				</div>
 				<div class="wpsc-ai-message wpsc-ai-reply-message" style="display:none;"></div>
 				<div class="wpsc-ai-action-buttons" style="display:none;">
@@ -101,7 +134,7 @@ if ( ! class_exists( 'WPSC_PS_AI_PR_Controller' ) ) :
 			ob_start();
 			?>
 			<div class="wpsc-input-area">
-				<textarea id="wpsc-ai-chat-textarea" class="wpsc-ai-chat-textarea" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wpsc_polish_reply_with_ai' ) ); ?>" data-ticket-id="<?php echo esc_attr( $ticket->id ); ?>" data-callback="wpsc_generate_ai_reply" placeholder="<?php esc_attr_e( 'Type your message to the AI and press Enter', 'supportcandy' ); ?>" autofocus></textarea>
+				<textarea id="wpsc-ai-chat-textarea" class="wpsc-ai-chat-textarea" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wpsc_polish_reply_with_ai' ) ); ?>" data-ticket-id="<?php echo esc_attr( $ticket_id ); ?>" data-callback="wpsc_generate_ai_reply" placeholder="<?php esc_attr_e( 'Type your message to the AI and press Enter', 'supportcandy' ); ?>" autofocus></textarea>
 			</div>
 			<?php
 			$footer = ob_get_clean();
@@ -125,20 +158,22 @@ if ( ! class_exists( 'WPSC_PS_AI_PR_Controller' ) ) :
 				wp_send_json_error( __( 'Unauthorized request!', 'supportcandy' ), 401 );
 			}
 
+			// Ticket id 0 means the user is opening a new ticket.
 			$ticket_id = isset( $_POST['ticket_id'] ) ? (int) $_POST['ticket_id'] : 0;
-			if ( ! $ticket_id ) {
-				wp_send_json_error( __( 'Unauthorized!', 'supportcandy' ), 401 );
-			}
-
-			$ticket = new WPSC_Ticket( $ticket_id );
-			if ( ! $ticket->id ) {
-				wp_send_json_error( __( 'Ticket not found.', 'supportcandy' ), 404 );
-			}
-
-			WPSC_Individual_Ticket::$ticket = $ticket;
 			$current_user = WPSC_Current_User::$current_user;
 			$ai_settings = get_option( 'wpsc-ps-ai-assistant-settings', array() );
-			if ( ! ( $current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'reply' ) && ! empty( $ai_settings['is-active'] ) ) ) {
+			if ( $ticket_id ) {
+
+				$ticket = new WPSC_Ticket( $ticket_id );
+				if ( ! $ticket->id ) {
+					wp_send_json_error( __( 'Ticket not found.', 'supportcandy' ), 404 );
+				}
+
+				WPSC_Individual_Ticket::$ticket = $ticket;
+				if ( ! ( $current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'reply' ) && ! empty( $ai_settings['is-active'] ) ) ) {
+					wp_send_json_error( __( 'Unauthorized request!', 'supportcandy' ), 401 );
+				}
+			} elseif ( ! self::can_polish_new_ticket() ) {
 				wp_send_json_error( __( 'Unauthorized request!', 'supportcandy' ), 401 );
 			}
 
@@ -166,19 +201,21 @@ if ( ! class_exists( 'WPSC_PS_AI_PR_Controller' ) ) :
 				};
 				$raw_description_reply = $sanitize_recursive( $raw_description_reply );
 				$prompt = WPSC_PS_AI_Functions::wpsc_build_prompt_using_agent_ticket_conversation( $raw_description_reply );
-				$system_prompt = self::wpsc_prompt_to_enhance_agent_ticket_conversion( $ai_settings );
+				$system_prompt = self::wpsc_prompt_to_enhance_agent_ticket_conversion( $ai_settings, ! $ticket_id );
 				$reply = self::wpsc_generate_ticket_reply_with_ai( $ai_settings, $system_prompt, $prompt, $ticket_id );
 			} else {
 				// For non-JSON path, sanitize and kses as before.
 				$description = isset( $_POST['description'] ) ? wp_kses_post( wp_unslash( $_POST['description'] ) ) : '';
 				$history = WPSC_PS_AI_Functions::wpsc_get_clean_ticket_history( $ticket_id, 2 );
 				$prompt = WPSC_PS_AI_Functions::wpsc_prompt_to_generate_ai_reply( wp_strip_all_tags( $description ), $history );
-				$system_prompt = self::wpsc_prompt_to_enhance_base_reply( $ai_settings );
+				$system_prompt = self::wpsc_prompt_to_enhance_base_reply( $ai_settings, ! $ticket_id );
 				$reply = self::wpsc_generate_ticket_reply_with_ai( $ai_settings, $system_prompt, $prompt, $ticket_id );
 			}
 
 			if ( ! $reply ) {
-				wp_send_json_error( __( 'Failed to generate reply.', 'supportcandy' ) );
+				// Provider details are shown to administrators only; agents get a generic message.
+				$error = current_user_can( 'manage_options' ) && WPSC_PS_AI_Functions::$last_provider_error ? WPSC_PS_AI_Functions::$last_provider_error : __( 'Failed to generate reply.', 'supportcandy' );
+				wp_send_json_error( $error );
 			}
 
 			WPSC_PS_AI_Logs::insert(
@@ -186,7 +223,7 @@ if ( ! class_exists( 'WPSC_PS_AI_PR_Controller' ) ) :
 					'customer'     => $current_user->customer->id,
 					'ticket'       => $ticket_id,
 					'provider'     => $ai_settings['provider'] ?? 'openai',
-					'model'        => $ai_settings['model'] ?? 'gpt-4o-mini',
+					'model'        => $ai_settings['model'] ?? WPSC_PS_AI_OpenAI::MODEL_LOW,
 					'feature'      => 'reply_polish',
 					'tokens'       => $reply['tokens'],
 					'prompt'       => mb_substr( $prompt, 0, 500 ),
@@ -243,10 +280,11 @@ if ( ! class_exists( 'WPSC_PS_AI_PR_Controller' ) ) :
 		/**
 		 * Get system prompt for conversation-based AI processing.
 		 *
-		 * @param array $ai_settings AI settings array.
+		 * @param array   $ai_settings AI settings array.
+		 * @param boolean $is_new_ticket Whether the text is a new ticket description written by the user.
 		 * @return string The system prompt to guide the AI's response in conversation context.
 		 */
-		private static function wpsc_prompt_to_enhance_base_reply( $ai_settings ) {
+		private static function wpsc_prompt_to_enhance_base_reply( $ai_settings, $is_new_ticket = false ) {
 
 			$base_prompt = 'You are an assistant that improves customer support replies.
 
@@ -278,6 +316,10 @@ if ( ! class_exists( 'WPSC_PS_AI_PR_Controller' ) ) :
 				- No placeholders
 				';
 
+			if ( $is_new_ticket ) {
+				$base_prompt .= "\n\nCONTEXT: The text is a new support ticket written by a user describing their issue or request, not a reply from a support agent. Keep it in the first person, keep every detail (error messages, steps, versions, URLs) and do not answer or solve the issue.";
+			}
+
 			$custom_prompt = $ai_settings['custom-prompt'] ?? '';
 			if ( ! empty( $custom_prompt ) ) {
 				$base_prompt .= "\n\nAdditional instructions from user:\n" . $custom_prompt;
@@ -288,10 +330,11 @@ if ( ! class_exists( 'WPSC_PS_AI_PR_Controller' ) ) :
 		/**
 		 * Get system prompt for ticket history-based AI processing.
 		 *
-		 * @param array $ai_settings AI settings array.
+		 * @param array   $ai_settings AI settings array.
+		 * @param boolean $is_new_ticket Whether the text is a new ticket description written by the user.
 		 * @return string The system prompt to guide the AI's response in ticket history context.
 		 */
-		private static function wpsc_prompt_to_enhance_agent_ticket_conversion( $ai_settings ) {
+		private static function wpsc_prompt_to_enhance_agent_ticket_conversion( $ai_settings, $is_new_ticket = false ) {
 
 			$base_prompt = "You are a professional customer support reply assistant.
 			You will receive a conversation containing:
@@ -321,6 +364,10 @@ if ( ! class_exists( 'WPSC_PS_AI_PR_Controller' ) ) :
 			If no previous assistant reply exists, improve the original reply instead.
 
 			Return ONLY the final improved HTML reply ready to send to the customer.";
+
+			if ( $is_new_ticket ) {
+				$base_prompt .= "\n\nCONTEXT: The original text is a new support ticket written by a user describing their issue or request, not a reply from a support agent. Keep it in the first person, keep every detail (error messages, steps, versions, URLs) and do not answer or solve the issue.";
+			}
 			return $base_prompt;
 		}
 	}

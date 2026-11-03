@@ -226,7 +226,7 @@ if ( ! class_exists( 'WPSC_Logger' ) ) :
 		}
 
 		/**
-		 * Change additional recepients of a ticket
+		 * Change additional recipients of a ticket
 		 *
 		 * @param WPSC_ticket $ticket - ticket object.
 		 * @param string      $prev - previous status.

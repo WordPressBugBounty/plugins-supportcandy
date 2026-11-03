@@ -148,7 +148,7 @@ if ( ! class_exists( 'WPSC_DF_Customer_Name' ) ) :
 		public static $has_macro = true;
 
 		/**
-		 * Set whether fields of this custom field type is applicalbe for search on ticket list page.
+		 * Set whether fields of this custom field type is applicable for search on ticket list page.
 		 *
 		 * @var boolean
 		 */
@@ -304,6 +304,7 @@ if ( ! class_exists( 'WPSC_DF_Customer_Name' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Extra info', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Help text shown with the field in the ticket form.', 'supportcandy' ); ?></p>
 					<input name="extra_info" type="text" value="<?php echo esc_attr( $cf->extra_info ); ?>" autocomplete="off" />
 				</div>
 				<?php
@@ -317,6 +318,7 @@ if ( ! class_exists( 'WPSC_DF_Customer_Name' ) ) :
 							<?php esc_attr_e( 'Placeholder', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Hint text shown inside the empty input.', 'supportcandy' ); ?></p>
 					<input type="text" name="placeholder_text" value="<?php echo esc_attr( $cf->placeholder_text ); ?>" autocomplete="off">
 				</div>
 				<?php
@@ -330,6 +332,7 @@ if ( ! class_exists( 'WPSC_DF_Customer_Name' ) ) :
 							<?php esc_attr_e( 'Ticket list width (pixels)', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Column width when this field is shown in the ticket list.', 'supportcandy' ); ?></p>
 					<input type="number" name="tl_width" value="<?php echo esc_attr( intval( $cf->tl_width ) ); ?>" autocomplete="off">
 				</div>
 				<?php

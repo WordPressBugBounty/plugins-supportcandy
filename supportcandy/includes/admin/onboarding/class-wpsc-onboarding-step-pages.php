@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! class_exists( 'WPSC_Onboarding_Step_Pages' ) ) :
 
 	/**
-	 * Onboarding step 1: Support Page, Open Ticket Page, guest tickets, OTP login.
+	 * Onboarding step 1: Support Page, Ticket Lookup Page, guest tickets, OTP login.
 	 * Wraps the existing 'wpsc-gs-page-settings' / 'wpsc-gs-general' options.
 	 */
 	final class WPSC_Onboarding_Step_Pages {
@@ -21,6 +21,76 @@ if ( ! class_exists( 'WPSC_Onboarding_Step_Pages' ) ) :
 		public static function init() {
 			add_action( 'wp_ajax_wpsc_onboarding_create_page', array( __CLASS__, 'ajax_create_page' ) );
 			add_action( 'wp_ajax_wpsc_onboarding_save_ticket_access', array( __CLASS__, 'ajax_save_ticket_access' ) );
+			add_action( 'admin_notices', array( __CLASS__, 'page_health_notice' ) );
+		}
+
+		/**
+		 * Reason why the Support page isn't usable, or empty string if it is healthy.
+		 *
+		 * @return string - '' | 'not-set' | 'missing' | 'trashed' | 'no-shortcode'.
+		 */
+		public static function get_support_page_problem() {
+
+			$page_settings = get_option( 'wpsc-gs-page-settings', array() );
+			$page_id       = isset( $page_settings['support-page'] ) ? intval( $page_settings['support-page'] ) : 0;
+			if ( ! $page_id ) {
+				return 'not-set';
+			}
+
+			$status = get_post_status( $page_id );
+			if ( ! $status ) {
+				return 'missing';
+			}
+			if ( 'trash' === $status ) {
+				return 'trashed';
+			}
+
+			$content = get_post_field( 'post_content', $page_id );
+			if ( ! has_shortcode( $content, 'supportcandy' ) && ! has_block( 'supportcandy/support', $content ) ) {
+				return 'no-shortcode';
+			}
+
+			return '';
+		}
+
+		/**
+		 * Admin notice on SupportCandy screens when the Support page needs attention.
+		 *
+		 * @return void
+		 */
+		public static function page_health_notice() {
+
+			if ( ! WPSC_Functions::is_wpsc_page() || ! WPSC_Functions::is_site_admin() ) {
+				return;
+			}
+
+			// The wizard has its own page step.
+			if ( isset( $_GET['page'] ) && 'wpsc-onboarding' === $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification
+				return;
+			}
+
+			// No page set is a valid choice for backend-only setups, so only warn when a configured page breaks.
+			$problem = self::get_support_page_problem();
+			if ( ! $problem || 'not-set' === $problem ) {
+				return;
+			}
+
+			$messages = array(
+				'missing'      => __( 'The Support page has been deleted.', 'supportcandy' ),
+				'trashed'      => __( 'The Support page is in the trash.', 'supportcandy' ),
+				'no-shortcode' => __( 'The Support page no longer contains the [supportcandy] shortcode or the Support block.', 'supportcandy' ),
+			);
+			$url      = admin_url( 'admin.php?page=wpsc-settings&section=general-settings&tab=page-settings' );
+			?>
+			<div class="notice notice-warning">
+				<p>
+					<strong>SupportCandy:</strong>
+					<?php echo esc_html( $messages[ $problem ] ); ?>
+					<?php esc_html_e( 'The support frontend will not work until this is fixed.', 'supportcandy' ); ?>
+					<a href="<?php echo esc_url( $url ); ?>"><?php esc_html_e( 'Open Page Settings', 'supportcandy' ); ?></a>
+				</p>
+			</div>
+			<?php
 		}
 
 		/**
@@ -36,6 +106,7 @@ if ( ! class_exists( 'WPSC_Onboarding_Step_Pages' ) ) :
 			$allow_create            = isset( $general['allow-create-ticket'] ) ? (array) $general['allow-create-ticket'] : array();
 			$guest_enabled           = in_array( 'guest', $allow_create, true );
 			$otp_enabled             = ! empty( $page_settings['otp-login'] );
+			$registration_disabled   = ! isset( $page_settings['user-registration'] ) || 'disable' === $page_settings['user-registration'];
 			$support_page_configured = self::is_support_page_configured();
 			?>
 			<div class="wpsc-onboarding-step">
@@ -53,10 +124,10 @@ if ( ! class_exists( 'WPSC_Onboarding_Step_Pages' ) ) :
 				);
 				self::render_page_field(
 					'open-ticket-page',
-					esc_attr__( 'Open Ticket Page (Optional)', 'supportcandy' ),
+					esc_attr__( 'Ticket Lookup Page (Optional)', 'supportcandy' ),
 					esc_attr__( 'Lets customers look up an existing ticket by entering the Ticket ID and their registered email, then verifying with a one-time password (OTP) - no login required. The Support Page above already does all of this; only create this separate page if you want ticket lookup on its own page. Adds the [wpsc_open_ticket] shortcode to the page.', 'supportcandy' ),
 					$page_settings,
-					esc_attr__( 'Open Ticket Page', 'supportcandy' )
+					esc_attr__( 'Ticket Lookup Page', 'supportcandy' )
 				);
 				?>
 
@@ -73,6 +144,16 @@ if ( ! class_exists( 'WPSC_Onboarding_Step_Pages' ) ) :
 							<option value="0" <?php selected( ! $guest_enabled ); ?>><?php esc_attr_e( 'Disable', 'supportcandy' ); ?></option>
 							<option value="1" <?php selected( $guest_enabled ); ?>><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></option>
 						</select>
+						<small class="wpsc-onboarding-step-desc"><?php esc_attr_e( 'If disabled, visitors must log in to WordPress before they can submit a ticket.', 'supportcandy' ); ?></small>
+						<?php
+						if ( $registration_disabled ) {
+							?>
+							<div class="wpsc-onboarding-inline-message error wpsc-onboarding-no-guest-access-warning" style="<?php echo $guest_enabled ? 'display:none' : ''; ?>">
+								<?php esc_attr_e( 'Logged-out visitors cannot submit tickets.', 'supportcandy' ); ?>
+							</div>
+							<?php
+						}
+						?>
 					</div>
 					<div class="wpsc-input-group wpsc-onboarding-otp-field" style="<?php echo $guest_enabled ? '' : 'display:none'; ?>">
 						<div class="label-container">
@@ -90,6 +171,7 @@ if ( ! class_exists( 'WPSC_Onboarding_Step_Pages' ) ) :
 				<script>
 					jQuery('.wpsc-onboarding-guest-tickets').off('change').on('change', function () {
 						jQuery('.wpsc-onboarding-otp-field').toggle(jQuery(this).val() === '1');
+						jQuery('.wpsc-onboarding-no-guest-access-warning').toggle(jQuery(this).val() === '0');
 					});
 				</script>
 

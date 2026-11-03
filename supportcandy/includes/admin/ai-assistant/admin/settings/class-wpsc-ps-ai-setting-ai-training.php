@@ -66,15 +66,6 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_AI_Training' ) ) :
 			$ai_settings = get_option( 'wpsc-ps-ai-assistant-settings', array() );
 			$current_provider = sanitize_text_field( $ai_settings['provider'] ?? '' );
 			?>
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/ai-training/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<table class="wpsc-ai-trainings wpsc-setting-tbl">
 				<thead>
 					<tr>
@@ -318,15 +309,6 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_AI_Training' ) ) :
 
 			$unique_id = uniqid( 'wpsc_' );
 			?>
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/ai-training/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 
 			<div class="wpsc-aia-toolbar">
 
@@ -978,7 +960,7 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_AI_Training' ) ) :
 							<?php esc_html_e( 'Sync Posts', 'supportcandy' ); ?>
 						</button>
 						<span class="extra-info">
-							<?php esc_attr_e( 'By clicking "Sync Posts" button, posts will be synchronized (If previously synced posts is changed or updated then resynced) for AI training.', 'supportcandy' ); ?>
+							<?php esc_attr_e( 'By clicking "Sync Posts" button, posts will be synchronized (if previously synced posts are changed or updated, they will be resynced) for AI training.', 'supportcandy' ); ?>
 						</span>
 
 						<div class="wpsc-ait-sync-progress" style="<?php echo $sync_running ? 'display:block;' : 'display:none;'; ?>">

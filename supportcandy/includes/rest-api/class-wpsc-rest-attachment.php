@@ -43,12 +43,7 @@ if ( ! class_exists( 'WPSC_REST_Attachment' ) ) :
 				array(
 					'methods'             => 'GET',
 					'callback'            => array( __CLASS__, 'get_individual_attachment' ),
-					'args'                => array(
-						'id' => array(
-							'validate_callback' => array( __CLASS__, 'validate_id' ),
-						),
-					),
-					'permission_callback' => 'is_user_logged_in',
+					'permission_callback' => array( __CLASS__, 'check_permission' ),
 				),
 			);
 		}
@@ -84,7 +79,7 @@ if ( ! class_exists( 'WPSC_REST_Attachment' ) ) :
 			}
 
 			// Allowed file size.
-			$allowed_file_size = intval( $file_settings['attachments-max-filesize'] ) * 1000000;
+			$allowed_file_size = WPSC_Attachment::get_max_filesize();
 			if ( ! isset( $file['size'] ) || $file['size'] > $allowed_file_size ) {
 				wp_send_json_error( 'File size exceeds allowed limit!', 400 );
 			}
@@ -216,37 +211,47 @@ if ( ! class_exists( 'WPSC_REST_Attachment' ) ) :
 		}
 
 		/**
-		 * Validate id
+		 * Check permission to access the attachment. Missing and forbidden attachments get the same 403 response
+		 * so that attachment ids cannot be enumerated.
 		 *
-		 * @param string          $param - parameter value.
 		 * @param WP_REST_Request $request - request object.
-		 * @param string          $key - filter key.
-		 * @return boolean
+		 * @return boolean|WP_Error
 		 */
-		public static function validate_id( $param, $request, $key ) {
+		public static function check_permission( $request ) {
 
+			if ( ! is_user_logged_in() ) {
+				return new WP_Error( 'rest_forbidden', 'Sorry, you are not allowed to do that.', array( 'status' => 401 ) );
+			}
+
+			$param = $request->get_param( 'id' );
 			$current_user = WPSC_Current_User::$current_user;
 			$attachment = new WPSC_Attachment( $param );
 			if ( ! $attachment->id || ! $attachment->is_active ) {
-				return new WP_Error( 'invalid_id', 'Invalid attachment id', array( 'status' => 400 ) );
+				return new WP_Error( 'unauthorized', 'You are not authorized to access this attachment!', array( 'status' => 403 ) );
 			}
 
 			switch ( $attachment->source ) {
 
 				case 'cf':
+					$cf = new WPSC_Custom_Field( $attachment->source_id );
+					if ( ! $cf->id ) {
+						return new WP_Error( 'unauthorized', 'You are not authorized to access this attachment!', array( 'status' => 403 ) );
+					}
+
 					if ( in_array( $cf->field, array( 'ticket', 'agentonly' ) ) ) { // ticket field.
 
 						$ticket = new WPSC_Ticket( $attachment->ticket_id );
 						if ( ! $ticket->id ) {
-							return new WP_Error( 'invalid_id', 'Invalid attachment id', array( 'status' => 400 ) );
+							return new WP_Error( 'unauthorized', 'You are not authorized to access this attachment!', array( 'status' => 403 ) );
 						}
 
 						WPSC_Individual_Ticket::$ticket = $ticket;
 						if ( ! (
 							( $current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'view' ) ) ||
-							WPSC_Individual_Ticket::is_customer()
+							// agent-only fields are never available to the ticket owner or usergroup members.
+							( 'agentonly' !== $cf->field && WPSC_Individual_Ticket::is_customer() )
 						) ) {
-							return new WP_Error( 'unauthorized', 'You are not authorized to access this attachment!', array( 'status' => 401 ) );
+							return new WP_Error( 'unauthorized', 'You are not authorized to access this attachment!', array( 'status' => 403 ) );
 						}
 					} else { // customer field.
 
@@ -261,7 +266,7 @@ if ( ! class_exists( 'WPSC_REST_Attachment' ) ) :
 								in_array( $current_user->agent->role, $raised_by['allowed-agent-roles'] )
 							) )
 						) {
-							return new WP_Error( 'unauthorized', 'You are not authorized to access this attachment!', array( 'status' => 401 ) );
+							return new WP_Error( 'unauthorized', 'You are not authorized to access this attachment!', array( 'status' => 403 ) );
 						}
 					}
 					break;
@@ -270,7 +275,7 @@ if ( ! class_exists( 'WPSC_REST_Attachment' ) ) :
 				case 'report':
 					$ticket = new WPSC_Ticket( $attachment->ticket_id );
 					if ( ! $ticket->id ) {
-						return new WP_Error( 'invalid_id', 'Invalid attachment id', array( 'status' => 400 ) );
+						return new WP_Error( 'unauthorized', 'You are not authorized to access this attachment!', array( 'status' => 403 ) );
 					}
 
 					WPSC_Individual_Ticket::$ticket = $ticket;
@@ -278,21 +283,21 @@ if ( ! class_exists( 'WPSC_REST_Attachment' ) ) :
 						( $current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'view' ) ) ||
 						WPSC_Individual_Ticket::is_customer()
 					) ) {
-						return new WP_Error( 'unauthorized', 'You are not authorized to access this attachment!', array( 'status' => 401 ) );
+						return new WP_Error( 'unauthorized', 'You are not authorized to access this attachment!', array( 'status' => 403 ) );
 					}
 					break;
 
 				case 'note':
 					$ticket = new WPSC_Ticket( $attachment->ticket_id );
 					if ( ! $ticket->id ) {
-						return new WP_Error( 'invalid_id', 'Invalid attachment id', array( 'status' => 400 ) );
+						return new WP_Error( 'unauthorized', 'You are not authorized to access this attachment!', array( 'status' => 403 ) );
 					}
 
 					WPSC_Individual_Ticket::$ticket = $ticket;
 					if ( ! (
 						$current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'pn' )
 					) ) {
-						return new WP_Error( 'unauthorized', 'You are not authorized to access this attachment!', array( 'status' => 401 ) );
+						return new WP_Error( 'unauthorized', 'You are not authorized to access this attachment!', array( 'status' => 403 ) );
 					}
 					break;
 			}

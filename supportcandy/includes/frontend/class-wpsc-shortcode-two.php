@@ -127,7 +127,7 @@ if ( ! class_exists( 'WPSC_Shortcode_Two' ) ) :
 
 					jQuery('.wpsc-body').html(supportcandy.loader_html);
 
-					// set flag to differenciate between ticket list and individual ticket
+					// set flag to differentiate between ticket list and individual ticket
 					supportcandy.ticketListIsIndividual = true;
 
 					var data = {

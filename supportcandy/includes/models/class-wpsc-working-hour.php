@@ -104,7 +104,7 @@ if ( ! class_exists( 'WPSC_Working_Hour' ) ) :
 		/**
 		 * Model constructor
 		 *
-		 * @param int $id - Optional. Data record id to retrive object for.
+		 * @param int $id - Optional. Data record id to retrieve object for.
 		 */
 		public function __construct( $id = 0 ) {
 
@@ -426,16 +426,7 @@ if ( ! class_exists( 'WPSC_Working_Hour' ) ) :
 			$working_hrs = self::get();?>
 
 			<form onsubmit="return false;" class="wpsc-wh-settings">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/working-hours/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
-				<table class="wpsc-working-hrs">
+				<table class="wpsc-working-hrs" <?php WPSC_Working_Hour::copy_hours_attrs(); ?>>
 				<?php
 				for ( $i = 1; $i <= 7; $i++ ) :
 					$start_time = $working_hrs[ $i ]->start_time;
@@ -455,6 +446,8 @@ if ( ! class_exists( 'WPSC_Working_Hour' ) ) :
 									<?php self::get_end_time_slots( $start_time, $end_time ); ?>
 								</select>
 							</td>
+							<td><button type="button" class="wpsc-button small secondary wpsc-wh-copy" data-day="<?php echo esc_attr( $i ); ?>"><?php esc_attr_e( 'Copy to...', 'supportcandy' ); ?></button>
+								<button type="button" class="wpsc-button small secondary wpsc-wh-24h"><?php esc_attr_e( '24 hours', 'supportcandy' ); ?></button></td>
 						</tr>
 						<?php
 					endfor;
@@ -553,6 +546,19 @@ if ( ! class_exists( 'WPSC_Working_Hour' ) ) :
 		}
 
 		/**
+		 * Print data attributes used by the copy-hours popover
+		 *
+		 * @return void
+		 */
+		public static function copy_hours_attrs() {
+			printf(
+				'data-copy-label="%s" data-apply-label="%s"',
+				esc_attr__( 'Copy to', 'supportcandy' ),
+				esc_attr__( 'Apply', 'supportcandy' )
+			);
+		}
+
+		/**
 		 * Get start time slots
 		 *
 		 * @param string $start_time - time slots from.
@@ -628,7 +634,7 @@ if ( ! class_exists( 'WPSC_Working_Hour' ) ) :
 				);
 			}
 
-			// check comapny holiday.
+			// check company holiday.
 			if ( $agent_id == 0 ) {
 				$holiday = WPSC_Holiday::get_holiday_by_date( $date, $agent_id );
 				if ( $holiday ) {

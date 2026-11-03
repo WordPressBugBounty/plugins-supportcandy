@@ -128,7 +128,7 @@ if ( ! class_exists( 'WPSC_Custom_Field' ) ) :
 					'ref_class'        => '',
 					'has_multiple_val' => false,
 				),
-				'char_limit'        => array( // Number of charaters to accept where applicable.
+				'char_limit'        => array( // Number of characters to accept where applicable.
 					'has_ref'          => false,
 					'ref_class'        => '',
 					'has_multiple_val' => false,
@@ -219,7 +219,7 @@ if ( ! class_exists( 'WPSC_Custom_Field' ) ) :
 		/**
 		 * Model constructor
 		 *
-		 * @param int $id - Optional. Data record id to retrive object for.
+		 * @param int $id - Optional. Data record id to retrieve object for.
 		 */
 		public function __construct( $id = 0 ) {
 
@@ -422,7 +422,7 @@ if ( ! class_exists( 'WPSC_Custom_Field' ) ) :
 
 			$cf = new WPSC_Custom_Field( $id );
 
-			// Save slug if not already set. Reasone we have to do it here because slug is in $prevent_modify.
+			// Save slug if not already set. Reason we have to do it here because slug is in $prevent_modify.
 			if ( ! $cf->slug ) {
 				$slug = 'cust_' . $cf->id;
 				$wpdb->update(

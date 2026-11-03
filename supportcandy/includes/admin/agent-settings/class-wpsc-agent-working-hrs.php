@@ -80,6 +80,7 @@ if ( ! class_exists( 'WPSC_Agent_Working_Hrs' ) ) :
 			$agent = WPSC_Agent::find( $args )['results'][0];?>
 			<div class="wpsc-setting-header">
 				<h2><?php esc_attr_e( 'Working Hours', 'supportcandy' ); ?></h2>
+				<?php WPSC_Functions::docs_button( 'https://supportcandy.net/docs/working-hours/' ); ?>
 			</div>
 			<div class="wpsc-setting-filter-container">
 				<div class="setting-filter-item" style="width: 40%;">
@@ -178,16 +179,7 @@ if ( ! class_exists( 'WPSC_Agent_Working_Hrs' ) ) :
 			?>
 
 			<form action="#" onsubmit="return false;" class="wpsc-frm-agent-wh">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/working-hours/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
-				<table class="wpsc-working-hrs">
+				<table class="wpsc-working-hrs" <?php WPSC_Working_Hour::copy_hours_attrs(); ?>>
 				<?php
 				for ( $i = 1; $i <= 7; $i++ ) :
 					$start_time = $working_hrs[ $i ]->start_time;
@@ -207,6 +199,8 @@ if ( ! class_exists( 'WPSC_Agent_Working_Hrs' ) ) :
 									<?php WPSC_Working_Hour::get_end_time_slots( $start_time, $end_time ); ?>
 								</select>
 							</td>
+							<td><button type="button" class="wpsc-button small secondary wpsc-wh-copy" data-day="<?php echo esc_attr( $i ); ?>"><?php esc_attr_e( 'Copy to...', 'supportcandy' ); ?></button>
+								<button type="button" class="wpsc-button small secondary wpsc-wh-24h"><?php esc_attr_e( '24 hours', 'supportcandy' ); ?></button></td>
 						</tr>
 						<?php
 					endfor;
@@ -324,15 +318,6 @@ if ( ! class_exists( 'WPSC_Agent_Working_Hrs' ) ) :
 			$unique_id  = uniqid( 'wpsc_' );
 			?>
 
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/working-hours/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<table class="wpsc-setting-tbl <?php echo esc_attr( $unique_id ); ?>">
 				<thead>
 					<tr>

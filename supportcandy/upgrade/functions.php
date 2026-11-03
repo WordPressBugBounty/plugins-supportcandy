@@ -204,7 +204,7 @@ function wpsc_upgrade_get_installed_plugin_info() {
 			'plugin_file' => WP_PLUGIN_DIR . '/wpsc-usergroup/wpsc-usergroup.php',
 		),
 		8  => array(
-			'name'        => 'EDD intergration',
+			'name'        => 'EDD integration',
 			'installer'   => 'WPSC_EDD_Installation',
 			'plugin_file' => WP_PLUGIN_DIR . '/wpsc-edd/wpsc-edd.php',
 		),
@@ -289,7 +289,7 @@ function wpsc_upgrade_enqueue_scripts() {
 	wp_enqueue_script( 'jquery-ui-core' );
 	wp_enqueue_style( 'wpsc-jquery-ui', WPSC_PLUGIN_URL . 'asset/css/jquery-ui.css', array(), WPSC_VERSION );
 
-	// Progrss bar.
+	// Progress bar.
 	wp_enqueue_script( 'jquery-ui-progressbar' );
 
 	// localize scripts.
@@ -1003,7 +1003,7 @@ function wpsc_agent_has_cap( $agent, $cap ) {
 }
 
 /**
- * Reset unresoved count for given agent
+ * Reset unresolved count for given agent
  *
  * @param stdClass $agent - agent db object.
  * @return void
@@ -1048,7 +1048,7 @@ function wpsc_agent_reset_unresolved_count( $agent ) {
 }
 
 /**
- * Reset wordkload for given agent
+ * Reset workload for given agent
  *
  * @param stdClass $agent - agent db object.
  * @return void

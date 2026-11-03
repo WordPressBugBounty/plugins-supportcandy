@@ -8,7 +8,7 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 	final class WPSC_Functions {
 
 		/**
-		 * Referance classes. Used to provide objects on runtime.
+		 * Reference classes. Used to provide objects on runtime.
 		 *
 		 * @var string
 		 */
@@ -38,8 +38,8 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 		/**
 		 * Return an object for ref class
 		 *
-		 * @param string $ref_class - reference class.
-		 * @param string $value - value.
+		 * @param string|int        $ref_class - reference class.
+		 * @param string|object|int $value - value.
 		 * @return object
 		 */
 		public static function get_object( $ref_class, $value ) {
@@ -103,7 +103,7 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 		 * Return value to be saved in model db for an abject
 		 *
 		 * @param string $ref_class - reference class.
-		 * @param string $value - value.
+		 * @param object $value - value.
 		 * @return object
 		 */
 		public static function set_object( $ref_class, $value ) {
@@ -366,12 +366,84 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 
 			if ( is_admin() ) {
 
-				return isset( $_REQUEST['page'] ) && preg_match( '/wpsc-/', $_REQUEST['page'] ) ? true : false; // phpcs:ignore
+				return isset( $_REQUEST['page'] ) && is_string( $_REQUEST['page'] ) && 0 === strpos( $_REQUEST['page'], 'wpsc-' ); // phpcs:ignore
 
 			} else {
 
 				return true;
 			}
+		}
+
+		/**
+		 * Check whether framework snippets, inline scripts and styles should be printed in footer.
+		 * On admin, only SupportCandy screens print by default; add-ons can opt in their screens
+		 * using `wpsc_print_admin_footer` filter.
+		 *
+		 * @return boolean
+		 */
+		public static function is_print_footer_page() {
+
+			if ( is_admin() ) {
+				return (bool) apply_filters( 'wpsc_print_admin_footer', self::is_wpsc_page() );
+			}
+
+			return self::is_load_scripts_page();
+		}
+
+		/**
+		 * Print user avatar. Shows the user's avatar if they have one, otherwise initials on a colored circle.
+		 *
+		 * @param string  $name - user name (used for initials).
+		 * @param string  $email - user email (used to look up avatar). Empty to always show initials.
+		 * @param integer $seed - number used to pick the color (usually record id) so that same user has same color everywhere.
+		 * @param integer $size - avatar size in pixels.
+		 * @return void
+		 */
+		public static function print_avatar( $name, $email, $seed, $size = 28 ) {
+
+			echo self::get_avatar( $name, $email, $seed, $size ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+
+		/**
+		 * Get user avatar html. See print_avatar().
+		 *
+		 * @param string  $name - user name (used for initials).
+		 * @param string  $email - user email (used to look up avatar). Empty to always show initials.
+		 * @param integer $seed - number used to pick the color (usually record id) so that same user has same color everywhere.
+		 * @param integer $size - avatar size in pixels.
+		 * @return string
+		 */
+		public static function get_avatar( $name, $email, $seed, $size = 28 ) {
+
+			$colors   = array( '#6366f1', '#0ea5e9', '#14b8a6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#64748b' );
+			$words    = array_slice( array_filter( preg_split( '/\s+/', trim( (string) $name ) ) ), 0, 2 );
+			$initials = '';
+			foreach ( $words as $word ) {
+				$initials .= mb_substr( $word, 0, 1 );
+			}
+
+			// d=404 makes gravatar answer 404 when user has no avatar so the image removes itself and initials show.
+			$url = $email
+				? get_avatar_url(
+					$email,
+					array(
+						'size'    => $size * 2,
+						'default' => '404',
+					)
+				)
+				: false;
+
+			$size  = intval( $size );
+			$style = 'background-color:' . $colors[ intval( $seed ) % count( $colors ) ] . ';width:' . $size . 'px;height:' . $size . 'px;font-size:' . round( $size * 0.39 ) . 'px;';
+
+			$html  = '<span class="wpsc-av ' . ( $size >= 40 ? 'wpsc-av-lg' : '' ) . '" style="' . esc_attr( $style ) . '">';
+			$html .= esc_html( $initials );
+			if ( $url ) {
+				$html .= '<img src="' . esc_url( $url ) . '" alt="" loading="lazy" onerror="this.remove()">';
+			}
+			$html .= '</span>';
+
+			return $html;
 		}
 
 		/**
@@ -414,7 +486,7 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 		 * Return css classes string as per size
 		 *
 		 * @param WPSC_custom_field $cf - custom field.
-		 * @param WPSC_TFF          $tff - ticket form field.
+		 * @param array             $tff - ticket form field.
 		 * @return string
 		 */
 		public static function get_tff_classes( $cf, $tff ) {
@@ -481,9 +553,9 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 		}
 
 		/**
-		 * Convert date from WP timezone date to UTC equivalant date
+		 * Convert date from WP timezone date to UTC equivalent date
 		 *
-		 * @param string $date_str - date to UTC equivalant date.
+		 * @param string $date_str - date to UTC equivalent date.
 		 * @return DateTime
 		 */
 		public static function get_utc_date_str( $date_str ) {
@@ -674,7 +746,7 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 		/**
 		 * Create a random string
 		 *
-		 * @param integer $length -  random strig lenght.
+		 * @param integer $length -  random string length.
 		 * @return string
 		 */
 		public static function get_random_string( $length = 8 ) {
@@ -1019,7 +1091,7 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 		}
 
 		/**
-		 * Sanitiize email string
+		 * Sanitize email string
 		 *
 		 * @param string $email - email string to be sanitized.
 		 * @return string
@@ -1030,7 +1102,7 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 		}
 
 		/**
-		 * Sanitiize url string
+		 * Sanitize url string
 		 *
 		 * @param string $url - email string to be sanitized.
 		 * @return string
@@ -1077,7 +1149,7 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 		}
 
 		/**
-		 * Get current langauge iso code. Use for datepicker library.
+		 * Get current language iso code. Use for datepicker library.
 		 *
 		 * @return string
 		 */
@@ -1101,7 +1173,7 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 			$id = get_option( 'wpsc-anonymous-user-id' );
 			if ( ! $id ) {
 
-				// add anonymuos customer to customer table.
+				// add anonymous customer to customer table.
 				$success = $wpdb->insert(
 					$wpdb->prefix . 'psmsc_customers',
 					array(
@@ -1439,27 +1511,198 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 		 * Whether SupportCandy front-end scripts/styles should load on the current page,
 		 * based on Settings -> General -> Page settings -> Load scripts.
 		 *
+		 * Modes:
+		 * - all-pages: load on every front-end page (default for installs before 'auto' existed).
+		 * - custom:    load only on the pages selected in settings.
+		 * - auto:      load only on the support / open ticket page or a page whose content
+		 *              contains a SupportCandy shortcode (default for new installs).
+		 *
 		 * Translation aware: if the current page is a WPML or Polylang translation of a
-		 * page selected in the 'Custom' list, scripts still load - the settings screen can
-		 * only ever store the ID of the page in the language active while saving.
+		 * page selected in the 'Custom' list (or of the support / open ticket page in
+		 * 'auto' mode), scripts still load - the settings screen can only ever store the
+		 * ID of the page in the language active while saving.
 		 *
 		 * @return bool
 		 */
 		public static function is_load_scripts_page() {
 
 			$page_settings = get_option( 'wpsc-gs-page-settings' );
+			$mode          = isset( $page_settings['load-scripts'] ) ? $page_settings['load-scripts'] : 'all-pages';
 
 			$load = true;
 
-			if ( isset( $page_settings['load-scripts'] ) && $page_settings['load-scripts'] === 'custom' ) {
+			if ( $mode === 'custom' ) {
 
 				$current_id = get_the_id();
 				$pages      = isset( $page_settings['load-script-pages'] ) ? (array) $page_settings['load-script-pages'] : array();
 
+				// Configured SupportCandy pages always load scripts, even if not picked in the list.
+				$pages = array_merge( $pages, self::get_configured_page_ids( $page_settings ) );
+
 				$load = $current_id && self::page_id_in_pages_or_translations( $current_id, $pages );
+
+			} elseif ( $mode === 'auto' ) {
+
+				$load = self::is_auto_load_scripts_page( $page_settings );
 			}
 
-			return (bool) apply_filters( 'wpsc_load_frontend_scripts', $load, $page_settings );
+			/**
+			 * Filters whether SupportCandy front-end scripts and styles load on the current page.
+			 *
+			 * Use this to force loading where SupportCandy cannot detect its shortcode, e.g. when
+			 * a shortcode is placed in a widget, a page-builder template or a theme file:
+			 *
+			 *     add_filter( 'wpsc_load_frontend_scripts', function ( $load ) {
+			 *         return $load || is_page( 'help-center' );
+			 *     } );
+			 *
+			 * @param bool   $load          Whether to load the scripts.
+			 * @param array  $page_settings Page settings option (wpsc-gs-page-settings).
+			 * @param string $mode          Load scripts mode: 'all-pages', 'custom' or 'auto'.
+			 */
+			return (bool) apply_filters( 'wpsc_load_frontend_scripts', $load, $page_settings, $mode );
+		}
+
+		/**
+		 * Decide whether to load scripts in 'auto' mode. The result is cached per request
+		 * because is_load_scripts_page() is called several times (head and footer).
+		 *
+		 * Uses the queried object rather than the global post so that secondary loops
+		 * (related posts, widgets) cannot change the answer between head and footer.
+		 *
+		 * @param array $page_settings page settings option.
+		 * @return bool
+		 */
+		private static function is_auto_load_scripts_page( $page_settings ) {
+
+			static $cache = array();
+
+			if ( ! is_singular() ) {
+				return false;
+			}
+
+			$current_id = get_queried_object_id();
+			if ( ! $current_id ) {
+				return false;
+			}
+
+			if ( isset( $cache[ $current_id ] ) ) {
+				return $cache[ $current_id ];
+			}
+
+			$load = false;
+
+			// Configured SupportCandy pages (or their translations).
+			$pages = self::get_configured_page_ids( $page_settings );
+			if ( $pages && self::page_id_in_pages_or_translations( $current_id, $pages ) ) {
+				$load = true;
+			}
+
+			// Any SupportCandy shortcode or block in the post content.
+			if ( ! $load ) {
+				$post = get_post( $current_id );
+				if ( $post && self::content_has_supportcandy( $post->post_content ) ) {
+					$load = true;
+				}
+			}
+
+			$cache[ $current_id ] = $load;
+			return $load;
+		}
+
+		/**
+		 * IDs of the pages configured in page settings: support, ticket lookup, and the
+		 * new ticket / ticket url pages when they point to a page.
+		 *
+		 * @param array $page_settings page settings option.
+		 * @return array
+		 */
+		public static function get_configured_page_ids( $page_settings ) {
+
+			$ids = array(
+				isset( $page_settings['support-page'] ) ? intval( $page_settings['support-page'] ) : 0,
+				isset( $page_settings['open-ticket-page'] ) ? intval( $page_settings['open-ticket-page'] ) : 0,
+			);
+
+			// Ticket url page is a pointer ('support-page' / 'open-ticket-page') to one of the above.
+			// New ticket page is either the support page ('default') or an external url.
+			if ( isset( $page_settings['new-ticket-page'] ) && $page_settings['new-ticket-page'] === 'custom' && ! empty( $page_settings['new-ticket-url'] ) ) {
+				$id = url_to_postid( $page_settings['new-ticket-url'] );
+				if ( $id ) {
+					$ids[] = $id;
+				}
+			}
+
+			return array_values( array_unique( array_filter( $ids ) ) );
+		}
+
+		/**
+		 * Whether given post content contains a SupportCandy shortcode or block.
+		 *
+		 * @param string $content post content.
+		 * @return bool
+		 */
+		public static function content_has_supportcandy( $content ) {
+
+			if ( ! $content ) {
+				return false;
+			}
+
+			foreach ( self::get_shortcodes() as $shortcode ) {
+				if ( has_shortcode( $content, $shortcode ) ) {
+					return true;
+				}
+			}
+
+			foreach ( WPSC_Blocks::get_block_names() as $block ) {
+				if ( has_block( $block, $content ) ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		/**
+		 * SupportCandy front-end shortcodes. Used by 'auto' load scripts mode.
+		 *
+		 * @return array
+		 */
+		public static function get_shortcodes() {
+
+			return apply_filters(
+				'wpsc_frontend_shortcodes',
+				array(
+					'supportcandy',
+					'wpsc_create_ticket',
+					'wpsc_open_ticket',
+					'wpsc_my_profile',
+					'wpsc_agent_profile',
+					'wpsc_unresolved_ticket_count',
+				)
+			);
+		}
+
+		/**
+		 * Print copy-to-clipboard icon button for a read-only value
+		 *
+		 * @param string $value - value to copy.
+		 * @return void
+		 */
+		public static function copy_button( $value ) {
+			?>
+			<button
+				type="button"
+				class="wpsc-copy-btn"
+				data-copy="<?php echo esc_attr( $value ); ?>"
+				data-copied="<?php esc_attr_e( 'Copied!', 'supportcandy' ); ?>"
+				title="<?php esc_attr_e( 'Copy', 'supportcandy' ); ?>"
+				aria-label="<?php esc_attr_e( 'Copy', 'supportcandy' ); ?>"
+				onclick="wpsc_copy_value(this);">
+				<span class="wpsc-copy-icon"><?php WPSC_Icons::get( 'copy' ); ?></span>
+				<span class="wpsc-copied-icon"><?php WPSC_Icons::get( 'check' ); ?></span>
+			</button>
+			<?php
 		}
 
 		/**
@@ -1515,6 +1758,22 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 			}
 
 			return null;
+		}
+
+		/**
+		 * Print documentation button for setting header or tab container.
+		 * In tab container, href is updated on tab click from the tab button's data-docs attribute.
+		 *
+		 * @param string $url - documentation url.
+		 * @return void
+		 */
+		public static function docs_button( $url = '' ) {
+			?>
+			<a class="wpsc-docs-btn" href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener noreferrer" <?php echo $url ? '' : 'style="display:none;"'; ?>>
+				<?php WPSC_Icons::get( 'info-circle' ); ?>
+				<span><?php esc_attr_e( 'Docs', 'supportcandy' ); ?></span>
+			</a>
+			<?php
 		}
 	}
 endif;

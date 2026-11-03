@@ -29,7 +29,7 @@ if ( ! class_exists( 'WPSC_Task_Scheduler' ) ) :
 
 		/**
 		 * Schedule tasks. For example, change all ticket records after upgrade, change all customer records, etc.
-		 * It will shedule tasks by FIFO method only one task at a time.
+		 * It will schedule tasks by FIFO method only one task at a time.
 		 *
 		 * @return void
 		 */
@@ -57,7 +57,7 @@ if ( ! class_exists( 'WPSC_Task_Scheduler' ) ) :
 		 */
 		public static function show_manual_notice() {
 
-			// return if current user does not have administrator previlages.
+			// return if current user does not have administrator privileges.
 			$current_user = WPSC_Current_User::$current_user;
 			if ( ! ( ! $current_user->is_guest && $current_user->user->has_cap( 'manage_options' ) ) ) {
 				return;
@@ -229,7 +229,7 @@ if ( ! class_exists( 'WPSC_Task_Scheduler' ) ) :
 		}
 
 		/**
-		 * Initialize sceduled task callback
+		 * Initialize scheduled task callback
 		 *
 		 * @return void
 		 */

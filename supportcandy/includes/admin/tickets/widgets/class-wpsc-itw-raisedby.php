@@ -133,7 +133,7 @@ if ( ! class_exists( 'WPSC_ITW_Raisedby' ) ) :
 				</div>
 				<div class="wpsc-widget-body">
 					<div class="user-list-item raised-by">
-						<?php echo get_avatar( $ticket->customer->email, 40 ); ?>
+						<?php WPSC_Functions::print_avatar( $ticket->customer->name, $ticket->customer->email, $ticket->customer->id, 40 ); ?>
 						<div class="ul-body">
 							<div class="ul-label"><?php echo esc_attr( $ticket->customer->name ); ?></div>
 							<?php
@@ -217,12 +217,14 @@ if ( ! class_exists( 'WPSC_ITW_Raisedby' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Title', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Heading shown on the widget in the ticket page.', 'supportcandy' ); ?></p>
 					<input name="label" type="text" value="<?php echo esc_attr( $raised_by['title'] ); ?>" autocomplete="off">
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Shows or hides this widget on the ticket page.', 'supportcandy' ); ?></p>
 					<select name="is_enable">
 						<option <?php selected( $raised_by['is_enable'], '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $raised_by['is_enable'], '0' ); ?>  value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -232,6 +234,7 @@ if ( ! class_exists( 'WPSC_ITW_Raisedby' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allowed for customer', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Lets customers see this widget on their own tickets.', 'supportcandy' ); ?></p>
 					<select id="allow-customer" name="allow-customer">
 						<option <?php selected( $raised_by['allow-customer'], '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $raised_by['allow-customer'], '0' ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -241,6 +244,7 @@ if ( ! class_exists( 'WPSC_ITW_Raisedby' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allowed agent roles', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Agents with these roles can see this widget.', 'supportcandy' ); ?></p>
 					<select  multiple id="wpsc-select-agents" name="agents[]" placeholder="search agent...">
 						<?php
 						foreach ( $roles as $key => $role ) :

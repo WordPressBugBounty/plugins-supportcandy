@@ -51,7 +51,7 @@ if ( ! class_exists( 'WPSC_Admin' ) ) :
 			// Accordion.
 			wp_enqueue_script( 'jquery-ui-accordion' );
 
-			// Progrss bar.
+			// Progress bar.
 			wp_enqueue_script( 'jquery-ui-progressbar' );
 
 			// WPSC Scripts.
@@ -136,7 +136,7 @@ if ( ! class_exists( 'WPSC_Admin' ) ) :
 				'wpsc-ai-assistant',
 				'wpsc-customers',
 				'wpsc-support-agents',
-				'wpsc-ticket-form',
+				'wpsc-custom-fields',
 				'wpsc-ticket-list',
 				'wpsc-email-notifications',
 				'wpsc-canned-reply',
@@ -189,13 +189,13 @@ if ( ! class_exists( 'WPSC_Admin' ) ) :
 					'page_title'  => 'Custom Fields',
 					'menu_title'  => 'Custom Fields',
 					'capability'  => 'manage_options',
-					'menu_slug'   => 'wpsc-ticket-form',
+					'menu_slug'   => 'wpsc-custom-fields',
 					'callback'    => array( 'WPSC_CF_Settings', 'layout' ),
 				),
 				array(
 					'parent_slug' => 'wpsc-tickets',
-					'page_title'  => 'Ticket List',
-					'menu_title'  => 'Ticket List',
+					'page_title'  => 'Ticket List Settings',
+					'menu_title'  => 'Ticket List Settings',
 					'capability'  => 'manage_options',
 					'menu_slug'   => 'wpsc-ticket-list',
 					'callback'    => array( 'WPSC_Ticket_List_Settings', 'layout' ),
@@ -271,6 +271,11 @@ if ( ! class_exists( 'WPSC_Admin' ) ) :
 				// Archive menu permission.
 				if ( 'wpsc-archive-tickets' === $menu_slug &&
 					! ( $current_user->is_agent && ! empty( $current_user->agent ) && $current_user->agent->has_cap( 'at-access' ) ) ) {
+					continue;
+				}
+
+				// Licenses menu is useful only when at least one add-on is installed.
+				if ( 'wpsc-license' === $menu_slug && ! has_action( 'wpsc_licenses' ) ) {
 					continue;
 				}
 

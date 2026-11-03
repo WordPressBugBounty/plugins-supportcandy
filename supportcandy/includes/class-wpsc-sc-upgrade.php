@@ -233,7 +233,7 @@ if ( ! class_exists( 'WPSC_SC_Upgrade' ) ) :
 		}
 
 		/**
-		 * Repaire setting conditions impacted in v3.1.5
+		 * Repair setting conditions impacted in v3.1.5
 		 *
 		 * @param WPSC_Scheduled_Task $task - task object.
 		 * @version 3.1.6

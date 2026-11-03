@@ -100,7 +100,7 @@ if ( ! class_exists( 'WPSC_Holiday' ) ) :
 		/**
 		 * Model constructor
 		 *
-		 * @param int $id - Optional. Data record id to retrive object for.
+		 * @param int $id - Optional. Data record id to retrieve object for.
 		 */
 		public function __construct( $id = 0 ) {
 
@@ -407,15 +407,6 @@ if ( ! class_exists( 'WPSC_Holiday' ) ) :
 
 			$locale = explode( '_', get_locale() );?>
 
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/working-hours/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<div id="wpsc-calendar"></div>
 			<script>
 				supportcandy.temp.holidayList = {
@@ -426,6 +417,7 @@ if ( ! class_exists( 'WPSC_Holiday' ) ) :
 				var calendar = new FullCalendar.Calendar(calendarEl, {
 					initialView: 'dayGridMonth',
 					selectable: true,
+					aspectRatio: 2.4,
 					locale: '<?php echo esc_attr( $locale[0] ); ?>',
 					dayCellDidMount: function(args) {
 
@@ -502,7 +494,7 @@ if ( ! class_exists( 'WPSC_Holiday' ) ) :
 
 				<div class="wpsc-input-group is-recurring">
 					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Repeate every year', 'supportcandy' ); ?></label>
+						<label for=""><?php esc_attr_e( 'Repeat every year', 'supportcandy' ); ?></label>
 					</div>
 					<select name="is-recurring">
 						<option value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>

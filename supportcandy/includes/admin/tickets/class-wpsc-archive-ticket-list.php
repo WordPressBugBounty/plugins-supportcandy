@@ -271,6 +271,7 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 						</div>
 					</div>
 				</div>
+				<?php WPSC_Ticket_List::print_quick_filters( self::$at_filters, 'archive_ticket_list' ); ?>
 			</div>
 			<?php
 		}
@@ -357,6 +358,9 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 			// Current page number.
 			$filters['page_no'] = isset( $filters['page_no'] ) ? intval( $filters['page_no'] ) : 1;
 
+			// Quick filters (only the ones enabled for the current user).
+			$filters = WPSC_Ticket_List::sanitize_quick_filters( $filters );
+
 			// Set cookie here so that front-end should have access to filters until here only.
 			setcookie( 'wpsc-atl-filters', wp_json_encode( $filters ), time() + 3600 );
 			self::$cookie_filters = $filters;
@@ -405,6 +409,9 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 					$meta_query = array_merge( $meta_query, WPSC_Ticket_Conditions::get_meta_query( $filters['filters'], true ) );
 				}
 			}
+
+			// Quick filters are always combined (AND) with the selected filter.
+			$meta_query = array_merge( $meta_query, WPSC_Ticket_List::get_quick_filters_meta_query( $filters ) );
 
 			$filters['meta_query'] = $meta_query;
 			self::$at_filters         = apply_filters( 'wpsc_archived_ticket_list_filters', $filters );
@@ -470,6 +477,9 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 						?>
 						<button 
 							id="wpsc-bulk-actions-btn"
+							disabled
+							title="<?php esc_attr_e( 'Select at least one ticket to use bulk actions', 'supportcandy' ); ?>"
+							data-disabled-title="<?php esc_attr_e( 'Select at least one ticket to use bulk actions', 'supportcandy' ); ?>"
 							class="wpsc-button small secondary"
 							type="button"
 							data-popover="wpsc-bulk-actions">
@@ -701,11 +711,13 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 		private static function get_pagination_html() {
 
 			$pagination_str = self::get_pagination_str();
-			$btn_style      = self::$total_items <= self::$more_settings['number-of-tickets'] ? 'display:none;' : '';
+			$is_first_page  = self::$at_filters['page_no'] <= 1;
+			$is_last_page   = self::$at_filters['page_no'] >= self::$total_pages;
+			$btn_style      = self::$total_pages <= 1 ? 'display:none;' : '';
 			ob_start();
 			?>
 			<span 
-				class="wpsc-pagination-btn wpsc-pagination-first wpsc-link"
+				class="wpsc-pagination-btn wpsc-pagination-first wpsc-link<?php echo $is_first_page ? ' disabled' : ''; ?>"
 				style="<?php echo esc_attr( $btn_style ); ?>"
 				onclick="wpsc_tl_set_page('first', 'archive_ticket_list');">
 				<?php esc_attr_e( 'First Page', 'supportcandy' ); ?>
@@ -714,7 +726,8 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 			if ( is_rtl() ) {
 				?>
 				<span 
-					class="wpsc-pagination-btn wpsc-pagination-next wpsc-link"
+					class="wpsc-pagination-btn wpsc-pagination-next wpsc-link<?php echo $is_last_page ? ' disabled' : ''; ?>"
+					title="<?php esc_attr_e( 'Next Page', 'supportcandy' ); ?>"
 					style="<?php echo esc_attr( $btn_style ); ?>"
 					onclick="wpsc_tl_set_page('next', 'archive_ticket_list');">
 					<?php WPSC_Icons::get( 'chevron-right' ); ?>
@@ -723,7 +736,8 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 			} else {
 				?>
 				<span 
-					class="wpsc-pagination-btn wpsc-pagination-prev wpsc-link"
+					class="wpsc-pagination-btn wpsc-pagination-prev wpsc-link<?php echo $is_first_page ? ' disabled' : ''; ?>"
+					title="<?php esc_attr_e( 'Previous Page', 'supportcandy' ); ?>"
 					style="<?php echo esc_attr( $btn_style ); ?>"
 					onclick="wpsc_tl_set_page('prev', 'archive_ticket_list');">
 					<?php WPSC_Icons::get( 'chevron-left' ); ?>
@@ -736,7 +750,8 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 			if ( is_rtl() ) {
 				?>
 				<span 
-					class="wpsc-pagination-btn wpsc-pagination-prev wpsc-link"
+					class="wpsc-pagination-btn wpsc-pagination-prev wpsc-link<?php echo $is_first_page ? ' disabled' : ''; ?>"
+					title="<?php esc_attr_e( 'Previous Page', 'supportcandy' ); ?>"
 					style="<?php echo esc_attr( $btn_style ); ?>"
 					onclick="wpsc_tl_set_page('prev', 'archive_ticket_list');">
 					<?php WPSC_Icons::get( 'chevron-left' ); ?>
@@ -745,7 +760,8 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 			} else {
 				?>
 				<span 
-					class="wpsc-pagination-btn wpsc-pagination-next wpsc-link"
+					class="wpsc-pagination-btn wpsc-pagination-next wpsc-link<?php echo $is_last_page ? ' disabled' : ''; ?>"
+					title="<?php esc_attr_e( 'Next Page', 'supportcandy' ); ?>"
 					style="<?php echo esc_attr( $btn_style ); ?>"
 					onclick="wpsc_tl_set_page('next', 'archive_ticket_list');">
 					<?php WPSC_Icons::get( 'chevron-right' ); ?>
@@ -754,7 +770,7 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 			}
 			?>
 			<span 
-				class="wpsc-pagination-btn wpsc-pagination-last wpsc-link"
+				class="wpsc-pagination-btn wpsc-pagination-last wpsc-link<?php echo $is_last_page ? ' disabled' : ''; ?>"
 				style="<?php echo esc_attr( $btn_style ); ?>"
 				onclick="wpsc_tl_set_page('last', 'archive_ticket_list');">
 				<?php esc_attr_e( 'Last Page', 'supportcandy' ); ?>
@@ -829,6 +845,11 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 		public static function has_ticket_cap( $cap ) {
 
 			$current_user = WPSC_Current_User::$current_user;
+
+			if ( ! $current_user->is_agent || ! $current_user->agent ) {
+				return false;
+			}
+
 			$flag         = false;
 			if (
 				$current_user->agent->has_cap( $cap . '-unassigned' ) ||
@@ -1222,7 +1243,7 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 			}
 
 			$current_user = WPSC_Current_User::$current_user;
-			if ( ! $current_user->is_agent ) {
+			if ( ! $current_user->is_agent || ! $current_user->agent->has_cap( 'at-access' ) ) {
 				wp_send_json_error( 'Unauthorized request!', 401 );
 			}
 
@@ -1234,7 +1255,11 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 			foreach ( $ticket_ids as $ticket_id ) {
 
 				$ar_ticket = new WPSC_Archive_Ticket( $ticket_id );
-				if ( ! $ar_ticket->id || ! self::has_ticket_cap( 'at' ) ) {
+				if (
+					! $ar_ticket->id ||
+					! WPSC_Agent::has_ticket_cap( $ar_ticket, 'at' ) ||
+					WPSC_Ticket_Restrictions_Manager::is_restricted( $ar_ticket )
+				) {
 					continue;
 				}
 

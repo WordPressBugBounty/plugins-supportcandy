@@ -34,7 +34,7 @@ foreach ( glob( __DIR__ . '/misc/*.php' ) as $filename ) {
 	include_once $filename;
 }
 
-// Recent activites classes.
+// Recent activities classes.
 foreach ( glob( __DIR__ . '/recent-activities/*.php' ) as $filename ) {
 	include_once $filename;
 }

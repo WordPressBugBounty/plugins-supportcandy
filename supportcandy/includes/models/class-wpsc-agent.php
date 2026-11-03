@@ -152,7 +152,7 @@ if ( ! class_exists( 'WPSC_Agent' ) ) :
 		/**
 		 * Model constructor
 		 *
-		 * @param int $id - Optional. Data record id to retrive object for.
+		 * @param int $id - Optional. Data record id to retrieve object for.
 		 */
 		public function __construct( $id = 0 ) {
 
@@ -366,7 +366,7 @@ if ( ! class_exists( 'WPSC_Agent' ) ) :
 			// orderby.
 			$filter['orderby'] = apply_filters( 'wpsc_agent_orderby_string', $filter['orderby'] );
 
-			// Add table alice to orderby.
+			// Add table alias to orderby.
 			$filter['orderby'] = 'a.' . $filter['orderby'];
 
 			$sql   = 'SELECT a.* FROM ' . $wpdb->prefix . 'psmsc_agents a ';
@@ -618,8 +618,9 @@ if ( ! class_exists( 'WPSC_Agent' ) ) :
 
 			foreach ( $agents as $agent ) {
 				$response[] = array(
-					'id'    => $agent->id,
-					'title' => $agent->name,
+					'id'       => $agent->id,
+					'title'    => $agent->name,
+					'is_group' => (int) $agent->is_agentgroup,
 				);
 			}
 
@@ -1206,6 +1207,10 @@ if ( ! class_exists( 'WPSC_Agent' ) ) :
 		public static function has_ticket_cap( $ticket, $cap ) {
 
 			$current_user = WPSC_Current_User::$current_user;
+
+			if ( ! $current_user->is_agent || ! $current_user->agent ) {
+				return false;
+			}
 
 			$assigned_agents = array_map(
 				fn ( $agent ) => $agent->id,

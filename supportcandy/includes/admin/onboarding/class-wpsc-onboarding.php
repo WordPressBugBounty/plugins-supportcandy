@@ -90,26 +90,6 @@ if ( ! class_exists( 'WPSC_Onboarding' ) ) :
 						'icon'     => 'headset',
 						'callback' => 'WPSC_Onboarding_Step_AI',
 					),
-					'categories'    => array(
-						'label'    => esc_attr__( 'Categories', 'supportcandy' ),
-						'icon'     => 'subfolder',
-						'callback' => 'WPSC_Onboarding_Step_Categories',
-					),
-					'statuses'      => array(
-						'label'    => esc_attr__( 'Statuses', 'supportcandy' ),
-						'icon'     => 'gps-navigation',
-						'callback' => 'WPSC_Onboarding_Step_Statuses',
-					),
-					'fields'        => array(
-						'label'    => esc_attr__( 'Fields', 'supportcandy' ),
-						'icon'     => 'list-alt',
-						'callback' => 'WPSC_Onboarding_Step_Fields',
-					),
-					'agents'        => array(
-						'label'    => esc_attr__( 'Agents', 'supportcandy' ),
-						'icon'     => 'users',
-						'callback' => 'WPSC_Onboarding_Step_Agents',
-					),
 					'emails'        => array(
 						'label'    => esc_attr__( 'Emails', 'supportcandy' ),
 						'icon'     => 'envelope',
@@ -156,10 +136,8 @@ if ( ! class_exists( 'WPSC_Onboarding' ) ) :
 		}
 
 		/**
-		 * Register our submenu data the same way add-ons do - but only while
-		 * setup is still pending. Once the admin has completed it,
-		 * the menu item (and with it, the page itself, since nothing else
-		 * registers this route) disappears.
+		 * Register our submenu data the same way add-ons do. It stays available
+		 * after setup is completed so the screen can be reviewed again.
 		 *
 		 * @param array $submenus - existing submenus.
 		 * @return array
@@ -264,6 +242,7 @@ if ( ! class_exists( 'WPSC_Onboarding' ) ) :
 			}
 
 			$localizations['onboarding_steps'] = array_keys( self::get_steps() );
+			$localizations['onboarding_step_nonce'] = wp_create_nonce( 'wpsc_get_onboarding_step' );
 
 			return $localizations;
 		}
@@ -435,6 +414,9 @@ if ( ! class_exists( 'WPSC_Onboarding' ) ) :
 		 */
 		public static function ajax_get_step() {
 
+			if ( check_ajax_referer( 'wpsc_get_onboarding_step', '_ajax_nonce', false ) != 1 ) {
+				wp_send_json_error( 'Unauthorized request!', 401 );
+			}
 			if ( ! WPSC_Functions::is_site_admin() ) {
 				wp_send_json_error( __( 'Unauthorized access!', 'supportcandy' ), 401 );
 			}

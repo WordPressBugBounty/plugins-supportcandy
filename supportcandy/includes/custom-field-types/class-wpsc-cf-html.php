@@ -148,7 +148,7 @@ if ( ! class_exists( 'WPSC_CF_HTML' ) ) :
 		public static $has_macro = false;
 
 		/**
-		 * Set whether fields of this custom field type is applicalbe for search on ticket list page.
+		 * Set whether fields of this custom field type is applicable for search on ticket list page.
 		 *
 		 * @var boolean
 		 */

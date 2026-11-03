@@ -36,7 +36,7 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 		public static $prevent_modify = array();
 
 		/**
-		 * Catche for search results for ticket list of attachments.
+		 * Cache for search results for ticket list of attachments.
 		 *
 		 * @var array
 		 */
@@ -106,6 +106,20 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 			$param['path'] = $file_path;
 
 			return $param;
+		}
+
+		/**
+		 * Maximum allowed attachment size in bytes. It is the size set in the settings, limited to what PHP accepts
+		 * (upload_max_filesize and post_max_size), so a size that the server cannot receive is never advertised.
+		 *
+		 * @return int
+		 */
+		public static function get_max_filesize() {
+
+			$file_settings = get_option( 'wpsc-gs-file-attachments', array() );
+			$setting       = isset( $file_settings['attachments-max-filesize'] ) ? intval( $file_settings['attachments-max-filesize'] ) * 1000000 : 0;
+			$server        = (int) wp_max_upload_size();
+			return $server > 0 ? min( $setting, $server ) : $setting;
 		}
 
 		/**
@@ -215,7 +229,7 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 		/**
 		 * Model constructor
 		 *
-		 * @param int $id - Optional. Data record id to retrive object for.
+		 * @param int $id - Optional. Data record id to retrieve object for.
 		 */
 		public function __construct( $id = 0 ) {
 
@@ -508,7 +522,7 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 
 		/**
 		 * Clear records and actual files for attachments that are not active for more than 24 hrs.
-		 * This uses cron-job for background running to improve performace of load-time while deleting attachments.
+		 * This uses cron-job for background running to improve performance of load-time while deleting attachments.
 		 *
 		 * @return void
 		 */
@@ -595,7 +609,7 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 			}
 
 			// Allowed file size.
-			$allowed_file_size = intval( $file_settings['attachments-max-filesize'] ) * 1000000;
+			$allowed_file_size = self::get_max_filesize();
 			if ( ! ( isset( $file['size'] ) && $file['size'] <= $allowed_file_size ) ) {
 				wp_send_json_error( 'File size exceeds allowed limit!', 400 );
 			}
@@ -733,7 +747,7 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Dimentions', 'supportcandy' ); ?></label>
+						<label for=""><?php esc_attr_e( 'Dimensions', 'supportcandy' ); ?></label>
 						<span class="required-char">*</span>
 					</div>
 					<div style="display: flex; align-items:center;">
@@ -906,7 +920,7 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Dimentions', 'supportcandy' ); ?></label>
+						<label for=""><?php esc_attr_e( 'Dimensions', 'supportcandy' ); ?></label>
 						<span class="required-char">*</span>
 					</div>
 					<div style="display: flex; align-items:center;">
@@ -1116,11 +1130,15 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 
 								// Assign current ticket to class static property.
 								$ticket_class::$ticket = $ticket;
-								$has_access = (
-									( $current_user->is_agent && $ticket_class::has_ticket_cap( 'view' ) ) ||
-									$ticket_class::is_customer() ||
-									( $ticket->auth_code && hash_equals( (string) $ticket->auth_code, $auth_code ) )
-								);
+
+								// agent-only fields are never available to the ticket owner, usergroup members or auth-code links.
+								$has_access = $current_user->is_agent && $ticket_class::has_ticket_cap( 'view' );
+								if ( ! $has_access && 'agentonly' !== $cf->field ) {
+									$has_access = (
+										$ticket_class::is_customer() ||
+										( $ticket->auth_code && hash_equals( (string) $ticket->auth_code, $auth_code ) )
+									);
+								}
 
 								if ( ! $has_access ) {
 									wp_send_json_error( __( 'Unauthorized!', 'supportcandy' ), 401 );
@@ -1334,7 +1352,7 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 			}
 
 			// Allowed file size.
-			$allowed_file_size = intval( $file_settings['attachments-max-filesize'] ) * 1000000;
+			$allowed_file_size = self::get_max_filesize();
 			if ( ! ( isset( $file['size'] ) && $file['size'] <= $allowed_file_size ) ) {
 				wp_send_json_error( 'File size exceeds allowed limit!', 400 );
 			}

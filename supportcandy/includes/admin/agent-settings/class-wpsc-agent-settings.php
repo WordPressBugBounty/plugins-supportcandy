@@ -68,18 +68,10 @@ if ( ! class_exists( 'WPSC_Agent_Settings' ) ) :
 			$unique_id = uniqid( 'wpsc_' );?>
 			<div class="wpsc-setting-header">
 				<h2><?php esc_attr_e( 'Agents', 'supportcandy' ); ?></h2>
+				<?php WPSC_Functions::docs_button( 'https://supportcandy.net/docs/add-new-agent/' ); ?>
 			</div>
 
 			<div class="wpsc-setting-section-body">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/add-new-agent/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<div class="wpsc-setting-cards-container">
 					<div style="width: 100%;">
 						<table class="agent-role-table wpsc-setting-tbl">
@@ -277,6 +269,7 @@ if ( ! class_exists( 'WPSC_Agent_Settings' ) ) :
 				wp_send_json_error( __( 'Bad request!', 'supportcandy' ), 400 );
 			}
 
+			$agent = null;
 			foreach ( $users as $user_id ) {
 
 				$user = new WP_User( $user_id );

@@ -34,10 +34,7 @@ if ( ! class_exists( 'WPSC_DBW_Recent_Activities' ) ) :
 		public static function print_dashboard_widget( $slug, $widget ) {
 
 			$current_user = WPSC_Current_User::$current_user;
-			if ( $current_user->is_guest ||
-				! ( $current_user->is_agent && in_array( $current_user->agent->role, $widget['allowed-agent-roles'] ) ) ||
-				! WPSC_Functions::is_site_admin()
-			) {
+			if ( $current_user->is_guest || ! $current_user->is_agent || ! WPSC_Functions::is_site_admin() ) {
 				return;
 			}
 			?>
@@ -95,10 +92,7 @@ if ( ! class_exists( 'WPSC_DBW_Recent_Activities' ) ) :
 			$view = isset( $_POST['view'] ) ? sanitize_text_field( wp_unslash( $_POST['view'] ) ) : '0';
 
 			$current_user = WPSC_Current_User::$current_user;
-			$widgets = get_option( 'wpsc-dashboard-widgets', array() );
-			if ( $current_user->is_guest ||
-				! ( $current_user->is_agent && in_array( $current_user->agent->role, $widgets[ self::$widget ]['allowed-agent-roles'] ) )
-			) {
+			if ( $current_user->is_guest || ! $current_user->is_agent || ! WPSC_Functions::is_site_admin() ) {
 				wp_send_json_error( 'Unauthorized request!', 401 );
 			}
 

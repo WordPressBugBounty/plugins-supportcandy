@@ -60,31 +60,30 @@ if ( ! class_exists( 'WPSC_GS_File_Attachments' ) ) :
 			$settings = get_option( 'wpsc-gs-file-attachments', array() );?>
 
 			<form action="#" onsubmit="return false;" class="wpsc-frm-gs-fa">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/file-attachments/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Attachment max file size(mb)', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Largest size allowed for a single attached file, in MB. Larger files are rejected on upload.', 'supportcandy' ); ?>
+						<?php
+						/* translators: %s: maximum upload size allowed by the server, in MB */
+						printf( esc_attr__( 'Your server accepts at most %s MB per upload (PHP upload_max_filesize and post_max_size); this is the effective limit if the value above is higher.', 'supportcandy' ), esc_html( round( wp_max_upload_size() / 1000000, 1 ) ) );
+						?>
+					</p>
 					<input id="wpsc-attachfile" type="text" name="attachments-max-filesize" value="<?php echo intval( $settings['attachments-max-filesize'] ); ?>">
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allowed file extensions(comma separated)', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Only files with these extensions can be attached. Example: jpg, png, pdf.', 'supportcandy' ); ?></p>
 					<input id="wpsc-allowed-file" type="text" name="allowed-file-extensions" value="<?php echo esc_attr( $settings['allowed-file-extensions'] ); ?>">
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'MIME exceptions (One per line)', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Sets the MIME type accepted for an extension during upload, overriding the built-in mapping. Use it when files with an allowed extension are rejected as an invalid file type.', 'supportcandy' ); ?></p>
 					<small style="padding-bottom: 5px;"><?php esc_attr_e( 'Add files in format, extension: MIME type. For example, png: image/png.', 'supportcandy' ); ?></small>
 					<?php $mime_exceptions = $settings['mime-exceptions'] ? implode( PHP_EOL, $settings['mime-exceptions'] ) : ''; ?>
 					<textarea name="wpsc-mime-exceptions" rows="5"><?php echo esc_attr( $mime_exceptions ); ?></textarea>
@@ -93,6 +92,7 @@ if ( ! class_exists( 'WPSC_GS_File_Attachments' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Download behaviour', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'What happens when an image or PDF attachment is clicked: show it in the browser or download it. Other file types are always downloaded.', 'supportcandy' ); ?></p>
 					<select id="wpsc-db" name="image-download-behaviour">
 						<option <?php selected( $settings['image-download-behaviour'], 'open-browser' ); ?> value="open-browser"><?php esc_attr_e( 'Try opening in browser', 'supportcandy' ); ?></option>
 						<option <?php selected( $settings['image-download-behaviour'], 'download' ); ?> value="download"><?php esc_attr_e( 'Download', 'supportcandy' ); ?></option>
@@ -195,9 +195,9 @@ if ( ! class_exists( 'WPSC_GS_File_Attachments' ) ) :
 				}
 
 				var current_filesize = fileAttachment.size/1000000;
-				if (current_filesize > <?php echo intval( $file_settings['attachments-max-filesize'] ); ?>) {
+				if (current_filesize > <?php echo floatval( WPSC_Attachment::get_max_filesize() / 1000000 ); ?>) {
 					<?php /* translators: %1$s: attachment max file size in MB */ ?>
-					alert("<?php printf( esc_attr__( 'File size exceeds allowed limit (%1$s MB)!', 'supportcandy' ), intval( $file_settings['attachments-max-filesize'] ) ); ?>");
+					alert("<?php printf( esc_attr__( 'File size exceeds allowed limit (%1$s MB)!', 'supportcandy' ), floatval( WPSC_Attachment::get_max_filesize() / 1000000 ) ); ?>");
 					return;
 				}
 

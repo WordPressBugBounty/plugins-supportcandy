@@ -64,10 +64,12 @@ if ( ! class_exists( 'WPSC_REST_Custom_Fields' ) ) :
 						'per_page' => array(
 							'default'           => 20,
 							'validate_callback' => array( 'WPSC_REST_API', 'validate_integer_value' ),
+							'sanitize_callback' => array( 'WPSC_REST_API', 'sanitize_per_page' ),
 						),
 						'page'     => array(
 							'default'           => 1,
 							'validate_callback' => array( 'WPSC_REST_API', 'validate_integer_value' ),
+							'sanitize_callback' => array( 'WPSC_REST_API', 'sanitize_page' ),
 						),
 						'filter'   => array(
 							'default'           => 'all',
@@ -179,9 +181,11 @@ if ( ! class_exists( 'WPSC_REST_Custom_Fields' ) ) :
 			}
 
 			$custom_fields = WPSC_Custom_Field::find( $filters, false );
-			$custom_fields['results'] = array_map(
-				fn( $cf ) => self::modify_response( $cf ),
-				$custom_fields['results']
+			$custom_fields['results'] = array_values(
+				array_map(
+					fn( $cf ) => self::modify_response( $cf ),
+					array_filter( $custom_fields['results'], array( __CLASS__, 'is_allowed' ) )
+				)
 			);
 
 			return new WP_REST_Response( $custom_fields, 200 );
@@ -196,6 +200,9 @@ if ( ! class_exists( 'WPSC_REST_Custom_Fields' ) ) :
 		public static function get_individual_custom_field( $request ) {
 
 			$cf = new WPSC_Custom_Field( $request->get_param( 'id' ) );
+			if ( ! self::is_allowed( $cf ) ) {
+				return new WP_Error( 'unauthorized', 'You are not authorized!', array( 'status' => 403 ) );
+			}
 			$data = self::modify_response( $cf->to_array() );
 			return new WP_REST_Response( $data, 200 );
 		}
@@ -209,6 +216,9 @@ if ( ! class_exists( 'WPSC_REST_Custom_Fields' ) ) :
 		public static function get_options( $request ) {
 
 			$cf = new WPSC_Custom_Field( $request->get_param( 'id' ) );
+			if ( ! self::is_allowed( $cf ) ) {
+				return new WP_Error( 'unauthorized', 'You are not authorized!', array( 'status' => 403 ) );
+			}
 			if ( ! $cf->type::$has_options ) {
 				return new WP_Error( 'invalid_custom_field', 'This custom field does not have any options!', array( 'status' => 400 ) );
 			}
@@ -231,6 +241,10 @@ if ( ! class_exists( 'WPSC_REST_Custom_Fields' ) ) :
 		 */
 		public static function get_individual_option( $request ) {
 
+			$cf = new WPSC_Custom_Field( $request->get_param( 'id' ) );
+			if ( ! self::is_allowed( $cf ) ) {
+				return new WP_Error( 'unauthorized', 'You are not authorized!', array( 'status' => 403 ) );
+			}
 			$option = new WPSC_Option( $request->get_param( 'option_id' ) );
 			$data = array(
 				'id'   => intval( $option->id ),
@@ -240,7 +254,43 @@ if ( ! class_exists( 'WPSC_REST_Custom_Fields' ) ) :
 		}
 
 		/**
-		 * Modify custom field data appropreate for client side
+		 * Whether current user is allowed to see the custom field. Non-agents cannot see agentonly fields and
+		 * customer fields which are not allowed in my profile or ticket form.
+		 *
+		 * @param WPSC_Custom_Field|array $cf - custom field object or array.
+		 * @return boolean
+		 */
+		public static function is_allowed( $cf ) {
+
+			$current_user = WPSC_Current_User::$current_user;
+			if ( $current_user->is_agent ) {
+				return true;
+			}
+
+			$cf = is_object( $cf ) ? $cf : WPSC_Custom_Field::get_cf_by_slug( $cf['slug'] );
+			if ( ! $cf ) {
+				return false;
+			}
+
+			if ( $cf->field == 'agentonly' ) {
+				return false;
+			}
+
+			$tff = get_option( 'wpsc-tff' );
+			if ( $cf->field == 'customer' && ! $cf->type::$is_default &&
+				! (
+					$cf->allow_my_profile ||
+					( $cf->allow_ticket_form && isset( $tff[ $cf->slug ] ) )
+				)
+			) {
+				return false;
+			}
+
+			return true;
+		}
+
+		/**
+		 * Modify custom field data appropriate for client side
 		 *
 		 * @param array $cf - custom field array.
 		 * @return array

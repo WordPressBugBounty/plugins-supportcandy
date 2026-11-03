@@ -50,21 +50,25 @@ if ( ! class_exists( 'WPSC_Miscellaneous_Settings' ) ) :
 						'slug'     => 'term_and_conditions',
 						'label'    => esc_attr__( 'Term & Conditions', 'supportcandy' ),
 						'callback' => 'wpsc_get_ms_term_and_conditions',
+						'docs'     => 'https://supportcandy.net/docs/terms-conditions/',
 					),
 					'gdpr'                => array(
 						'slug'     => 'gdpr',
 						'label'    => esc_attr__( 'GDPR', 'supportcandy' ),
 						'callback' => 'wpsc_get_ms_gdpr',
+						'docs'     => 'https://supportcandy.net/docs/gdpr/',
 					),
 					'recaptcha'           => array(
 						'slug'     => 'recaptcha',
 						'label'    => esc_attr__( 'reCaptcha', 'supportcandy' ),
 						'callback' => 'wpsc_get_ms_recaptcha',
+						'docs'     => 'https://supportcandy.net/docs/recaptcha-setting/',
 					),
 					'advanced'            => array(
 						'slug'     => 'advanced',
 						'label'    => esc_attr__( 'Advanced', 'supportcandy' ),
 						'callback' => 'wpsc_get_ms_advanced',
+						'docs'     => 'https://supportcandy.net/docs/advanced-settings/',
 					),
 				)
 			);
@@ -90,7 +94,7 @@ if ( ! class_exists( 'WPSC_Miscellaneous_Settings' ) ) :
 		}
 
 		/**
-		 * General setion body layout
+		 * General section body layout
 		 *
 		 * @return void
 		 */
@@ -107,11 +111,13 @@ if ( ! class_exists( 'WPSC_Miscellaneous_Settings' ) ) :
 					?>
 					<button 
 						class="<?php echo esc_attr( $key ) . ' ' . esc_attr( $active ); ?>"
+						data-docs="<?php echo isset( $tab['docs'] ) ? esc_url( $tab['docs'] ) : ''; ?>"
 						onclick="<?php echo esc_attr( $tab['callback'] ) . '();'; ?>">
 						<?php echo esc_attr( $tab['label'] ); ?>
 						</button>
 					<?php
 				}
+				WPSC_Functions::docs_button();
 				?>
 			</div>
 

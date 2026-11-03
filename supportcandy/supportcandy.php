@@ -3,7 +3,7 @@
  * Plugin Name: SupportCandy
  * Plugin URI: https://supportcandy.net/
  * Description: Easy & Powerful support ticket system for WordPress
- * Version: 3.5.4
+ * Version: 3.5.5
  * Author: SupportCandy
  * Author URI: https://wordpress.org/plugins/supportcandy/
  * Requires at least: 5.6
@@ -32,7 +32,7 @@ if ( ! class_exists( 'PSM_Support_Candy' ) ) :
 		 *
 		 * @var string
 		 */
-		public static $version = '3.5.4';
+		public static $version = '3.5.5';
 
 		/**
 		 * Database version
@@ -48,10 +48,28 @@ if ( ! class_exists( 'PSM_Support_Candy' ) ) :
 
 			self::define_constants();
 			self::load_files();
+
+			// "Settings" link on plugins screen.
+			WPSC_Addons::add_settings_link( plugin_basename( __FILE__ ), 'admin.php?page=wpsc-settings' );
+
+			// Let add-ons boot once core is ready, independent of plugin load order.
+			if ( ! defined( 'WPSC_INSTALLING' ) ) {
+				add_action( 'plugins_loaded', array( __CLASS__, 'loaded' ), 5 );
+			}
 		}
 
 		/**
-		 * Defines global constants that can be availabel anywhere in WordPress
+		 * Core is ready; add-ons can register and initialize themselves now.
+		 *
+		 * @return void
+		 */
+		public static function loaded() {
+
+			do_action( 'wpsc_loaded' );
+		}
+
+		/**
+		 * Defines global constants that can be available anywhere in WordPress
 		 *
 		 * @return void
 		 */
@@ -76,6 +94,9 @@ if ( ! class_exists( 'PSM_Support_Candy' ) ) :
 			// Load installation.
 			include_once WPSC_ABSPATH . 'class-wpsc-installation.php';
 			include_once WPSC_ABSPATH . 'global-functions.php';
+
+			// Add-on registry is needed by add-ons even while database upgrade is in progress.
+			include_once WPSC_ABSPATH . 'includes/admin/misc/class-wpsc-addons.php';
 
 			// Return if installation is in progress.
 			if ( defined( 'WPSC_INSTALLING' ) ) {
@@ -109,6 +130,11 @@ if ( ! class_exists( 'PSM_Support_Candy' ) ) :
 				include_once $filename;
 			}
 
+			// Load Gutenberg blocks and Elementor widgets. The Elementor widget class is
+			// loaded by WPSC_Elementor once Elementor is ready.
+			include_once WPSC_ABSPATH . 'includes/blocks/class-wpsc-blocks.php';
+			include_once WPSC_ABSPATH . 'includes/blocks/class-wpsc-elementor.php';
+
 			// Load custom field types.
 			foreach ( glob( WPSC_ABSPATH . 'includes/custom-field-types/*.php' ) as $filename ) {
 				include_once $filename;
@@ -120,7 +146,7 @@ if ( ! class_exists( 'PSM_Support_Candy' ) ) :
 			}
 
 			// Load rest api classes.
-			if ( $advanced['rest-api'] ) {
+			if ( ! empty( $advanced['rest-api'] ) ) {
 				foreach ( glob( WPSC_ABSPATH . 'includes/rest-api/*.php' ) as $filename ) {
 					include_once $filename;
 				}
@@ -172,21 +198,82 @@ if ( ! class_exists( 'PSM_Support_Candy' ) ) :
 			require_once WPSC_ABSPATH . 'deactivation-feedback/class-psm-dfr.php';
 			PSM_DFR::init(
 				array(
-					'plugin_file'    => plugin_basename( __FILE__ ),
-					'plugin_name'    => 'SupportCandy',
-					'plugin_version' => WPSC_VERSION,
-					'endpoint'       => 'https://feedback.psmplugins.com/wp-json/psm/v1/feedback',
-					'api_key'        => 'b8p-MO>d}!aq<bY6nx]mRG~&ndXO=3jwIi{iX<YAt2#Z!>n-[.Q9](OZ--}#@C|',
-					'reasons'        => array(
-						'too_complex'       => 'Too complicated to set up',
-						'testing'           => 'Just testing / comparing plugins',
-						'found_alternative' => 'Found a better plugin',
-						'missing_features'  => 'Missing a feature I need',
-						'bugs_errors'       => 'Bugs or errors',
-						'temporary'         => 'Temporary deactivation',
-						'other'             => 'Other',
-					),
+					'plugin_file'      => plugin_basename( __FILE__ ),
+					'plugin_name'      => 'SupportCandy',
+					'plugin_version'   => WPSC_VERSION,
+					'endpoint'         => 'https://feedback.psmplugins.com/wp-json/psm/v1/feedback',
+					'api_key'          => 'b8p-MO>d}!aq<bY6nx]mRG~&ndXO=3jwIi{iX<YAt2#Z!>n-[.Q9](OZ--}#@C|',
+					'reasons'          => array( __CLASS__, 'get_deactivation_reasons' ),
+					'context_callback' => array( __CLASS__, 'get_deactivation_context' ),
 				)
+			);
+		}
+
+		/**
+		 * Deactivation reasons. Keys must match the feedback receiver's reason list.
+		 *
+		 * @return array
+		 */
+		public static function get_deactivation_reasons() {
+
+			return array(
+				'too_complex'       => array(
+					'label'            => __( 'Too complicated to set up', 'supportcandy' ),
+					'note_placeholder' => __( 'Which part was hard to set up?', 'supportcandy' ),
+				),
+				'testing'           => __( 'Just testing / comparing plugins', 'supportcandy' ),
+				'found_alternative' => array(
+					'label'            => __( 'Found a better plugin', 'supportcandy' ),
+					'note_placeholder' => __( 'Which plugin are you switching to?', 'supportcandy' ),
+				),
+				'missing_features'  => array(
+					'label'            => __( 'Missing a feature I need', 'supportcandy' ),
+					'note_placeholder' => __( 'Which feature would have kept you?', 'supportcandy' ),
+				),
+				'bugs_errors'       => array(
+					'label'            => __( 'Bugs, errors or slow performance', 'supportcandy' ),
+					'note_placeholder' => __( 'What went wrong?', 'supportcandy' ),
+				),
+				'theme_display'     => array(
+					'label'            => __( 'Does not look right with my theme', 'supportcandy' ),
+					'note_placeholder' => __( 'Which theme or page builder?', 'supportcandy' ),
+				),
+				'not_needed'        => __( 'No longer need a helpdesk', 'supportcandy' ),
+				'temporary'         => __( 'Temporary deactivation', 'supportcandy' ),
+				'other'             => array(
+					'label'            => __( 'Other', 'supportcandy' ),
+					'note_required'    => true,
+					'note_placeholder' => __( 'What made you deactivate?', 'supportcandy' ),
+				),
+			);
+		}
+
+		/**
+		 * Anonymous usage context sent with deactivation feedback.
+		 * Nothing identifies the site or its users.
+		 *
+		 * @return array
+		 */
+		public static function get_deactivation_context() {
+
+			global $wpdb;
+
+			// Install age. Older installs have no stored date, fall back to the first ticket.
+			$installed_on   = (int) get_option( 'wpsc_installed_on', 0 );
+			$install_source = 'option';
+			if ( ! $installed_on ) {
+				$first          = $wpdb->get_var( "SELECT MIN(date_created) FROM {$wpdb->prefix}psmsc_tickets" );
+				$installed_on   = $first ? (int) strtotime( $first . ' UTC' ) : 0;
+				$install_source = $installed_on ? 'first_ticket' : 'unknown';
+			}
+
+			// Onboarding wizard completion. Installs that never had the wizard report null.
+			$onboarding = get_option( 'wpsc-onboarding-wizard', null );
+
+			return array(
+				'onboarding_completed' => is_array( $onboarding ) && isset( $onboarding['status'] ) ? 'completed' === $onboarding['status'] : null,
+				'days_active'          => $installed_on ? max( 0, (int) floor( ( time() - $installed_on ) / DAY_IN_SECONDS ) ) : null,
+				'install_source'       => $install_source,
 			);
 		}
 	}

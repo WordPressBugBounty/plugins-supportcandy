@@ -21,7 +21,7 @@ if ( ! class_exists( 'WPSC_DBW_Todays_Trends' ) ) :
 		}
 
 		/**
-		 * Todays trends
+		 * Today's trends
 		 *
 		 * @param string $slug - slug name.
 		 * @param array  $widget - widget array.

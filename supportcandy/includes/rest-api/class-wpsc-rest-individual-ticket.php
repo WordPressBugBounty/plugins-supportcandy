@@ -56,6 +56,13 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized to create ticket!' ), 401 );
 			}
 
+			// text fields must be scalar values.
+			foreach ( array( 'subject', 'description', 'description_attachments' ) as $param ) {
+				if ( null !== $request->get_param( $param ) && ! is_scalar( $request->get_param( $param ) ) ) {
+					return new WP_REST_Response( new WP_Error( 'invalid_value', 'Invalid value for ' . $param . '!' ), 400 );
+				}
+			}
+
 			// group by custom field type.
 			$cfs = array();
 			foreach ( WPSC_Custom_Field::$custom_fields as $cf ) {
@@ -77,11 +84,11 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 				unset( $data['errors'] );
 			}
 
-			// Seperate description from $data.
+			// Separate description from $data.
 			$description = $data['description'];
 			unset( $data['description'] );
 
-			// Seperate description attachments from $data.
+			// Separate description attachments from $data.
 			$description_attachments = $data['description_attachments'];
 			unset( $data['description_attachments'] );
 
@@ -144,17 +151,19 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 			// triggers loading of prevent ticket data property.
 			do_action( 'wpsc_rest_load_ticket_prevent_data' );
 
+			// same response for missing and forbidden tickets so that ids cannot be enumerated.
 			$ticket = new WPSC_Ticket( $request->get_param( 'id' ) );
 			if ( ! $ticket->id ) {
-				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 401 );
+				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 403 );
 			}
 
 			WPSC_Individual_Ticket::$ticket = $ticket;
+			// Deleted tickets are visible to agents only, matching the ticket screen.
 			if ( ! (
 				( $current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'view' ) ) ||
-				WPSC_Individual_Ticket::is_customer()
+				( WPSC_Individual_Ticket::is_customer() && $ticket->is_active )
 			) ) {
-				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 401 );
+				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 403 );
 			}
 
 			$data = self::modify_response( $ticket->to_array() );
@@ -173,7 +182,58 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 
 			$ticket = new WPSC_Ticket( $request->get_param( 'id' ) );
 			if ( ! $ticket->id || ! $ticket->is_active ) {
-				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 401 );
+				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 403 );
+			}
+
+			// permission check comes before any argument validation.
+			WPSC_Individual_Ticket::$ticket = $ticket;
+			if ( ! (
+				( $current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'view' ) ) ||
+				WPSC_Individual_Ticket::is_customer()
+			) ) {
+				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 403 );
+			}
+
+			// reject unknown field slugs before applying any change. Skip WordPress request params (rest_route, _method, _wpnonce, etc.).
+			$invalid_fields = array();
+			foreach ( array_keys( $request->get_params() ) as $slug ) {
+				$slug = (string) $slug;
+				if ( in_array( $slug, array( 'id', 'description', 'description_attachments', 'rest_route' ), true ) || 0 === strpos( $slug, '_' ) ) {
+					continue;
+				}
+				if ( ! WPSC_Custom_Field::get_cf_by_slug( $slug ) ) {
+					$invalid_fields[] = $slug;
+				}
+			}
+			if ( $invalid_fields ) {
+				return new WP_REST_Response( new WP_Error( 'invalid_field', 'Invalid field(s): ' . implode( ', ', $invalid_fields ) ), 400 );
+			}
+
+			// reject malformed values for core fields before applying any change.
+			$object_fields = array(
+				'status'   => 'WPSC_Status',
+				'priority' => 'WPSC_Priority',
+				'category' => 'WPSC_Category',
+				'customer' => 'WPSC_Customer',
+			);
+			$scalar_fields = array_merge( array_keys( $object_fields ), array( 'subject', 'assigned_agent', 'add_recipients' ) );
+			foreach ( $request->get_params() as $slug => $val ) {
+				$slug = (string) $slug;
+				if ( ! in_array( $slug, $scalar_fields, true ) ) {
+					continue;
+				}
+				if ( ! is_scalar( $val ) ) {
+					return new WP_REST_Response( new WP_Error( 'invalid_value', 'Invalid value for ' . $slug . '!' ), 400 );
+				}
+				if ( 'subject' === $slug && ! sanitize_text_field( $val ) ) {
+					return new WP_REST_Response( new WP_Error( 'invalid_value', 'Subject cannot be empty!' ), 400 );
+				}
+				if ( isset( $object_fields[ $slug ] ) ) {
+					$object = new $object_fields[ $slug ]( is_numeric( $val ) ? intval( $val ) : 0 );
+					if ( ! $object->id ) {
+						return new WP_REST_Response( new WP_Error( 'invalid_value', 'Invalid value for ' . $slug . '!' ), 400 );
+					}
+				}
 			}
 
 			// ticket object clone to compare.
@@ -189,7 +249,7 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 				$cf = WPSC_Custom_Field::get_cf_by_slug( $slug );
 				if ( ! $cf || ! in_array( $cf->field, array( 'ticket' ) ) ) {
 
-					if ( $cf || in_array( $cf->field, array( 'agentonly' ) ) ) {
+					if ( $cf && in_array( $cf->field, array( 'agentonly' ) ) ) {
 						$agentonly_fields[ $slug ] = $val;
 					}
 					continue;
@@ -327,7 +387,7 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 				do_action( 'wpsc_change_ticket_fields', $ticket_clone, $ticket );
 			}
 
-			// ticket object clone to compare. Seperate loop to avoid duplicate logs and actions.
+			// ticket object clone to compare. Separate loop to avoid duplicate logs and actions.
 			$ticket_clone = clone $ticket;
 			WPSC_Individual_Ticket::$ticket = $ticket;
 			foreach ( $agentonly_fields as $slug => $val ) {
@@ -374,20 +434,20 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 
 			$current_user = WPSC_Current_User::$current_user;
 			if ( ! $current_user->is_agent ) {
-				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized to delete ticket!' ), 401 );
+				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized to delete ticket!' ), 403 );
 			}
 
 			$ticket = new WPSC_Ticket( $request->get_param( 'id' ) );
 			if ( ! $ticket->id ) {
-				return new WP_REST_Response( new WP_Error( 'bad_request', 'Bad request!' ), 400 );
+				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized to delete this ticket!' ), 403 );
 			}
 
 			WPSC_Individual_Ticket::$ticket = $ticket;
 			if ( ! WPSC_Individual_Ticket::$ticket->is_active || ! WPSC_Individual_Ticket::has_ticket_cap( 'dtt' ) ) {
-				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized to delete this ticket!' ), 401 );
+				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized to delete this ticket!' ), 403 );
 			}
 
-			WPSC_Individual_Ticket::delete_archive_ticket();
+			WPSC_Individual_Archive_Ticket::delete_archive_ticket( $ticket );
 			return new WP_REST_Response( array( 'success' => true ), 200 );
 		}
 
@@ -403,7 +463,7 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 
 			$ticket = new WPSC_Ticket( $request->get_param( 'id' ) );
 			if ( ! $ticket->id || ! $ticket->is_active ) {
-				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 401 );
+				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 403 );
 			}
 
 			WPSC_Individual_Ticket::$ticket = $ticket;
@@ -411,7 +471,7 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 				( $current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'view' ) ) ||
 				( WPSC_Individual_Ticket::is_customer() )
 			) ) {
-				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 401 );
+				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 403 );
 			}
 
 			$filters = array(
@@ -467,7 +527,7 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 
 			$ticket = new WPSC_Ticket( $request->get_param( 'id' ) );
 			if ( ! $ticket->id || ! $ticket->is_active ) {
-				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 401 );
+				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 403 );
 			}
 
 			WPSC_Individual_Ticket::$ticket = $ticket;
@@ -500,7 +560,12 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 				( $current_user->is_agent && $type == 'note' && WPSC_Individual_Ticket::has_ticket_cap( 'pn' ) ) ||
 				( WPSC_Individual_Ticket::is_customer() && $type == 'reply' )
 			) ) {
-				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 401 );
+				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 403 );
+			}
+
+			// body is validated only after permission check.
+			if ( ! is_string( $body ) || '' === trim( $body ) ) {
+				return new WP_REST_Response( new WP_Error( 'invalid_value', 'Body cannot be empty!' ), 400 );
 			}
 
 			// submit thread.
@@ -546,7 +611,7 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 		}
 
 		/**
-		 * Modify ticket response data appropreate for client side
+		 * Modify ticket response data appropriate for client side
 		 *
 		 * @param array $ticket - ticket response array.
 		 * @return array
@@ -686,9 +751,8 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 		 */
 		public static function validate_id( $param, $request, $key ) {
 
-			$error = new WP_Error( 'invalid_id', 'Invalid ticket id', array( 'status' => 400 ) );
-			$ticket = new WPSC_Ticket( $param );
-			return $ticket->id ? true : $error;
+			// existence is checked in the handlers after the permission check so that ticket ids cannot be enumerated.
+			return is_numeric( $param );
 		}
 	}
 endif;

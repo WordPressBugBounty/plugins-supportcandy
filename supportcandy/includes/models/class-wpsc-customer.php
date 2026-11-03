@@ -108,7 +108,7 @@ if ( ! class_exists( 'WPSC_Customer' ) ) :
 		/**
 		 * Model constructor
 		 *
-		 * @param int $id - Optional. Data record id to retrive object for.
+		 * @param int $id - Optional. Data record id to retrieve object for.
 		 */
 		public function __construct( $id = 0 ) {
 
@@ -348,7 +348,7 @@ if ( ! class_exists( 'WPSC_Customer' ) ) :
 			$join  = self::get_joins( $filter );
 			$where = self::get_where( $filter );
 
-			// Add table alice to orderby.
+			// Add table alias to orderby.
 			$filter['orderby'] = 'c.' . $filter['orderby'];
 
 			$order = WPSC_Functions::parse_order( $filter );

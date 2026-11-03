@@ -51,23 +51,15 @@ if ( ! class_exists( 'WPSC_Ticket_Tags_Settings_General' ) ) :
 			$general = get_option( 'wpsc-ticket-tags-general-settings' );
 			?>
 			<form action="#" onsubmit="return false;" class="wpsc-ticket-tags-general-settings">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/tag-general-setting/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Ticket Tags', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Default colors for new tags. They are pre-filled when adding a tag and used when an agent creates a tag directly from a ticket; existing tags keep their own colors.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
-							<td><?php echo esc_attr( wpsc__( 'Background color', 'supportcandy' ) ); ?></td>
 							<td><?php esc_attr_e( 'Text color', 'supportcandy' ); ?></td>
+							<td><?php echo esc_attr( wpsc__( 'Background color', 'supportcandy' ) ); ?></td>
 						</tr>
 						<tr>
 							<td><input class="wpsc-color-picker" type="text" name="color" value="<?php echo esc_attr( $general['color'] ); ?>"></td>
@@ -78,7 +70,6 @@ if ( ! class_exists( 'WPSC_Ticket_Tags_Settings_General' ) ) :
 				<script>jQuery('.wpsc-color-picker').wpColorPicker();</script>
 				<style>
 					.wpsc-ap-table td { padding: 5px; }
-					.wpsc-ap-table table, .wpsc-ap-table td { border: 1px solid #c3c3c3; }
 				</style>
 				<input type="hidden" name="action" value="wpsc_ticket_tags_set_general_settings">
 				<input type="hidden" name="_ajax_nonce" value="<?php echo esc_attr( wp_create_nonce( 'wpsc_ticket_tags_set_general_settings' ) ); ?>">

@@ -93,6 +93,7 @@ if ( ! class_exists( 'WPSC_Appearence_Indidual_Ticket' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Reply thread', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Colors for the ticket description and replies: primary for message text and author name, secondary for time and change logs, icon for the action icons.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
 							<td><?php esc_attr_e( 'Primary color', 'supportcandy' ); ?></td>
@@ -111,6 +112,7 @@ if ( ! class_exists( 'WPSC_Appearence_Indidual_Ticket' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Private note thread', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Colors for private notes: primary for note text and author name, secondary for email address, time and change logs, icon for the action icons.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
 							<td><?php esc_attr_e( 'Primary color', 'supportcandy' ); ?></td>
@@ -129,6 +131,7 @@ if ( ! class_exists( 'WPSC_Appearence_Indidual_Ticket' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Log text', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Text color of the log entries shown between threads, such as status or field changes.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" type="text" name="log-text" value="<?php echo esc_attr( $settings['log-text'] ); ?>">
 				</div>
 
@@ -136,6 +139,7 @@ if ( ! class_exists( 'WPSC_Appearence_Indidual_Ticket' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Widget header', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Colors of the title bar of the widgets shown beside the ticket thread.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
 							<td><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></td>
@@ -152,6 +156,7 @@ if ( ! class_exists( 'WPSC_Appearence_Indidual_Ticket' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Widget body', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Colors of the content area of the widgets beside the ticket thread. Label color is used for field names, text color for their values.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
 							<td><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></td>
@@ -170,6 +175,7 @@ if ( ! class_exists( 'WPSC_Appearence_Indidual_Ticket' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Reply & Close', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Colors of the "Reply & Close" option in the agent "SUBMIT AS" menu.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
 							<td><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></td>
@@ -188,7 +194,6 @@ if ( ! class_exists( 'WPSC_Appearence_Indidual_Ticket' ) ) :
 				<script>jQuery('.wpsc-color-picker').wpColorPicker();</script>
 				<style>
 					.wpsc-ap-table td {padding: 5px;}
-					.wpsc-ap-table table, .wpsc-ap-table td {border: 1px solid #c3c3c3;}
 				</style>
 
 			</form>

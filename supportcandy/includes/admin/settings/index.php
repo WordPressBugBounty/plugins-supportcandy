@@ -14,7 +14,7 @@ foreach ( glob( __DIR__ . '/text-editor-settings/*.php' ) as $filename ) {
 	include_once $filename;
 }
 
-// Load miscellaneaous settings.
+// Load miscellaneous settings.
 foreach ( glob( __DIR__ . '/miscellaneous-settings/*.php' ) as $filename ) {
 	include_once $filename;
 }
@@ -24,12 +24,12 @@ foreach ( glob( __DIR__ . '/working-hrs/*.php' ) as $filename ) {
 	include_once $filename;
 }
 
-// Load appearence.
+// Load appearance.
 foreach ( glob( __DIR__ . '/appearence/*.php' ) as $filename ) {
 	include_once $filename;
 }
 
-// Load appearence.
+// Load appearance.
 foreach ( glob( __DIR__ . '/ticket-tags/*.php' ) as $filename ) {
 	include_once $filename;
 }

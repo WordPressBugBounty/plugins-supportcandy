@@ -60,21 +60,13 @@ if ( ! class_exists( 'WPSC_GS_Thankyou_Page_Settings' ) ) :
 			$settings = get_option( 'wpsc-gs-thankyou-page-settings', array() );
 			?>
 			<form action="#" onsubmit="return false;" class="wpsc-frm-gs-thankyoupage">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/thank-you-page/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<h3><?php esc_attr_e( 'Agent', 'supportcandy' ); ?></h3>
 
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Choose action after creating a ticket', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'What an agent sees after submitting a new ticket: a thank you message, a redirect to another page, or the new ticket itself.', 'supportcandy' ); ?></p>
 					<select class="wpsc-action-agent" name="action-agent">
 						<option <?php selected( $settings['action-agent'], 'text' ); ?> value="text"><?php esc_attr_e( 'Thank you text', 'supportcandy' ); ?></option>
 						<option <?php selected( $settings['action-agent'], 'url' ); ?> value="url"><?php esc_attr_e( 'Page url', 'supportcandy' ); ?></option>
@@ -87,6 +79,7 @@ if ( ! class_exists( 'WPSC_GS_Thankyou_Page_Settings' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Page url', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Full web address the agent is sent to after creating a ticket. Example: https://yourdomain.com/thank-you', 'supportcandy' ); ?></p>
 					<input type="text" name="page-url-agent" value="<?php echo esc_url( $settings['page-url-agent'] ); ?>" autocomplete="off"/>
 				</div>
 
@@ -95,6 +88,7 @@ if ( ! class_exists( 'WPSC_GS_Thankyou_Page_Settings' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Thank you text', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Message shown to the agent after creating a ticket. Use "Insert Macro" to include ticket details.', 'supportcandy' ); ?></p>
 					<div class = "textarea-container ">
 						<div class = "wpsc_tinymce_editor_btns">
 							<div class="inner-container">
@@ -123,6 +117,7 @@ if ( ! class_exists( 'WPSC_GS_Thankyou_Page_Settings' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Choose action after creating a ticket', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'What a customer sees after submitting a new ticket. Guests always see the thank you text when "Open ticket" is selected.', 'supportcandy' ); ?></p>
 					<select class="wpsc-action-customer" name="action-customer">
 						<option <?php selected( $settings['action-customer'], 'text' ); ?> value="text"><?php esc_attr_e( 'Thank you text', 'supportcandy' ); ?></option>
 						<option <?php selected( $settings['action-customer'], 'url' ); ?> value="url"><?php esc_attr_e( 'Page url', 'supportcandy' ); ?></option>
@@ -135,6 +130,7 @@ if ( ! class_exists( 'WPSC_GS_Thankyou_Page_Settings' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Thank you text', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Message shown to the customer after creating a ticket. Use "Insert Macro" to include ticket details.', 'supportcandy' ); ?></p>
 					<div class="textarea-container">
 						<div class="wpsc_tinymce_editor_btns">
 							<div class="inner-container">
@@ -161,6 +157,7 @@ if ( ! class_exists( 'WPSC_GS_Thankyou_Page_Settings' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Page url', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Full web address the customer is sent to after creating a ticket. Example: https://yourdomain.com/thank-you', 'supportcandy' ); ?></p>
 					<input type="text" name="page-url-customer" value="<?php echo esc_url( $settings['page-url-customer'] ); ?>" autocomplete="off"/>
 				</div>
 

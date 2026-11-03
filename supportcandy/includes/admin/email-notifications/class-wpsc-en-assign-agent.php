@@ -118,7 +118,7 @@ if ( ! class_exists( 'WPSC_EN_Assign_Agent' ) ) :
 		/**
 		 * Check for previous assignee general recipient option
 		 *
-		 * @param array                    $gr - general recepients.
+		 * @param array                    $gr - general recipients.
 		 * @param string                   $recipient - recipient.
 		 * @param WPSC_Email_Notifications $en - email notification.
 		 * @return array

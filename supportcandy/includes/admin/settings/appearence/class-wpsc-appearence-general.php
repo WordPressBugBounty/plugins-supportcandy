@@ -58,6 +58,7 @@ if ( ! class_exists( 'WPSC_Appearence_General' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Primary color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Background of the top menu bar and primary buttons, the border around the support area, and the highlight color for active or hovered menu items.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" type="text" name="primary-color" value="<?php echo esc_attr( $settings['primary-color'] ); ?>">
 				</div>
 
@@ -65,6 +66,7 @@ if ( ! class_exists( 'WPSC_Appearence_General' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Menu color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Text color of the items in the top menu bar (for example the ticket list and new ticket links).', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" type="text" name="menu-link-color" value="<?php echo esc_attr( $settings['menu-link-color'] ); ?>">
 				</div>
 
@@ -72,6 +74,7 @@ if ( ! class_exists( 'WPSC_Appearence_General' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Main container', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Background and text color of the main support area that holds the ticket list and ticket pages. The background is also used for the login box.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
 							<td><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></td>
@@ -88,6 +91,7 @@ if ( ! class_exists( 'WPSC_Appearence_General' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Link color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Color of clickable text links, such as "Attach Files" and attachment names.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" type="text" name="link-color" value="<?php echo esc_attr( $settings['link-color'] ); ?>">
 				</div>
 
@@ -97,7 +101,6 @@ if ( ! class_exists( 'WPSC_Appearence_General' ) ) :
 				<script>jQuery('.wpsc-color-picker').wpColorPicker();</script>
 				<style>
 					.wpsc-ap-table td {padding: 5px;}
-					.wpsc-ap-table table, .wpsc-ap-table td {border: 1px solid #c3c3c3;}
 				</style>
 
 			</form>

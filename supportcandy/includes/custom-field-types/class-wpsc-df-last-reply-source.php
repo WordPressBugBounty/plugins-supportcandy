@@ -155,7 +155,7 @@ if ( ! class_exists( 'WPSC_DF_Last_Reply_Source' ) ) :
 		public static $sources = array();
 
 		/**
-		 * Set whether fields of this custom field type is applicalbe for search on ticket list page.
+		 * Set whether fields of this custom field type is applicable for search on ticket list page.
 		 *
 		 * @var boolean
 		 */
@@ -255,7 +255,7 @@ if ( ! class_exists( 'WPSC_DF_Last_Reply_Source' ) ) :
 		 *
 		 * @param string            $operator - condition operator on which operands should be returned.
 		 * @param WPSC_Custom_Field $cf - custom field object.
-		 * @param array             $filter - Exising functions (if any).
+		 * @param array             $filter - Existing functions (if any).
 		 * @return void
 		 */
 		public static function get_operands( $operator, $cf, $filter = array() ) {
@@ -378,7 +378,7 @@ if ( ! class_exists( 'WPSC_DF_Last_Reply_Source' ) ) :
 		 *
 		 * @param array   $data - Array of values to to stored in ticket in an insert function.
 		 * @param array   $custom_fields - Array containing all applicable custom fields indexed by unique custom field types.
-		 * @param boolean $is_my_profile - Whether it or not it is created from my-profile. This function is used by create ticket as well as my-profile. Due to customer fields handling is done same way, this flag gives apportunity to identify where it being called.
+		 * @param boolean $is_my_profile - Whether it or not it is created from my-profile. This function is used by create ticket as well as my-profile. Due to customer fields handling is done same way, this flag gives opportunity to identify where it being called.
 		 * @return array
 		 */
 		public static function set_create_ticket_data( $data, $custom_fields, $is_my_profile ) {
@@ -437,6 +437,7 @@ if ( ! class_exists( 'WPSC_DF_Last_Reply_Source' ) ) :
 							<?php esc_attr_e( 'Ticket list width (pixels)', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Column width when this field is shown in the ticket list.', 'supportcandy' ); ?></p>
 					<input type="number" name="tl_width" value="<?php echo intval( $cf->tl_width ); ?>" autocomplete="off">
 				</div>
 				<?php

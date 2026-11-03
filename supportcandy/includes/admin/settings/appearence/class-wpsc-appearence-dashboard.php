@@ -79,6 +79,7 @@ if ( ! class_exists( 'WPSC_Appearence_Dashboard' ) ) :
 						<div class="label-container">
 							<label for=""><?php esc_attr_e( 'Cards', 'supportcandy' ); ?></label>
 						</div>
+						<p class="wpsc-input-desc"><?php esc_attr_e( 'Colors of the small count cards in the top row of the agent dashboard. Svg color applies to the card icons.', 'supportcandy' ); ?></p>
 						<table class="wpsc-ap-table">
 							<tr>
 								<td><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></td>
@@ -97,6 +98,7 @@ if ( ! class_exists( 'WPSC_Appearence_Dashboard' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Widget', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Colors of the larger widgets (charts and lists) on the agent dashboard. Svg color applies to the icon in each widget title.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
 							<td><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></td>

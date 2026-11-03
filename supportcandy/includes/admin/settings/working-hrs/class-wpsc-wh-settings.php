@@ -50,19 +50,11 @@ if ( ! class_exists( 'WPSC_Wh_Settings' ) ) :
 			$settings = get_option( 'wpsc-wh-settings', array() );?>
 
 			<form action="#" onsubmit="return false;" class="wpsc-frm-wh-settings">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/working-hours/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allow agent to modify working hours', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Adds "Working hours" and "Exceptions" tabs to the agent profile so agents can set their own schedule. When disabled, only admins can change them.', 'supportcandy' ); ?></p>
 					<select name="allow-agent-modify-wh">
 						<option <?php selected( $settings['allow-agent-modify-wh'], '1' ); ?> value="1"><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></option>
 						<option <?php selected( $settings['allow-agent-modify-wh'], '0' ); ?> value="0"><?php esc_attr_e( 'Disable', 'supportcandy' ); ?></option>
@@ -72,6 +64,7 @@ if ( ! class_exists( 'WPSC_Wh_Settings' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allow agent to modify his leaves', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Adds a "Leaves" tab to the agent profile so agents can add or remove their own leave days.', 'supportcandy' ); ?></p>
 					<select name="allow-agent-modify-leaves">
 						<option <?php selected( $settings['allow-agent-modify-leaves'], '1' ); ?> value="1"><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></option>
 						<option <?php selected( $settings['allow-agent-modify-leaves'], '0' ); ?> value="0"><?php esc_attr_e( 'Disable', 'supportcandy' ); ?></option>

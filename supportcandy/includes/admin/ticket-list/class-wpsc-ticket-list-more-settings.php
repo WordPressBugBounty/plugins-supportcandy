@@ -124,16 +124,19 @@ if ( ! class_exists( 'WPSC_Ticket_List_More_Settings' ) ) :
 						'slug'     => 'agent_view',
 						'label'    => esc_attr__( 'Agent view', 'supportcandy' ),
 						'callback' => 'wpsc_tl_ms_get_agent_view',
+						'docs'     => 'https://supportcandy.net/docs/ticket-list-settings/',
 					),
 					'customer-view' => array(
 						'slug'     => 'customer_view',
 						'label'    => esc_attr__( 'Customer view', 'supportcandy' ),
 						'callback' => 'wpsc_tl_ms_get_customer_view',
+						'docs'     => 'https://supportcandy.net/docs/ticket-list-settings/',
 					),
 					'advanced'      => array(
 						'slug'     => 'advanced_view',
 						'label'    => esc_attr__( 'Advanced', 'supportcandy' ),
 						'callback' => 'wpsc_tl_ms_get_advanced',
+						'docs'     => 'https://supportcandy.net/docs/ticket-list-advance-settings/',
 					),
 				)
 			);
@@ -176,11 +179,13 @@ if ( ! class_exists( 'WPSC_Ticket_List_More_Settings' ) ) :
 				?>
 				<button 
 					class="<?php echo esc_attr( $key ) . ' ' . esc_attr( $active ); ?>"
+					data-docs="<?php echo isset( $tab['docs'] ) ? esc_url( $tab['docs'] ) : ''; ?>"
 					onclick="<?php echo esc_attr( $tab['callback'] ) . '();'; ?>">
 					<?php echo esc_attr( $tab['label'] ); ?>
 				</button>
 				<?php
 			endforeach;
+			WPSC_Functions::docs_button();
 			?>
 			</div>
 			<div class="wpsc-setting-section-body"></div>
@@ -210,103 +215,115 @@ if ( ! class_exists( 'WPSC_Ticket_List_More_Settings' ) ) :
 				)
 			);
 			?>
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/ticket-list-settings/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<form action="#" onsubmit="return false;" class="wpsc-frm-tl-ms-agent-view">
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Default sort by', 'supportcandy' ); ?></label>
-					</div>
-					<select id="wpsc-agent-default-sort-by" name="default-sort-by">
-						<?php
-						foreach ( $list_tems as $slug ) :
-							$cf = WPSC_Custom_Field::get_cf_by_slug( $slug );
-							if ( ! $cf ) {
-								continue;
-							}
-							if ( $cf->type::$is_sort ) :
-								?>
-								<option <?php selected( $cf->slug, $agent_view['default-sort-by'] ); ?>value="<?php echo esc_attr( $cf->slug ); ?>"><?php echo esc_attr( $cf->name ); ?></option>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'List Display', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Default sort by', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Column the agent ticket list is sorted by when opened with a built-in filter such as All or Unresolved. Filters with their own sort settings use those instead.', 'supportcandy' ); ?></p>
+							<select id="wpsc-agent-default-sort-by" name="default-sort-by">
 								<?php
-							endif;
-						endforeach;
-						?>
-					</select>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Default sort order', 'supportcandy' ); ?></label>
-					</div>
-					<select id="wpsc-agent-default-sort-order" name="default-sort-order">
-						<option <?php selected( $agent_view['default-sort-order'], 'DESC' ); ?> value="DESC"><?php esc_attr_e( 'DESC', 'supportcandy' ); ?></option>
-						<option <?php selected( $agent_view['default-sort-order'], 'ASC' ); ?> value="ASC"><?php esc_attr_e( 'ASC', 'supportcandy' ); ?></option>
-					</select>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Number of tickets', 'supportcandy' ); ?></label>
-					</div>
-					<input type="number" id="wpsc-agent-number-of-tickets" name="number-of-tickets" value="<?php echo esc_attr( $agent_view['number-of-tickets'] ); ?>" />
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Unresolved statuses', 'supportcandy' ); ?></label>
-					</div>
-					<select id="wpsc-agent-unresolved-ticket-statuses" multiple="multiple" name="unresolved-ticket-statuses[]">
-						<?php
-						foreach ( $statuses as $status ) :
-							$selected = in_array( $status->id, $agent_view['unresolved-ticket-statuses'] ) ? 'selected="selected"' : '';
-							?>
-							<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $status->id ); ?>"><?php echo esc_attr( $status->name ); ?></option>
-							<?php
-						endforeach;
-						?>
-					</select>
-					<script>
-						jQuery('#wpsc-agent-unresolved-ticket-statuses').selectWoo({
-							allowClear: false,
-							placeholder: ""
-						});
-					</script>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Default filter', 'supportcandy' ); ?></label>
-					</div>
-					<select name="default-filter">
-						<optgroup label="<?php esc_attr_e( 'Default filters', 'supportcandy' ); ?>">
-							<?php
-							foreach ( $default_filters as $index => $filter ) :
-								$selected = $agent_view['default-filter'] == $index || $agent_view['default-filter'] == 'default-' . $index ? 'selected="selected"' : '';
-								$index    = is_numeric( $index ) ? 'default-' . $index : $index;
+								foreach ( $list_tems as $slug ) :
+									$cf = WPSC_Custom_Field::get_cf_by_slug( $slug );
+									if ( ! $cf ) {
+										continue;
+									}
+									if ( $cf->type::$is_sort ) :
+										?>
+										<option <?php selected( $cf->slug, $agent_view['default-sort-by'] ); ?>value="<?php echo esc_attr( $cf->slug ); ?>"><?php echo esc_attr( $cf->name ); ?></option>
+										<?php
+									endif;
+								endforeach;
 								?>
-								<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $index ); ?>">
-									<?php
-									$filter_label = $filter['label'] ? WPSC_Translations::get( 'wpsc-atl-' . $index, stripslashes( $filter['label'] ) ) : stripslashes( $filter['label'] );
-									echo esc_attr( $filter_label )
+							</select>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Default sort order', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Sort direction for the column above. DESC shows the newest or highest values first, ASC the oldest or lowest.', 'supportcandy' ); ?></p>
+							<select id="wpsc-agent-default-sort-order" name="default-sort-order">
+								<option <?php selected( $agent_view['default-sort-order'], 'DESC' ); ?> value="DESC"><?php esc_attr_e( 'DESC', 'supportcandy' ); ?></option>
+								<option <?php selected( $agent_view['default-sort-order'], 'ASC' ); ?> value="ASC"><?php esc_attr_e( 'ASC', 'supportcandy' ); ?></option>
+							</select>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Number of tickets', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'How many tickets are shown per page in the agent ticket list.', 'supportcandy' ); ?></p>
+							<input type="number" id="wpsc-agent-number-of-tickets" name="number-of-tickets" value="<?php echo esc_attr( $agent_view['number-of-tickets'] ); ?>" />
+						</div>
+					</div>
+				</div>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Filters & Statuses', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Unresolved statuses', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Statuses that count as unresolved for agents. Used by the "Unresolved" and "Mine" filters, and the agent unresolved ticket counts and workload.', 'supportcandy' ); ?></p>
+							<select id="wpsc-agent-unresolved-ticket-statuses" multiple="multiple" name="unresolved-ticket-statuses[]">
+								<?php
+								foreach ( $statuses as $status ) :
+									$selected = in_array( $status->id, $agent_view['unresolved-ticket-statuses'] ) ? 'selected="selected"' : '';
 									?>
-								</option>
-								<?php
-							endforeach;
-							?>
-						</optgroup>
-					</select>  
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Ticket reply redirect', 'supportcandy' ); ?></label>
+									<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $status->id ); ?>"><?php echo esc_attr( $status->name ); ?></option>
+									<?php
+								endforeach;
+								?>
+							</select>
+							<script>
+								jQuery('#wpsc-agent-unresolved-ticket-statuses').selectWoo({
+									allowClear: false,
+									placeholder: ""
+								});
+							</script>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Default filter', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Filter the ticket list opens with for an agent the first time. After that, each agent\'s own default filter, which they can change in their profile, is used.', 'supportcandy' ); ?></p>
+							<select name="default-filter">
+								<optgroup label="<?php esc_attr_e( 'Default filters', 'supportcandy' ); ?>">
+									<?php
+									foreach ( $default_filters as $index => $filter ) :
+										$selected = $agent_view['default-filter'] == $index || $agent_view['default-filter'] == 'default-' . $index ? 'selected="selected"' : '';
+										$index    = is_numeric( $index ) ? 'default-' . $index : $index;
+										?>
+										<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $index ); ?>">
+											<?php
+											$filter_label = $filter['label'] ? WPSC_Translations::get( 'wpsc-atl-' . $index, stripslashes( $filter['label'] ) ) : stripslashes( $filter['label'] );
+											echo esc_attr( $filter_label )
+											?>
+										</option>
+										<?php
+									endforeach;
+									?>
+								</optgroup>
+							</select>  
+						</div>
 					</div>
-					<select id="wpsc-ticket-reply-redirect" name="ticket-reply-redirect">
-						<option <?php selected( $agent_view['ticket-reply-redirect'], 'ticket-list' ); ?> value="ticket-list"><?php esc_attr_e( 'Ticket list', 'supportcandy' ); ?></option>
-						<option <?php selected( $agent_view['ticket-reply-redirect'], 'no-redirect' ); ?> value="no-redirect"><?php esc_attr_e( 'No redirect', 'supportcandy' ); ?></option>
-					</select>
+				</div>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'After Reply', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Ticket reply redirect', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Where an agent goes after submitting a reply: back to the ticket list, or stay on the ticket.', 'supportcandy' ); ?></p>
+							<select id="wpsc-ticket-reply-redirect" name="ticket-reply-redirect">
+								<option <?php selected( $agent_view['ticket-reply-redirect'], 'ticket-list' ); ?> value="ticket-list"><?php esc_attr_e( 'Ticket list', 'supportcandy' ); ?></option>
+								<option <?php selected( $agent_view['ticket-reply-redirect'], 'no-redirect' ); ?> value="no-redirect"><?php esc_attr_e( 'No redirect', 'supportcandy' ); ?></option>
+							</select>
+						</div>
+					</div>
 				</div>
 				<?php do_action( 'wpsc_tl_ms_agent_view' ); ?>
 				<input type="hidden" name="action" value="wpsc_tl_ms_set_agent_view">
@@ -413,103 +430,115 @@ if ( ! class_exists( 'WPSC_Ticket_List_More_Settings' ) ) :
 			$customer_view   = get_option( 'wpsc-tl-ms-customer-view', array() );
 			$default_filters = get_option( 'wpsc-ctl-default-filters', array() );
 			?>
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/ticket-list-settings/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<form action="#" onsubmit="return false;" class="wpsc-frm-tl-ms-customer-view">
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Default sort by', 'supportcandy' ); ?></label>
-					</div>
-					<select id="wpsc-customer-default-sort-by" name="default-sort-by">
-						<?php
-						foreach ( $list_tems as $slug ) :
-							$cf = WPSC_Custom_Field::get_cf_by_slug( $slug );
-							if ( ! $cf ) {
-								continue;
-							}
-							if ( $cf->type::$is_sort ) :
-								?>
-								<option <?php selected( $cf->slug, $customer_view['default-sort-by'] ); ?>value="<?php echo esc_attr( $cf->slug ); ?>"><?php echo esc_attr( $cf->name ); ?></option>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'List Display', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Default sort by', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Column the customer ticket list is sorted by when opened with a built-in filter such as All or Unresolved. Filters with their own sort settings use those instead.', 'supportcandy' ); ?></p>
+							<select id="wpsc-customer-default-sort-by" name="default-sort-by">
 								<?php
-							endif;
-						endforeach;
-						?>
-					</select>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Default sort order', 'supportcandy' ); ?></label>
-					</div>
-					<select id="wpsc-customer-default-sort-order" name="default-sort-order">
-						<option <?php selected( $customer_view['default-sort-order'], 'DESC' ); ?> value="DESC"><?php esc_attr_e( 'DESC', 'supportcandy' ); ?></option>
-						<option <?php selected( $customer_view['default-sort-order'], 'ASC' ); ?> value="ASC"><?php esc_attr_e( 'ASC', 'supportcandy' ); ?></option>
-					</select>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Number of tickets', 'supportcandy' ); ?></label>
-					</div>
-					<input type="number" id="wpsc-customer-number-of-tickets" name="number-of-tickets" value="<?php echo esc_attr( $customer_view['number-of-tickets'] ); ?>" />
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Unresolved statuses', 'supportcandy' ); ?></label>
-					</div>
-					<select id="wpsc-customer-unresolved-ticket-statuses" multiple="multiple" name="unresolved-ticket-statuses[]">
-						<?php
-						foreach ( $statuses as $status ) :
-							$selected = in_array( $status->id, $customer_view['unresolved-ticket-statuses'] ) ? 'selected="selected"' : '';
-							?>
-							<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $status->id ); ?>"><?php echo esc_attr( $status->name ); ?></option>
-							<?php
-						endforeach;
-						?>
-					</select>
-					<script>
-						jQuery('#wpsc-customer-unresolved-ticket-statuses').selectWoo({
-							allowClear: false,
-							placeholder: ""
-						});
-					</script>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Default filter', 'supportcandy' ); ?></label>
-					</div>
-					<select name="default-filter">
-						<optgroup label="<?php esc_attr_e( 'Default filters', 'supportcandy' ); ?>">
-							<?php
-							foreach ( $default_filters as $index => $filter ) :
-								$selected = $customer_view['default-filter'] == $index || $customer_view['default-filter'] == 'default-' . $index ? 'selected="selected"' : '';
-								$index    = is_numeric( $index ) ? 'default-' . $index : $index;
+								foreach ( $list_tems as $slug ) :
+									$cf = WPSC_Custom_Field::get_cf_by_slug( $slug );
+									if ( ! $cf ) {
+										continue;
+									}
+									if ( $cf->type::$is_sort ) :
+										?>
+										<option <?php selected( $cf->slug, $customer_view['default-sort-by'] ); ?>value="<?php echo esc_attr( $cf->slug ); ?>"><?php echo esc_attr( $cf->name ); ?></option>
+										<?php
+									endif;
+								endforeach;
 								?>
-								<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $index ); ?>">
-									<?php
-										$filter_label = $filter['label'] ? WPSC_Translations::get( 'wpsc-ctl-' . $index, stripslashes( $filter['label'] ) ) : stripslashes( $filter['label'] );
-										echo esc_attr( $filter_label )
+							</select>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Default sort order', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Sort direction for the column above. DESC shows the newest or highest values first, ASC the oldest or lowest.', 'supportcandy' ); ?></p>
+							<select id="wpsc-customer-default-sort-order" name="default-sort-order">
+								<option <?php selected( $customer_view['default-sort-order'], 'DESC' ); ?> value="DESC"><?php esc_attr_e( 'DESC', 'supportcandy' ); ?></option>
+								<option <?php selected( $customer_view['default-sort-order'], 'ASC' ); ?> value="ASC"><?php esc_attr_e( 'ASC', 'supportcandy' ); ?></option>
+							</select>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Number of tickets', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'How many tickets are shown per page in the customer ticket list.', 'supportcandy' ); ?></p>
+							<input type="number" id="wpsc-customer-number-of-tickets" name="number-of-tickets" value="<?php echo esc_attr( $customer_view['number-of-tickets'] ); ?>" />
+						</div>
+					</div>
+				</div>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Filters & Statuses', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Unresolved statuses', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Statuses that count as unresolved for customers. Used by the "Unresolved" filter in the customer ticket list.', 'supportcandy' ); ?></p>
+							<select id="wpsc-customer-unresolved-ticket-statuses" multiple="multiple" name="unresolved-ticket-statuses[]">
+								<?php
+								foreach ( $statuses as $status ) :
+									$selected = in_array( $status->id, $customer_view['unresolved-ticket-statuses'] ) ? 'selected="selected"' : '';
 									?>
-								</option>
-								<?php
-							endforeach;
-							?>
-						</optgroup>
-					</select>  
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Ticket reply redirect', 'supportcandy' ); ?></label>
+									<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $status->id ); ?>"><?php echo esc_attr( $status->name ); ?></option>
+									<?php
+								endforeach;
+								?>
+							</select>
+							<script>
+								jQuery('#wpsc-customer-unresolved-ticket-statuses').selectWoo({
+									allowClear: false,
+									placeholder: ""
+								});
+							</script>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Default filter', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Filter the customer ticket list opens with.', 'supportcandy' ); ?></p>
+							<select name="default-filter">
+								<optgroup label="<?php esc_attr_e( 'Default filters', 'supportcandy' ); ?>">
+									<?php
+									foreach ( $default_filters as $index => $filter ) :
+										$selected = $customer_view['default-filter'] == $index || $customer_view['default-filter'] == 'default-' . $index ? 'selected="selected"' : '';
+										$index    = is_numeric( $index ) ? 'default-' . $index : $index;
+										?>
+										<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $index ); ?>">
+											<?php
+												$filter_label = $filter['label'] ? WPSC_Translations::get( 'wpsc-ctl-' . $index, stripslashes( $filter['label'] ) ) : stripslashes( $filter['label'] );
+												echo esc_attr( $filter_label )
+											?>
+										</option>
+										<?php
+									endforeach;
+									?>
+								</optgroup>
+							</select>  
+						</div>
 					</div>
-					<select id="wpsc-ticket-reply-redirect" name="ticket-reply-redirect">
-						<option <?php selected( $customer_view['ticket-reply-redirect'], 'ticket-list' ); ?> value="ticket-list"><?php esc_attr_e( 'Ticket list', 'supportcandy' ); ?></option>
-						<option <?php selected( $customer_view['ticket-reply-redirect'], 'no-redirect' ); ?> value="no-redirect"><?php esc_attr_e( 'No redirect', 'supportcandy' ); ?></option>
-					</select>
+				</div>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'After Reply', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Ticket reply redirect', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Where a customer goes after submitting a reply: back to the ticket list, or stay on the ticket.', 'supportcandy' ); ?></p>
+							<select id="wpsc-ticket-reply-redirect" name="ticket-reply-redirect">
+								<option <?php selected( $customer_view['ticket-reply-redirect'], 'ticket-list' ); ?> value="ticket-list"><?php esc_attr_e( 'Ticket list', 'supportcandy' ); ?></option>
+								<option <?php selected( $customer_view['ticket-reply-redirect'], 'no-redirect' ); ?> value="no-redirect"><?php esc_attr_e( 'No redirect', 'supportcandy' ); ?></option>
+							</select>
+						</div>
+					</div>
 				</div>
 				<?php do_action( 'wpsc_tl_ms_customer_view' ); ?>
 				<input type="hidden" name="action" value="wpsc_tl_ms_set_customer_view">
@@ -594,44 +623,47 @@ if ( ! class_exists( 'WPSC_Ticket_List_More_Settings' ) ) :
 			?>
 
 			<form action="#" onsubmit="return false;" class="wpsc-frm-advanced-settings">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/ticket-list-advance-settings/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Closed statuses', 'supportcandy' ); ?></label>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Status Definitions', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Closed statuses', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Statuses treated as closed, in addition to the "Close ticket status" in General settings. Used by the "Closed" filter and auto-archive, among others.', 'supportcandy' ); ?></p>
+							<select id="wpsc-closed-ticket-statuses" multiple="multiple" name="closed-ticket-statuses[]">
+								<?php
+								foreach ( $statuses as $status ) :
+									$selected = in_array( $status->id, $advanced_settings['closed-ticket-statuses'] ) ? 'selected="selected"' : '';
+									?>
+									<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $status->id ); ?>"><?php echo esc_attr( $status->name ); ?></option>
+									<?php
+								endforeach;
+								?>
+							</select>
+							<script>
+								jQuery('#wpsc-closed-ticket-statuses').selectWoo({
+									allowClear: false,
+									placeholder: ""
+								});
+							</script>
+						</div>
 					</div>
-					<select id="wpsc-closed-ticket-statuses" multiple="multiple" name="closed-ticket-statuses[]">
-						<?php
-						foreach ( $statuses as $status ) :
-							$selected = in_array( $status->id, $advanced_settings['closed-ticket-statuses'] ) ? 'selected="selected"' : '';
-							?>
-							<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $status->id ); ?>"><?php echo esc_attr( $status->name ); ?></option>
-							<?php
-						endforeach;
-						?>
-					</select>
-					<script>
-						jQuery('#wpsc-closed-ticket-statuses').selectWoo({
-							allowClear: false,
-							placeholder: ""
-						});
-					</script>
 				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Auto refresh default status', 'supportcandy' ); ?></label>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Auto Refresh', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Auto refresh default status', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Whether auto-refresh is on when the ticket list loads. When on, the list reloads every minute; it can also be toggled from the list\'s "Auto-Refresh" option.', 'supportcandy' ); ?></p>
+							<select name="wpsc-auto-refresh-list-status">
+								<option <?php selected( $advanced_settings['auto-refresh-list-status'], '1' ); ?> value="1"><?php esc_attr_e( 'On', 'supportcandy' ); ?></option>
+								<option <?php selected( $advanced_settings['auto-refresh-list-status'], '0' ); ?> value="0"><?php esc_attr_e( 'Off', 'supportcandy' ); ?></option>
+							</select>
+						</div>
 					</div>
-					<select name="wpsc-auto-refresh-list-status">
-						<option <?php selected( $advanced_settings['auto-refresh-list-status'], '1' ); ?> value="1"><?php esc_attr_e( 'On', 'supportcandy' ); ?></option>
-						<option <?php selected( $advanced_settings['auto-refresh-list-status'], '0' ); ?> value="0"><?php esc_attr_e( 'Off', 'supportcandy' ); ?></option>
-					</select>
 				</div>
 				<?php do_action( 'wpsc_tl_ms_advanced_settings' ); ?>
 				<input type="hidden" name="action" value="wpsc_tl_ms_set_advanced">

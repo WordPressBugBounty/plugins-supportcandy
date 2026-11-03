@@ -30,7 +30,7 @@ if ( ! class_exists( 'WPSC_TE_Guest_User' ) ) :
 			$gs_file = get_option( 'wpsc-gs-file-attachments' );
 
 			$attach_notice = sprintf(
-				/* translators: %1$s: attachment max file size, %2$s: allowed file extenstions. */
+				/* translators: %1$s: attachment max file size, %2$s: allowed file extensions. */
 				esc_attr__( 'You can upload files maximum size %1$s mb of types %2$s.', 'supportcandy' ),
 				$gs_file['attachments-max-filesize'],
 				$gs_file['allowed-file-extensions']
@@ -39,7 +39,7 @@ if ( ! class_exists( 'WPSC_TE_Guest_User' ) ) :
 			$guest_user = apply_filters(
 				'wpsc_te_guest_user',
 				array(
-					'enable'                      => 0,
+					'enable'                      => 1,
 					'allow-attachments'           => 0,
 					'toolbar'                     => array( 'bold', 'italic', 'underline', 'blockquote', 'alignleft aligncenter alignright', 'bullist', 'numlist', 'rtl', 'link', 'wpsc_insert_editor_img' ),
 					'file-attachment-notice'      => 0,
@@ -62,19 +62,11 @@ if ( ! class_exists( 'WPSC_TE_Guest_User' ) ) :
 			$settings = get_option( 'wpsc-te-guest-user', array() );?>
 
 			<form action="#" onsubmit="return false;" class="wpsc-frm-te-guest-user">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/rich-text-editor/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Show a rich text editor to guests (visitors who are not logged in) when writing a ticket description or reply; with "No", a plain text box is used.', 'supportcandy' ); ?></p>
 					<select id="wpsc-te-guest-enable" name="enable">
 						<option <?php selected( $settings['enable'], 1 ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $settings['enable'], 0 ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -84,6 +76,7 @@ if ( ! class_exists( 'WPSC_TE_Guest_User' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allow attachments', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Show the "Attach Files" link below the editor so guests can upload files. If set to "No", file uploads are blocked.', 'supportcandy' ); ?></p>
 					<select id="wpsc-te-guest-allow-attach" name="allow-attachments">
 						<option <?php selected( $settings['allow-attachments'], 1 ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $settings['allow-attachments'], 0 ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -93,6 +86,7 @@ if ( ! class_exists( 'WPSC_TE_Guest_User' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Toolbar actions', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Buttons shown in the rich text editor toolbar. Selecting "Image" also allows pasting images directly into the editor.', 'supportcandy' ); ?></p>
 					<div class="checkboxes-group">
 						<?php
 						foreach ( WPSC_Text_Editor::$toolbar as $action ) :
@@ -113,6 +107,7 @@ if ( ! class_exists( 'WPSC_TE_Guest_User' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Show file attachment notice', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Show the message entered below under the "Attach Files" link. It appears only when attachments are allowed.', 'supportcandy' ); ?></p>
 					<select id="wpsc-file-attachment-notice" name="file-attachment-notice">
 						<option <?php selected( $settings['file-attachment-notice'], 1 ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $settings['file-attachment-notice'], 0 ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -131,6 +126,7 @@ if ( ! class_exists( 'WPSC_TE_Guest_User' ) ) :
 				$display = ! $settings['file-attachment-notice'] ? 'display:none' : ''
 				?>
 				<div class="wpsc-input-group" id="wpsc-file-attachment-notice-text" style="<?php echo esc_attr( $display ); ?>">
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Text of the notice. The default text lists the maximum file size and allowed file types, but it does not update if you change those limits later.', 'supportcandy' ); ?></p>
 					<input type="text" name="file-attachment-notice-text" value="<?php echo esc_attr( $settings['file-attachment-notice-text'] ); ?>" autocomplete="off">
 				</div>
 				<?php do_action( 'wpsc_te_guest_user' ); ?>
@@ -170,7 +166,7 @@ if ( ! class_exists( 'WPSC_TE_Guest_User' ) ) :
 				'wpsc_te_set_guest_user',
 				array(
 					'enable'                      => isset( $_POST['enable'] ) ? intval( $_POST['enable'] ) : 1,
-					'allow-attachments'           => isset( $_POST['allow-attachments'] ) ? intval( $_POST['allow-attachments'] ) : 1,
+					'allow-attachments'           => isset( $_POST['allow-attachments'] ) ? intval( $_POST['allow-attachments'] ) : 0,
 					'toolbar'                     => isset( $_POST['toolbar'] ) ? array_filter( array_map( 'sanitize_text_field', wp_unslash( $_POST['toolbar'] ) ) ) : array(),
 					'file-attachment-notice'      => isset( $_POST['file-attachment-notice'] ) ? intval( $_POST['file-attachment-notice'] ) : 0,
 					'file-attachment-notice-text' => isset( $_POST['file-attachment-notice-text'] ) ? sanitize_text_field( wp_unslash( $_POST['file-attachment-notice-text'] ) ) : '',

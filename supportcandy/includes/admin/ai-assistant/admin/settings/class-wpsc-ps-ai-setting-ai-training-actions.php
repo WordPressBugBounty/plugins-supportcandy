@@ -193,9 +193,14 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_AI_Training_Actions' ) ) :
 				wp_send_json_error( array( 'message' => __( 'Training source not found.', 'supportcandy' ) ), 400 );
 			}
 
+			// Only the active provider's data is removed - another provider's already-synced
+			// copies stay as they are, so switching providers never costs a resync.
+			$ai_settings      = get_option( 'wpsc-ps-ai-assistant-settings', array() );
+			$current_provider = sanitize_text_field( $ai_settings['provider'] ?? '' );
+
 			foreach ( $sources[ $source_index ]['post-types'] as &$post_type ) {
 				$post_type['status'] = 0;
-				WPSC_PS_AIT_Controller::delete_all_training_data_by_source( $post_type['slug'] ?? '', $slug );
+				WPSC_PS_AIT_Controller::delete_all_training_data_by_source( $post_type['slug'] ?? '', $slug, $current_provider );
 			}
 			unset( $post_type );
 
@@ -1917,6 +1922,12 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_AI_Training_Actions' ) ) :
 		 * this run is treated as removed at the source (deleted, unpublished, etc.) and is
 		 * safe-deleted the same way manual deletion does.
 		 *
+		 * Only the currently configured provider's records are considered: each provider keeps
+		 * its own independent copy of every document (see process_training_posts()), so a sync
+		 * run under one provider says nothing about another provider's data. Switching provider
+		 * back and forth must never flag the other provider's already-synced records for
+		 * deletion - they are reconciled the next time that provider is active and synced.
+		 *
 		 * @param array  $source      Training source.
 		 * @param string $post_type   Post type slug.
 		 * @param array  $fetched_ids Remote post ids seen while paging through this post type.
@@ -1930,6 +1941,12 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_AI_Training_Actions' ) ) :
 			}
 
 			$fetched_ids = array_flip( array_unique( array_map( 'absint', $fetched_ids ) ) );
+
+			$ai_settings      = get_option( 'wpsc-ps-ai-assistant-settings', array() );
+			$current_provider = sanitize_text_field( $ai_settings['provider'] ?? '' );
+			if ( '' === $current_provider ) {
+				return 0;
+			}
 
 			$local_training = WPSC_RAG_Training_File::find(
 				array(
@@ -1949,6 +1966,11 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_AI_Training_Actions' ) ) :
 							'slug'    => 'doc_source',
 							'compare' => '=',
 							'val'     => $source_slug,
+						),
+						array(
+							'slug'    => 'provider',
+							'compare' => '=',
+							'val'     => $current_provider,
 						),
 					),
 				)

@@ -110,20 +110,12 @@ if ( ! class_exists( 'WPSC_Dashboard_General_Setting' ) ) :
 			$db_gs = get_option( 'wpsc-db-gs-settings', array() );
 			ob_start();
 			?>
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/dashboard-general-setting/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<form action="#" onsubmit="return false;" class="wpsc-frm-db-gs">
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Default date range', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Date range pre-selected in dashboard widgets that have a date filter. Agents can still change it on each widget.', 'supportcandy' ); ?></p>
 					<select name="default-date-range" id="wpsc-ddr">
 						<option <?php selected( $db_gs['default-date-range'], 'today' ); ?> value="today"><?php esc_attr_e( 'Today', 'supportcandy' ); ?></option>
 						<option <?php selected( $db_gs['default-date-range'], 'yesterday' ); ?> value="yesterday"><?php esc_attr_e( 'Yesterday', 'supportcandy' ); ?></option>
@@ -149,6 +141,7 @@ if ( ! class_exists( 'WPSC_Dashboard_General_Setting' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allowed recent activity logs', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Activities listed in Recent activities, such as the dashboard widget and the customer profile. Selecting a ticket field also lists changes made to that field.', 'supportcandy' ); ?></p>
 					<select id="wpsc-allowed-recent-activity-logs"  multiple name="allowed-recent-activity-logs[]">
 						<option <?php echo esc_attr( in_array( 'report', $db_gs['allowed-recent-activity-logs'] ) ? 'selected' : '' ); ?> value="report"><?php esc_attr_e( 'Report', 'supportcandy' ); ?></option>
 						<option <?php echo esc_attr( in_array( 'reply', $db_gs['allowed-recent-activity-logs'] ) ? 'selected' : '' ); ?> value="reply"><?php esc_attr_e( 'Reply', 'supportcandy' ); ?></option>
@@ -176,6 +169,7 @@ if ( ! class_exists( 'WPSC_Dashboard_General_Setting' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Dashboard auto refresh', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Reloads the agent dashboard every 5 minutes while it is open.', 'supportcandy' ); ?></p>
 					<select id="wpsc-dash-auto-refresh" name="wpsc-dash-auto-refresh">
 						<option <?php selected( $db_gs['dash-auto-refresh'], '1' ); ?> value="1"><?php esc_attr_e( 'On', 'supportcandy' ); ?></option>
 						<option <?php selected( $db_gs['dash-auto-refresh'], '0' ); ?> value="0"><?php esc_attr_e( 'Off', 'supportcandy' ); ?></option>

@@ -116,23 +116,52 @@ if ( ! class_exists( 'WPSC_Cron' ) ) :
 		}
 
 		/**
+		 * All cron hooks scheduled by SupportCandy core.
+		 * Add every new hook scheduled by core here so that it gets removed on deactivation.
+		 * Add-ons must not be added here; each add-on removes its own hooks on its deactivation.
+		 *
+		 * @return array
+		 */
+		public static function get_cron_hooks() {
+
+			return array(
+				// Recurring events.
+				'wpsc_cron_five_minute',
+				'wpsc_cron_daily',
+				'wpsc_license_checker',
+				'wpsc_attach_garbage_collector',
+				'wpsc_reset_missing_counts',
+				'wpsc_acb_session_check',
+				'wpsc_ai_training_stale_check',
+				'wpsc_v1_upgrade_cleanup',
+				'wpsc_v2_upgrade_cleanup',
+				// Single events.
+				'wpsc_auto_archive_closed_tickets',
+				'wpsc_permanently_delete_archive_tickets',
+				'wpsc_permanently_delete_tickets',
+				'wpsc_delete_acb_logs',
+				'wpsc_delete_aia_logs',
+				'wpsc_ai_training_upload',
+				'wpsc_delete_ai_training_record',
+				'wpsc_ait_run_sync',
+				'wpsc_execute_scheduled_task',
+				'wpsc_upgrade_v1',
+				'wpsc_upgrade_v2',
+			);
+		}
+
+		/**
 		 * Remove existing scheduled events.
 		 * Can be used while deactivation of plugin or resetting schedules after an update etc.
+		 * These get scheduled again on init once the plugin is active.
 		 *
 		 * @return void
 		 */
 		public static function unschedule_events() {
 
-			// Remove every five minute cron.
-			$timestamp = wp_next_scheduled( 'wpsc_cron_five_minute' );
-			if ( $timestamp ) {
-				wp_unschedule_event( $timestamp, 'wpsc_cron_five_minute' );
-			}
-
-			// Remove daily cron.
-			$timestamp = wp_next_scheduled( 'wpsc_cron_daily' );
-			if ( $timestamp ) {
-				wp_unschedule_event( $timestamp, 'wpsc_cron_daily' );
+			// wp_unschedule_hook() removes events regardless of their args.
+			foreach ( self::get_cron_hooks() as $hook ) {
+				wp_unschedule_hook( $hook );
 			}
 		}
 
@@ -224,7 +253,7 @@ if ( ! class_exists( 'WPSC_Cron' ) ) :
 		}
 
 		/**
-		 * Permenently delete tickets after x days/months/years
+		 * Permanently delete tickets after x days/months/years
 		 *
 		 * @return void
 		 */
@@ -288,7 +317,7 @@ if ( ! class_exists( 'WPSC_Cron' ) ) :
 		}
 
 		/**
-		 * Permenently delete tickets after x days/months/years
+		 * Permanently delete tickets after x days/months/years
 		 *
 		 * @return void
 		 */

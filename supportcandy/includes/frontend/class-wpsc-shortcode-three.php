@@ -166,16 +166,26 @@ if ( ! class_exists( 'WPSC_Shortcode_Three' ) ) :
 						 */
 						function wpsc_authenticate_open_ticket(el) {
 
-							const form = jQuery(el).closest('form')[0];
-							const dataform = new FormData(form);
+							const form = jQuery(el).closest('form');
+							const dataform = new FormData(form[0]);
 
-							if (!dataform.get('ticket_id').trim() || !dataform.get('email_address').trim()) {
-								alert(supportcandy.translations.req_fields_missing);
+							wpsc_auth_clear_error(el);
+							var empty = form.find('input[type="text"][name="ticket_id"], input[type="text"][name="email_address"]').filter(function () {
+								return !this.value.trim();
+							});
+							if (empty.length) {
+								wpsc_auth_show_error(el, supportcandy.translations.req_fields_missing, empty);
+								return;
+							}
+
+							var email = form.find('input[type="text"][name="email_address"]');
+							if (email.length && !validateEmail(email.val().trim())) {
+								wpsc_auth_show_error(el, supportcandy.translations.incorrect_email, email);
 								return;
 							}
 
 							var authContainer = jQuery(el).closest('.wpsc-auth-container');
-							authContainer.html(supportcandy.loader_html);
+							wpsc_auth_button_busy(el, true);
 							jQuery.ajax({
 								url: supportcandy.ajax_url,
 								type: 'POST',
@@ -187,16 +197,16 @@ if ( ! class_exists( 'WPSC_Shortcode_Three' ) ) :
 									if (res.ticket_url) {
 										window.location.href = res.ticket_url;
 									} else {
-										alert(supportcandy.translations.something_wrong);
-										window.location.reload();
+										wpsc_auth_button_busy(el, false);
+										wpsc_auth_show_error(el, wpsc_auth_error_message(res));
 									}
 								} else {
 									authContainer.html(res);
 								}
-							}).fail(function (data) {
-								alert(supportcandy.translations.something_wrong);
-								window.location.reload();
-							}); 
+							}).fail(function (xhr) {
+								wpsc_auth_button_busy(el, false);
+								wpsc_auth_show_error(el, wpsc_auth_error_message(xhr));
+							});
 						}
 					</script>
 					<?php
@@ -285,21 +295,19 @@ if ( ! class_exists( 'WPSC_Shortcode_Three' ) ) :
 				wp_send_json_error( 'Bad request', 400 );
 			}
 
+			// A missing ticket gets the same OTP screen as an existing one (no OTP is created), so that the response does
+			// not reveal which ticket ids exist.
 			$ticket = new WPSC_Ticket( $ticket_id );
-			if ( ! $ticket->id ) {
-				wp_send_json_error( 'Unauthorized request!', 401 );
-			}
-
 			WPSC_Individual_Ticket::$ticket = $ticket;
 
 			$current_user = WPSC_Current_User::$current_user;
-			if ( WPSC_Individual_Ticket::is_customer() || ( $current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'view' ) ) ) {
+			if ( $ticket->id && ( WPSC_Individual_Ticket::is_customer() || ( $current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'view' ) ) ) ) {
 
 				// ticket url.
 				$page_settings = get_option( 'wpsc-gs-page-settings' );
 				$url = $page_settings['open-ticket-page'] ? get_permalink( $page_settings['open-ticket-page'] ) : get_permalink( $page_settings['support-page'] );
 				if ( ! $url ) {
-					wp_send_json_error( 'Open ticket page not selected!', 400 );
+					wp_send_json_error( 'Ticket Lookup page not selected!', 400 );
 				}
 				$ticket_url = add_query_arg(
 					array(
@@ -317,22 +325,31 @@ if ( ! class_exists( 'WPSC_Shortcode_Three' ) ) :
 				wp_die();
 			}
 
-			$otp = WPSC_Email_OTP::insert(
-				array(
-					'email'       => $email_address,
-					'date_expiry' => ( new DateTime() )->add( new DateInterval( 'P1D' ) )->format( 'Y-m-d H:i:s' ),
-					'data'        => wp_json_encode(
-						array(
-							'email'     => $email_address,
-							'name'      => $ticket->customer->name,
-							'ticket_id' => $ticket_id,
-						)
-					),
-				)
-			);
+			$can_send = WPSC_Email_OTP::can_send( $email_address );
+			$otp_id   = 0;
+			if ( $ticket->id && $can_send ) {
 
-			// Send OTP for login.
-			WPSC_EN_Guest_Login_OTP::send_otp( $otp );
+				$otp = WPSC_Email_OTP::insert(
+					array(
+						'email'       => $email_address,
+						'date_expiry' => ( new DateTime() )->add( new DateInterval( 'P1D' ) )->format( 'Y-m-d H:i:s' ),
+						'data'        => wp_json_encode(
+							array(
+								'email'     => $email_address,
+								'name'      => $ticket->customer->name,
+								'ticket_id' => $ticket_id,
+							)
+						),
+					)
+				);
+
+				if ( $otp ) {
+					// Send OTP for login.
+					WPSC_EN_Guest_Login_OTP::send_otp( $otp );
+					$otp_id = $otp->id;
+				}
+			}
+			$otp_id = $otp_id ? $otp_id : WPSC_Email_OTP::get_decoy_id();
 			?>
 
 			<div class="auth-inner-container">
@@ -342,7 +359,7 @@ if ( ! class_exists( 'WPSC_Shortcode_Three' ) ) :
 					<input type="text" name="otp" autocomplete="off"/>
 					<button class="wpsc-button normal primary" onclick="wpsc_confirm_open_ticket_auth(this, '<?php echo esc_attr( wp_create_nonce( 'wpsc_confirm_open_ticket_auth' ) ); ?>')"><?php esc_attr_e( 'Submit', 'supportcandy' ); ?></button>
 					<input type="hidden" name="action" value="wpsc_confirm_open_ticket_auth"/>
-					<input type="hidden" name="otp_id" value="<?php echo esc_attr( $otp->id ); ?>">
+					<input type="hidden" name="otp_id" value="<?php echo esc_attr( $otp_id ); ?>">
 					<input type="hidden" name="_ajax_nonce" value="<?php echo esc_attr( wp_create_nonce( 'wpsc_confirm_open_ticket_auth' ) ); ?>">
 				</form>
 				<script>
@@ -353,28 +370,8 @@ if ( ! class_exists( 'WPSC_Shortcode_Three' ) ) :
 					 */
 					function wpsc_confirm_open_ticket_auth(el, nonce) {
 
-						const form = jQuery(el).closest('form')[0];
-						const dataform = new FormData(form);
-
-						if (!dataform.get('otp').trim()) {
-							alert(supportcandy.translations.req_fields_missing);
-							return;
-						}
-
-						jQuery(el).closest('.wpsc-auth-container').html(supportcandy.loader_html);
-						jQuery.ajax({
-							url: supportcandy.ajax_url,
-							type: 'POST',
-							data: dataform,
-							processData: false,
-							contentType: false
-						}).done(function (res) {
-							if (res.isSuccess == 1) {
-								window.location.href = res.ticket_url;
-							} else {
-								alert(supportcandy.translations.something_wrong);
-								window.location.reload();
-							}
+						wpsc_auth_submit_otp(el, function (res) {
+							window.location.href = res.ticket_url;
 						});
 					}
 				</script>
@@ -391,8 +388,7 @@ if ( ! class_exists( 'WPSC_Shortcode_Three' ) ) :
 		public static function confirm_open_ticket_auth() {
 
 			// Rate limiting (mirrors WPSC_Current_User::confirm_guest_login()).
-			$ip_address  = WPSC_DF_IP_Address::get_current_user_ip();
-			$attempt_key = 'wpsc_otp_attempts_' . md5( $ip_address );
+			$attempt_key = 'wpsc_otp_attempts_' . WPSC_Email_OTP::get_client_key();
 			$attempts    = get_transient( $attempt_key );
 			$attempts    = $attempts ? $attempts : 1;
 
@@ -416,12 +412,9 @@ if ( ! class_exists( 'WPSC_Shortcode_Three' ) ) :
 				wp_send_json_error( 'Bad request', 400 );
 			}
 
+			// Unknown OTP ids are treated like a wrong code so that the response does not reveal whether an OTP exists.
 			$otp = new WPSC_Email_OTP( $id );
-			if ( ! $otp->id ) {
-				wp_send_json_error( 'Bad request', 400 );
-			}
-
-			if ( ! $otp->is_valid( $verification_otp ) ) {
+			if ( ! $otp->id || ! $otp->is_valid( $verification_otp ) ) {
 
 				// Increment attempt counter.
 				++$attempts;
@@ -434,12 +427,13 @@ if ( ! class_exists( 'WPSC_Shortcode_Three' ) ) :
 				set_transient( $otp_attempt_key, $otp_attempts, 600 );
 
 				if ( $otp_attempts >= 3 ) {
-					WPSC_Email_OTP::destroy( $otp );
+					if ( $otp->id ) {
+						WPSC_Email_OTP::destroy( $otp );
+					}
 					wp_send_json_error( 'OTP has been invalidated due to too many failed attempts', 403 );
 				}
 
-				echo wp_json_encode( array( 'isSuccess' => 0 ) );
-				wp_die();
+				wp_send_json( array( 'isSuccess' => 0 ) );
 			}
 
 			// Clear rate limiting on success.
@@ -456,7 +450,7 @@ if ( ! class_exists( 'WPSC_Shortcode_Three' ) ) :
 				'token' => $data['auth_token'],
 			);
 
-			setcookie( 'wpsc_guest_login_auth', wp_json_encode( $auth ), $otp->date_expiry->getTimestamp(), '/' );
+			WPSC_Current_User::set_guest_login_cookie( wp_json_encode( $auth ), $otp->date_expiry->getTimestamp() );
 
 			$url        = get_permalink( $page_settings['open-ticket-page'] );
 			$ticket_url = add_query_arg(

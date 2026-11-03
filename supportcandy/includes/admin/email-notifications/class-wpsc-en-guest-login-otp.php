@@ -18,6 +18,9 @@ if ( ! class_exists( 'WPSC_EN_Guest_Login_OTP' ) ) :
 			add_action( 'wp_ajax_wpsc_get_en_guest_login_otp', array( __CLASS__, 'get_settings' ) );
 			add_action( 'wp_ajax_wpsc_set_en_guest_login_otp', array( __CLASS__, 'set_settings' ) );
 			add_action( 'wp_ajax_wpsc_reset_en_guest_login_otp', array( __CLASS__, 'reset_settings' ) );
+
+			// sample values for preview.
+			add_filter( 'wpsc_en_preview_sample_values', array( __CLASS__, 'preview_sample_values' ), 10, 2 );
 		}
 
 		/**
@@ -52,20 +55,13 @@ if ( ! class_exists( 'WPSC_EN_Guest_Login_OTP' ) ) :
 
 			<div class="wpsc-setting-header">
 				<h2><?php esc_attr_e( 'Guest Login OTP', 'supportcandy' ); ?></h2>
+				<?php WPSC_Functions::docs_button( 'https://supportcandy.net/docs/guest-login-otp/' ); ?>
 			</div>
 			<div class="wpsc-setting-section-body">
 				<form action="#" onsubmit="return false;" class="wpsc-frm-en-guest-login-otp">
-					<div class="wpsc-dock-container">
-						<?php
-						printf(
-							/* translators: Click here to see the documentation */
-							esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-							'<a href="https://supportcandy.net/docs/guest-login-otp/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-						);
-						?>
-					</div>
 					<div class="wpsc-input-group">
 						<div class="label-container"><label for=""><?php esc_attr_e( 'Subject', 'supportcandy' ); ?></label></div>
+						<p class="wpsc-input-desc"><?php esc_attr_e( 'Subject of the email that sends a one-time password (OTP) to a guest signing in with their email address. Macros like {{otp}} work here too.', 'supportcandy' ); ?></p>
 						<?php
 						$subject = $settings['subject'] ? WPSC_Translations::get( 'wpsc-guest-otp-subject', stripslashes( $settings['subject'] ) ) : stripslashes( $settings['subject'] );
 						?>
@@ -75,6 +71,7 @@ if ( ! class_exists( 'WPSC_EN_Guest_Login_OTP' ) ) :
 						<div class="label-container">
 							<label for=""><?php esc_attr_e( 'Body', 'supportcandy' ); ?></label>
 						</div>
+						<p class="wpsc-input-desc"><?php esc_attr_e( 'Content of the guest login OTP email. Include {{otp}} so the guest receives the code; the available macros are listed below.', 'supportcandy' ); ?></p>
 						<div class="textarea-container ">
 							<div class = "wpsc_tinymce_editor_btns">
 								<div class="inner-container">
@@ -151,6 +148,14 @@ if ( ! class_exists( 'WPSC_EN_Guest_Login_OTP' ) ) :
 						class="wpsc-button normal primary margin-right"
 						onclick="wpsc_set_en_guest_login_otp(this);">
 						<?php esc_attr_e( 'Submit', 'supportcandy' ); ?></button>
+					<?php
+					WPSC_EN_Settings_TN::print_preview_button(
+						array(
+							'form'    => '.wpsc-frm-en-guest-login-otp',
+							'context' => 'guest-login-otp',
+						)
+					);
+					?>
 					<button 
 						class="wpsc-button normal secondary"
 						onclick="wpsc_reset_en_guest_login_otp(this, '<?php echo esc_attr( wp_create_nonce( 'wpsc_reset_en_guest_login_otp' ) ); ?>');">
@@ -159,6 +164,26 @@ if ( ! class_exists( 'WPSC_EN_Guest_Login_OTP' ) ) :
 			</div>
 			<?php
 			wp_die();
+		}
+
+		/**
+		 * Sample macro values for email preview
+		 *
+		 * @param array  $values - sample values.
+		 * @param string $context - preview context.
+		 * @return array
+		 */
+		public static function preview_sample_values( $values, $context ) {
+
+			if ( $context != 'guest-login-otp' ) {
+				return $values;
+			}
+
+			return array(
+				'{{otp}}'   => '482915',
+				'{{name}}'  => 'Jane Doe',
+				'{{email}}' => 'jane.doe@example.com',
+			);
 		}
 
 		/**

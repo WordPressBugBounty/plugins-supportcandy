@@ -200,7 +200,7 @@ if ( ! class_exists( 'WPSC_DBW_Agent_List' ) ) :
 							<tr>
 								<td>
 									<div class="wpsc-agent-avatar">
-										<?php echo get_avatar( $agent->customer->email, 28 ); ?>
+										<?php WPSC_Functions::print_avatar( $agent->name, $agent->customer->email, $agent->customer->id, 28 ); ?>
 										<span class="wpsc-agent-name"><?php echo esc_attr( $agent->name ); ?></span>
 									</div>
 								</td>

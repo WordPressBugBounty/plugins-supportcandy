@@ -82,7 +82,7 @@ if ( ! class_exists( 'WPSC_REST_Categories' ) ) :
 		}
 
 		/**
-		 * Modify response data appropreate for client side
+		 * Modify response data appropriate for client side
 		 *
 		 * @param array $category - response array.
 		 * @return array

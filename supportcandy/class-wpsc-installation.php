@@ -1187,6 +1187,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 				'wpsc-atl-filter-items',
 				array( 'id', 'status', 'customer', 'subject', 'category', 'priority', 'assigned_agent', 'date_updated', 'date_created' )
 			);
+			update_option( 'wpsc-atl-quick-filters', self::get_initial_quick_filters( get_option( 'wpsc-atl-filter-items', array() ), 3 ) );
 			$labels = array(
 				'all'        => __( 'All', 'supportcandy' ),
 				'unresolved' => __( 'Unresolved', 'supportcandy' ),
@@ -1237,6 +1238,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 				'wpsc-ctl-filter-items',
 				array( 'id', 'status', 'subject', 'category', 'date_updated', 'date_created' )
 			);
+			update_option( 'wpsc-ctl-quick-filters', array() );
 			$labels = array(
 				'all'        => __( 'All', 'supportcandy' ),
 				'unresolved' => __( 'Unresolved', 'supportcandy' ),
@@ -1309,7 +1311,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 			$translations = array(
 				1 => array(
 					'subject' => 'Your ticket has been created successfully!',
-					'body'    => '<p>Thanks for reaching out, we\'ve received your request!</p>',
+					'body'    => '<p>Thanks for reaching out, we\'ve received your request!</p><p>{{ticket_url}}</p>',
 				),
 				2 => array(
 					'body' => '<p>You have received a new ticket!</p><p><strong>{{customer}}</strong><em>reported</em></p><p>{{description}}</p><p>{{ticket_url}}</p>',
@@ -1319,7 +1321,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 				),
 				4 => array(
 					'subject' => 'Your ticket has been closed!',
-					'body'    => '<p>Dear {{customer}},</p><p>Your ticket #{{id}} has been closed.</p>',
+					'body'    => '<p>Dear {{customer}},</p><p>Your ticket #{{id}} has been closed.</p><p>{{ticket_url}}</p>',
 				),
 			);
 			foreach ( $translations as $index => $translation ) {
@@ -1478,7 +1480,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 					'ticket-alice'                       => 'Ticket #',
 					'allow-close-ticket'                 => array( 'customer', 1, 2 ),
 					'allow-ar-thread-email'              => array( 1, 2 ),
-					'allow-create-ticket'                => array( 'registered-user', 1, 2 ),
+					'allow-create-ticket'                => array( 'guest', 'registered-user', 1, 2 ),
 					'allowed-search-fields'              => array( 'id', 'customer', 'subject', 'threads' ),
 				)
 			);
@@ -1496,7 +1498,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 					'user-registration'       => 'disable',
 					'custom-registration-url' => '',
 					'otp-login'               => 1,
-					'load-scripts'            => 'all-pages',
+					'load-scripts'            => 'auto',
 					'load-script-pages'       => array(),
 				)
 			);
@@ -1550,12 +1552,12 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 			update_option(
 				'wpsc-gdpr-settings',
 				array(
-					'allow-gdpr'                   => 1,
+					'allow-gdpr'                   => 0,
 					'gdpr-text'                    => $translation,
 					'personal-data-retention-time' => 0,
 					'personal-data-retention-unit' => 'days',
 					'editor'                       => 'html',
-					'allow-gdpr-reg-user'          => 1,
+					'allow-gdpr-reg-user'          => 0,
 					'gdpr-text-reg-user'           => $translation,
 					'editor-reg-user'              => 'html',
 					'ip-address-collection'        => 1,
@@ -1617,10 +1619,10 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 			update_option(
 				'wpsc-term-and-conditions',
 				array(
-					'allow-term-and-conditions'          => 1,
+					'allow-term-and-conditions'          => 0,
 					'tandc-text'                         => $translation,
 					'editor'                             => 'html',
-					'allow-term-and-conditions-reg-user' => 1,
+					'allow-term-and-conditions-reg-user' => 0,
 					'tandc-text-reg-user'                => $translation,
 					'editor-reg-user'                    => 'html',
 				)
@@ -1646,21 +1648,21 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 				'wpsc-ticket-widget',
 				array(
 					'agent-collision'       => array(
-						'title'                     => $labels['agent-collision'],
-						'is_enable'                 => 1,
-						'allow-customer'            => 0,
-						'allowed-agent-roles'       => array( 1, 2 ),
-						'show-priority-to-customer' => 0,
-						'callback'                  => 'wpsc_get_tw_agent_collision()',
-						'class'                     => 'WPSC_ITW_Agent_Collision',
+						'title'               => $labels['agent-collision'],
+						'is_enable'           => 1,
+						'allow-customer'      => 0,
+						'allowed-agent-roles' => array( 1, 2 ),
+						'callback'            => 'wpsc_get_tw_agent_collision()',
+						'class'               => 'WPSC_ITW_Agent_Collision',
 					),
 					'change-status'         => array(
-						'title'               => $labels['change-status'],
-						'is_enable'           => 1,
-						'allow-customer'      => 1,
-						'allowed-agent-roles' => array( 1, 2 ),
-						'callback'            => 'wpsc_get_tw_ticket_status()',
-						'class'               => 'WPSC_ITW_Change_Status',
+						'title'                     => $labels['change-status'],
+						'is_enable'                 => 1,
+						'allow-customer'            => 1,
+						'allowed-agent-roles'       => array( 1, 2 ),
+						'show-priority-to-customer' => 0,
+						'callback'                  => 'wpsc_get_tw_ticket_status()',
+						'class'                     => 'WPSC_ITW_Change_Status',
 					),
 					'raised-by'             => array(
 						'title'               => $labels['raised-by'],
@@ -1731,7 +1733,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 
 			// Rich text editor.
 			$notice = sprintf(
-				/* translators: %1$s: attachment max file size, %2$s: allowed file extenstions. */
+				/* translators: %1$s: attachment max file size, %2$s: allowed file extensions. */
 				__( 'You can upload files maximum size %1$s mb of types %2$s.', 'supportcandy' ),
 				20,
 				'jpg, jpeg, png, gif, pdf, doc, docx, ppt, pptx, pps, ppsx, odt, xls, xlsx, mp3, m4a, ogg, wav, mp4, m4v, mov, wmv, avi, mpg, ogv, 3gp, 3g2, zip, eml'
@@ -1759,8 +1761,8 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 			update_option(
 				'wpsc-te-guest-user',
 				array(
-					'enable'                      => 0,
-					'allow-attachments'           => 0,
+					'enable'                      => 1,
+					'allow-attachments'           => 1,
 					'toolbar'                     => array( 'bold', 'italic', 'underline', 'blockquote', 'alignleft aligncenter alignright', 'bullist', 'numlist', 'rtl', 'link', 'wpsc_insert_editor_img' ),
 					'file-attachment-notice'      => 0,
 					'file-attachment-notice-text' => $notice,
@@ -1777,7 +1779,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 				)
 			);
 
-			// appearence settings.
+			// appearance settings.
 			update_option(
 				'wpsc-ap-general',
 				array(
@@ -1922,7 +1924,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 			// Dashboard widget.
 			$labels = array(
 				'ticket-statistics'     => __( 'Ticket Statistics', 'supportcandy' ),
-				'todays-trends'         => __( 'Todays Trends', 'supportcandy' ),
+				'todays-trends'         => __( 'Today\'s Trends', 'supportcandy' ),
 				'agent-list'            => __( 'Agent Workload', 'supportcandy' ),
 				'recent-activities'     => __( 'Recent Activities', 'supportcandy' ),
 				'recent-tickets'        => __( 'Recent Tickets', 'supportcandy' ),
@@ -2046,7 +2048,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 					'status'                   => '0',
 					'provider'                 => 'openai',
 					'api_key'                  => '',
-					'model'                    => 'gpt-4o-mini',
+					'model'                    => 'gpt-6-luna',
 					'max-tokens'               => 500,
 					'auto-delete-ai-logs-time' => 1,
 					'auto-delete-ai-logs-unit' => 'year',
@@ -2113,6 +2115,9 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 				)
 			);
 			set_transient( 'wpsc_onboarding_redirect', 1, 5 * MINUTE_IN_SECONDS );
+
+			// Install timestamp, used to delay upsell cards on the ticket list.
+			update_option( 'wpsc_installed_on', time() );
 		}
 
 		/**
@@ -2395,7 +2400,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 
 			if ( version_compare( self::$current_version, '3.2.2', '<' ) ) {
 
-				// add anonymuos customer to customer table.
+				// add anonymous customer to customer table.
 				if ( ! $wpdb->get_var( "SELECT id FROM {$wpdb->prefix}psmsc_customers WHERE email='anonymous@anonymous.anonymous'" ) ) {
 
 					$success = $wpdb->insert(
@@ -2486,7 +2491,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 				// Dashboard widget.
 				$labels = array(
 					'ticket-statistics'     => __( 'Ticket Statistics', 'supportcandy' ),
-					'todays-trends'         => __( 'Todays Trends', 'supportcandy' ),
+					'todays-trends'         => __( 'Today\'s Trends', 'supportcandy' ),
 					'agent-list'            => __( 'Agent Workload', 'supportcandy' ),
 					'recent-activities'     => __( 'Recent Activities', 'supportcandy' ),
 					'recent-tickets'        => __( 'Recent Tickets', 'supportcandy' ),
@@ -2575,7 +2580,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 					)
 				);
 
-				// dashboard appreance general setting.
+				// dashboard appearance general setting.
 				update_option(
 					'wpsc-ap-dashboard',
 					array(
@@ -2776,7 +2781,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 						if ( empty( $role['caps'] ) || ! is_array( $role['caps'] ) ) {
 							$role['caps'] = array();
 						}
-						// Bydefault only Admin (1) has access to archive tickets.
+						// By default only Admin (1) has access to archive tickets.
 						$is_enabled = ( $key == 1 );
 						// Set new capabilities.
 						$role['caps']['at-unassigned']      = $is_enabled;
@@ -2832,13 +2837,12 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 					$label = esc_attr__( 'Currently viewing', 'supportcandy' );
 					$agent_collision = array(
 						'agent-collision' => array(
-							'title'                     => $label,
-							'is_enable'                 => 1,
-							'allow-customer'            => 0,
-							'allowed-agent-roles'       => $role_keys,
-							'show-priority-to-customer' => 0,
-							'callback'                  => 'wpsc_get_tw_agent_collision()',
-							'class'                     => 'WPSC_ITW_Agent_Collision',
+							'title'               => $label,
+							'is_enable'           => 1,
+							'allow-customer'      => 0,
+							'allowed-agent-roles' => $role_keys,
+							'callback'            => 'wpsc_get_tw_agent_collision()',
+							'class'               => 'WPSC_ITW_Agent_Collision',
 						),
 					);
 
@@ -3004,16 +3008,18 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 				}
 				update_option( 'wpsc-agent-roles', $roles );
 
-				if ( isset( $ai_assistant['is-active'] ) ) {
-					$ai_assistant = get_option( 'wpsc-ps-ai-assistant-settings' );
-					$ai_assistant['status'] = $ai_assistant['is-active'] ? 1 : 0;
+				// status is stored as a string, as the settings screens and the feature gates expect.
+				$ai_assistant = get_option( 'wpsc-ps-ai-assistant-settings' );
+				if ( is_array( $ai_assistant ) && isset( $ai_assistant['is-active'] ) ) {
+					$ai_assistant['status'] = $ai_assistant['is-active'] ? '1' : '0';
 					update_option( 'wpsc-ps-ai-assistant-settings', $ai_assistant );
 				}
 
 				// enable chatbot feature.
 				if ( isset( $ps_settings['ai-chatbot'] ) ) {
 					$chatbot = get_option( 'wpsc-ps-acb-chatbot-settings' );
-					$chatbot['status'] = $ps_settings['ai-chatbot'] ? 1 : 0;
+					$chatbot = is_array( $chatbot ) ? $chatbot : array();
+					$chatbot['status'] = $ps_settings['ai-chatbot'] ? '1' : '0';
 					update_option( 'wpsc-ps-acb-chatbot-settings', $chatbot );
 				}
 			}
@@ -3061,8 +3067,80 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 				);
 			}
 
+			if ( version_compare( self::$current_version, '3.5.5', '<' ) ) {
+
+				// the 3.5.1 upgrade stored the AI assistant and chatbot status as integers, which the strict '1' checks treat as disabled.
+				foreach ( array( 'wpsc-ps-ai-assistant-settings', 'wpsc-ps-acb-chatbot-settings' ) as $option ) {
+					$ai_option = get_option( $option );
+					if ( is_array( $ai_option ) && isset( $ai_option['status'] ) && ! is_string( $ai_option['status'] ) ) {
+						$ai_option['status'] = $ai_option['status'] ? '1' : '0';
+						update_option( $option, $ai_option );
+					}
+				}
+
+				// AI models: Gemini 2.5 is only available to projects that already used it, so a new key cannot reach it, and OpenAI retires GPT-4o and GPT-4.1 on January 14, 2027. Move the stored model to the tier that replaces it.
+				$ai_settings = get_option( 'wpsc-ps-ai-assistant-settings' );
+				$ai_tiers    = array(
+					'google-gemini' => array(
+						'gemini-2.5-flash-lite' => 'gemini-3.5-flash-lite',
+						'gemini-2.5-flash'      => 'gemini-3.6-flash',
+						'gemini-2.5-pro'        => 'gemini-4-argon',
+					),
+					'openai'        => array(
+						'gpt-4o-mini'  => 'gpt-6-luna',
+						'gpt-4.1-mini' => 'gpt-6.1-terra',
+						'gpt-4.1'      => 'gpt-6.1-sol',
+					),
+				);
+				$ai_provider = is_array( $ai_settings ) ? ( $ai_settings['provider'] ?? '' ) : '';
+				$ai_model    = is_array( $ai_settings ) ? ( $ai_settings['model'] ?? '' ) : '';
+				if ( isset( $ai_tiers[ $ai_provider ][ $ai_model ] ) ) {
+					$ai_settings['model'] = $ai_tiers[ $ai_provider ][ $ai_model ];
+					update_option( 'wpsc-ps-ai-assistant-settings', $ai_settings );
+				}
+
+				// Add indexes on customer, agent, attachment and log lookup columns, and the thread index for the reports Overview (replies per agent in a period).
+				self::create_indexing();
+
+				// installs before 3.5.5 put show-priority-to-customer under agent-collision instead of change-status.
+				$widgets = get_option( 'wpsc-ticket-widget', array() );
+				if ( is_array( $widgets ) ) {
+
+					$misplaced = isset( $widgets['agent-collision']['show-priority-to-customer'] ) ? intval( $widgets['agent-collision']['show-priority-to-customer'] ) : 0;
+					unset( $widgets['agent-collision']['show-priority-to-customer'] );
+
+					if ( isset( $widgets['change-status'] ) && ! isset( $widgets['change-status']['show-priority-to-customer'] ) ) {
+						$widgets['change-status']['show-priority-to-customer'] = $misplaced;
+					}
+					update_option( 'wpsc-ticket-widget', $widgets );
+				}
+
+				// Quick filters: enable up to 4 of the agent filter items, none for customers.
+				if ( get_option( 'wpsc-atl-quick-filters', null ) === null ) {
+					update_option( 'wpsc-atl-quick-filters', self::get_initial_quick_filters( get_option( 'wpsc-atl-filter-items', array() ), 4 ) );
+				}
+				if ( get_option( 'wpsc-ctl-quick-filters', null ) === null ) {
+					update_option( 'wpsc-ctl-quick-filters', array() );
+				}
+			}
+
 			update_option( 'wpsc-string-translation', $string_translations );
 			self::set_upgrade_complete();
+		}
+
+		/**
+		 * Get initial quick filters from filter items. Only built-in fields are considered so that this can run
+		 * before custom fields are loaded.
+		 *
+		 * @param array   $filter_items - filter item slugs.
+		 * @param integer $limit - maximum number of quick filters.
+		 * @return array
+		 */
+		public static function get_initial_quick_filters( $filter_items, $limit ) {
+
+			$preferred = array( 'assigned_agent', 'status', 'priority', 'category', 'customer' );
+			$slugs     = array_values( array_intersect( $preferred, (array) $filter_items ) );
+			return array_slice( $slugs, 0, $limit );
 		}
 
 		/**
@@ -3139,6 +3217,18 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 				$wpdb->query( "ALTER TABLE {$wpdb->prefix}psmsc_threads ADD INDEX {$index_name} (ticket)" );
 			}
 
+			// threads of a type in a date range, e.g. replies per agent in a report period.
+			$index_name = 'idx_type_date_created';
+			$index_exists = $wpdb->get_var(
+				$wpdb->prepare(
+					"SHOW INDEX FROM {$wpdb->prefix}psmsc_threads WHERE Key_name = %s",
+					$index_name
+				)
+			);
+			if ( ! $index_exists ) {
+				$wpdb->query( "ALTER TABLE {$wpdb->prefix}psmsc_threads ADD INDEX {$index_name} (type, date_created)" );
+			}
+
 			// create index on archive ticket table.
 			$column_slugs = array( 'status', 'customer', 'category', 'priority', 'date_updated', 'date_created', 'date_closed' );
 			foreach ( $column_slugs as $slug ) {
@@ -3179,6 +3269,39 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 			);
 			if ( ! $index_exists ) {
 				$wpdb->query( "ALTER TABLE {$wpdb->prefix}psmsc_ai_training ADD INDEX {$index_name} (doc_source, source, provider, source_id)" );
+			}
+
+			// Create indexes on customer, agent, attachment and log lookup columns.
+			// VARCHAR columns use a 191-char prefix to stay within the 767-byte key limit of older MySQL with utf8mb4.
+			$indexes = array(
+				'psmsc_customers'   => array(
+					'idx_email' => 'email(191)',
+					'idx_user'  => 'user',
+				),
+				'psmsc_agents'      => array(
+					'idx_user' => 'user',
+				),
+				// Attachment garbage collector filters on (is_active = 0 OR source = 'img_editor_tmp') AND date_created; both are needed for an index merge.
+				'psmsc_attachments' => array(
+					'idx_is_active_date_created' => 'is_active, date_created',
+					'idx_source_date_created'    => 'source(191), date_created',
+				),
+				'psmsc_logs'        => array(
+					'idx_type_ref_id' => 'type(191), ref_id',
+				),
+			);
+			foreach ( $indexes as $table => $table_indexes ) {
+				foreach ( $table_indexes as $index_name => $columns ) {
+					$index_exists = $wpdb->get_var(
+						$wpdb->prepare(
+							"SHOW INDEX FROM {$wpdb->prefix}{$table} WHERE Key_name = %s",
+							$index_name
+						)
+					);
+					if ( ! $index_exists ) {
+						$wpdb->query( "ALTER TABLE {$wpdb->prefix}{$table} ADD INDEX {$index_name} ({$columns})" );
+					}
+				}
 			}
 		}
 	}

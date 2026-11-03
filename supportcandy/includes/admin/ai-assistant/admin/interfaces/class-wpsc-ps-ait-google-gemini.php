@@ -410,7 +410,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 			}
 
 			$api_key     = isset( $ai_settings['api_key'] ) ? trim( $ai_settings['api_key'] ) : '';
-			$model       = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : 'gemini-2.5-flash-lite';
+			$model       = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : WPSC_PS_AI_Gemini::MODEL_LOW;
 			$max_tokens  = ! empty( $ai_settings['max-tokens'] ) && (int) $ai_settings['max-tokens'] > 0 ? (int) $ai_settings['max-tokens'] : 500;
 
 			$body = array(
@@ -428,9 +428,6 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 						),
 					),
 				),
-				'generationConfig'   => array(
-					'maxOutputTokens' => $max_tokens,
-				),
 			);
 
 			for ( $attempt = 1; $attempt <= 3; $attempt++ ) {
@@ -439,6 +436,10 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 					$model,
 					$attempt
 				);
+
+				// Thinking tokens are drawn from maxOutputTokens, so a model left on its
+				// default can return an empty reply - see WPSC_PS_AI_Gemini::thinking_config().
+				$body['generationConfig'] = WPSC_PS_AI_Gemini::generation_config( $attempt_model, $max_tokens );
 
 				$attempt_url = sprintf(
 					'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s',
@@ -481,7 +482,8 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 		 */
 		private function process_polished_reply_response( $response ) {
 
-			if ( is_wp_error( $response ) ) {
+			if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+				WPSC_PS_AI_Functions::record_provider_error( 'Gemini', $response );
 				return false;
 			}
 
@@ -495,8 +497,14 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 				} elseif ( ! empty( $data['usage']['totalTokens'] ) ) {
 					$tokens = (int) $data['usage']['totalTokens'];
 				}
-				if ( ! empty( $data['candidates'][0]['content']['parts'][0]['text'] ) ) {
-					$reply = WPSC_PS_AI_Functions::wpsc_strip_ai_markdown_fences( trim( $data['candidates'][0]['content']['parts'][0]['text'] ) );
+				$text = '';
+				foreach ( $data['candidates'][0]['content']['parts'] ?? array() as $part ) {
+					if ( ! empty( $part['text'] ) && empty( $part['thought'] ) ) {
+						$text .= $part['text'];
+					}
+				}
+				if ( '' !== trim( $text ) ) {
+					$reply = WPSC_PS_AI_Functions::wpsc_strip_ai_markdown_fences( trim( $text ) );
 					$reply = WPSC_PS_AI_Functions::wpsc_normalize_ai_markdown_to_html( $reply );
 					return array(
 						'reply'  => $reply,
@@ -629,7 +637,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 				return false;
 			}
 
-			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : 'gemini-1.5-pro-latest';
+			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : WPSC_PS_AI_Gemini::MODEL_LOW;
 			$max_tokens = ! empty( $ai_settings['max-tokens'] ) && (int) $ai_settings['max-tokens'] > 0 ? (int) $ai_settings['max-tokens'] : 500;
 
 			$store_name = $this->wpsc_provider_store_id( $ai_settings['api_key'] );
@@ -649,10 +657,6 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 						),
 					),
 				),
-				'generationConfig'   => array(
-					'temperature'     => 0.3,
-					'maxOutputTokens' => $max_tokens,
-				),
 			);
 
 			if ( ! empty( $store_name ) ) {
@@ -671,6 +675,8 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 					$model,
 					$attempt
 				);
+
+				$request_body['generationConfig'] = WPSC_PS_AI_Gemini::generation_config( $attempt_model, $max_tokens, array( 'temperature' => 0.3 ) );
 
 				$attempt_url = sprintf(
 					'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s',
@@ -808,22 +814,19 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 			}
 
 			$api_key    = isset( $ai_settings['api_key'] ) ? trim( $ai_settings['api_key'] ) : '';
-			$model      = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : 'gemini-1.5-pro-latest';
+			$model      = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : WPSC_PS_AI_Gemini::MODEL_LOW;
 			$max_tokens = ! empty( $ai_settings['max-tokens'] ) && (int) $ai_settings['max-tokens'] > 0 ? (int) $ai_settings['max-tokens'] : 500;
 
 			$prompt = WPSC_PS_AIT_Controller::wpsc_prompt_to_create_ticket_summery( $ai_settings, $history );
 
 			$body = array(
-				'contents'         => array(
+				'contents' => array(
 					array(
 						'role'  => 'user',
 						'parts' => array(
 							array( 'text' => $prompt ),
 						),
 					),
-				),
-				'generationConfig' => array(
-					'maxOutputTokens' => $max_tokens,
 				),
 			);
 
@@ -833,6 +836,8 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 					$model,
 					$attempt
 				);
+
+				$body['generationConfig'] = WPSC_PS_AI_Gemini::generation_config( $attempt_model, $max_tokens );
 
 				$attempt_url = sprintf(
 					'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s',
@@ -883,9 +888,10 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 
 				$body = json_decode( wp_remote_retrieve_body( $response ), true );
 				$tokens = ! empty( $body['usageMetadata']['totalTokenCount'] ) ? (int) $body['usageMetadata']['totalTokenCount'] : 0;
-				if ( ! empty( $body['candidates'][0]['content']['parts'][0]['text'] ) ) {
+				$summary = WPSC_PS_AI_Gemini::extract_text( $body );
+				if ( '' !== $summary ) {
 					return array(
-						'summary' => trim( $body['candidates'][0]['content']['parts'][0]['text'] ),
+						'summary' => $summary,
 						'tokens'  => $tokens,
 					);
 				}
@@ -907,7 +913,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 				return false;
 			}
 
-			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : 'gemini-2.5-flash-lite';
+			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : WPSC_PS_AI_Gemini::MODEL_LOW;
 
 			$prompt = WPSC_PS_AIT_Controller::wpsc_prompt_to_assess_content_quality_for_rag( $content );
 
@@ -915,19 +921,11 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 
 				$attempt_model = WPSC_PS_AI_Gemini::resolve_retry_model( $model, $attempt );
 
-				// Gemini 2.5 models think by default, and thinking tokens are drawn from
-				// the same maxOutputTokens budget as the actual reply - left unset, the
-				// model can spend the whole budget on internal reasoning and return
-				// nothing, which silently disables this quality gate (the caller treats
-				// an unparsable result as "unable to judge", not "reject", and lets the
-				// content through). Flash/Flash-Lite allow thinking to be disabled
-				// entirely (budget 0); Pro enforces a minimum of 128 and rejects 0, so it
-				// gets that floor instead, with extra maxOutputTokens headroom to still
-				// leave room for the actual JSON reply after that reasoning allowance.
-				$is_pro             = false !== stripos( $attempt_model, 'pro' );
-				$thinking_budget    = $is_pro ? 128 : 0;
-				$max_output_tokens  = $is_pro ? 300 : 100;
-
+				// Thinking tokens are drawn from the same maxOutputTokens budget as the actual
+				// reply - left unlimited, the model can spend it all on internal reasoning and
+				// return nothing, which silently disables this quality gate (the caller treats
+				// an unparsable result as "unable to judge", not "reject", and lets the content
+				// through). See WPSC_PS_AI_Gemini::thinking_config().
 				$body = array(
 					'contents'         => array(
 						array(
@@ -937,11 +935,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 							),
 						),
 					),
-					'generationConfig' => array(
-						'maxOutputTokens'  => $max_output_tokens,
-						'responseMimeType' => 'application/json',
-						'thinkingConfig'   => array( 'thinkingBudget' => $thinking_budget ),
-					),
+					'generationConfig' => WPSC_PS_AI_Gemini::generation_config( $attempt_model, 100, array( 'responseMimeType' => 'application/json' ) ),
 				);
 
 				$attempt_url = sprintf(
@@ -995,11 +989,12 @@ if ( ! class_exists( 'WPSC_PS_AIT_Google_Gemini' ) ) :
 
 			$body = json_decode( wp_remote_retrieve_body( $response ), true );
 
-			if ( json_last_error() !== JSON_ERROR_NONE || empty( $body['candidates'][0]['content']['parts'][0]['text'] ) ) {
+			$text = json_last_error() === JSON_ERROR_NONE ? WPSC_PS_AI_Gemini::extract_text( $body ) : '';
+			if ( '' === $text ) {
 				return false;
 			}
 
-			return WPSC_PS_AI_Functions::wpsc_parse_rag_quality_response( $body['candidates'][0]['content']['parts'][0]['text'] );
+			return WPSC_PS_AI_Functions::wpsc_parse_rag_quality_response( $text );
 		}
 	}
 endif;

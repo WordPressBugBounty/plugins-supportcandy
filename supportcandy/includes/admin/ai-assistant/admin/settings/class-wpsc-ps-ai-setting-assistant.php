@@ -41,64 +41,48 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_Assistant' ) ) :
 				$ai_settings['status'] = '0';
 			}
 			?>
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/how-to-enable-ai-assistant/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<form action="#" onsubmit="return false;" class="wpsc-frm-ai-assistant-settings">
 
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for="wpsc-ai-service-status"><?php esc_attr_e( 'AI Assistant Status', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Turns on AI draft replies, the "Polish (AI)" button and ticket summaries. When disabled, these features are not loaded.', 'supportcandy' ); ?></p>
 					<select id="wpsc-ai-service-status" name="wpsc-ai-service-status">
 						<option value="1" <?php selected( $ai_settings['status'], '1' ); ?>><?php esc_html_e( 'Enable', 'supportcandy' ); ?></option>
 						<option value="0" <?php selected( $ai_settings['status'], '0' ); ?>><?php esc_html_e( 'Disable', 'supportcandy' ); ?></option>
 					</select>
-					<span class="extra-info">
-						<?php esc_attr_e( 'Enable this to help agents draft responses, polish replies, and summarize tickets faster.', 'supportcandy' ); ?>
-					</span>
 				</div>
 
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for="custom-prompt"><?php esc_attr_e( 'Polish (AI) Custom Prompt (Additional instructions)', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Extra instructions added to the end of the prompt used when text is improved with the "Polish (AI)" button. Leave empty to use only the built-in prompt.', 'supportcandy' ); ?></p>
 					<textarea class="wpsc_textarea" id="custom-prompt" name="custom-prompt" style="height: 100px !important;"><?php echo esc_textarea( $ai_settings['custom-prompt'] ?? '' ); ?></textarea>
-					<span class="extra-info">
-						<?php esc_attr_e( 'Add optional instructions to refine how the AI improves (polishes) content. The default prompt already handles this, so only add text here if you need specific adjustments.', 'supportcandy' ); ?>
-					</span>
 				</div>
 
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for="summary-custom-prompt"><?php esc_attr_e( 'Summary Custom Prompt (Additional instructions)', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Extra instructions added to the end of the prompt used to create ticket summaries. Leave empty to use only the built-in prompt.', 'supportcandy' ); ?></p>
 					<textarea class="wpsc_textarea" id="summary-custom-prompt" name="summary-custom-prompt" style="height: 100px !important;"><?php echo esc_textarea( $ai_settings['summary-custom-prompt'] ?? '' ); ?></textarea>
-					<span class="extra-info">
-						<?php esc_attr_e( 'Provide extra instructions to customize how summaries are generated. This is optional—leave empty to use the default behavior.', 'supportcandy' ); ?>
-					</span>
 				</div>
 
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for="auto-draft-custom-prompt"><?php esc_attr_e( 'Auto Draft Custom Prompt (Additional instructions)', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Extra instructions added to the end of the prompt used to create AI draft replies. Leave empty to use only the built-in prompt.', 'supportcandy' ); ?></p>
 					<textarea class="wpsc_textarea" id="auto-draft-custom-prompt" name="auto-draft-custom-prompt" style="height: 100px !important;"><?php echo esc_textarea( $ai_settings['auto-draft-custom-prompt'] ?? '' ); ?></textarea>
-					<span class="extra-info">
-						<?php esc_attr_e( 'Add optional guidance to influence how the AI generates draft replies. The default prompt is sufficient for most cases, so use this only for specific needs.', 'supportcandy' ); ?>
-					</span>
 				</div>
 
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for="wpsc-ai-auto-delete-logs-time"><?php esc_attr_e( 'Auto delete AI logs', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Entries in the AI Logs tab older than this are deleted automatically. Enter 0 to keep logs forever.', 'supportcandy' ); ?></p>
 					<div class="divide-bar">
 						<input type="number" class="wpsc-ai-auto-delete-logs-time" id="wpsc-ai-auto-delete-logs-time" name="auto-delete-ai-logs-time" value="<?php echo esc_attr( $ai_settings['auto-delete-ai-logs-time'] ?? '' ); ?>">
 						<select id="wpsc-ai-auto-delete-logs-unit" name="auto-delete-ai-logs-unit" class="wpsc-ai-auto-delete-logs-unit">
@@ -107,9 +91,6 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_Assistant' ) ) :
 							<option <?php selected( $ai_settings['auto-delete-ai-logs-unit'] ?? '', 'year' ); ?> value="year"><?php esc_attr_e( 'Year(s)', 'supportcandy' ); ?></option>
 						</select>
 					</div>
-					<span class="extra-info">
-						<?php esc_attr_e( 'Specify the duration after which AI logs should be automatically deleted.', 'supportcandy' ); ?>
-					</span>
 				</div>
 
 				<input type="hidden" name="action" value="wpsc_set_ai_assistant_settings">

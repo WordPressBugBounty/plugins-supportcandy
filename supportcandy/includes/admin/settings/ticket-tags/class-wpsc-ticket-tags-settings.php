@@ -50,11 +50,13 @@ if ( ! class_exists( 'WPSC_Ticket_Tags_Settings' ) ) :
 						'slug'     => 'general',
 						'label'    => esc_attr__( 'General', 'supportcandy' ),
 						'callback' => 'wpsc_ticket_tags_get_general_settings',
+						'docs'     => 'https://supportcandy.net/docs/tag-general-setting/',
 					),
 					'ticket-tags-list' => array(
 						'slug'     => 'ticket_tags_list',
 						'label'    => esc_attr__( 'Ticket Tags', 'supportcandy' ),
 						'callback' => 'wpsc_get_ticket_tags',
+						'docs'     => 'https://supportcandy.net/docs/tags/',
 					),
 				)
 			);
@@ -80,7 +82,7 @@ if ( ! class_exists( 'WPSC_Ticket_Tags_Settings' ) ) :
 		}
 
 		/**
-		 * General setion body layout
+		 * General section body layout
 		 *
 		 * @return void
 		 */
@@ -97,11 +99,13 @@ if ( ! class_exists( 'WPSC_Ticket_Tags_Settings' ) ) :
 					?>
 					<button 
 						class="<?php echo esc_attr( $key ) . ' ' . esc_attr( $active ); ?>"
+						data-docs="<?php echo isset( $tab['docs'] ) ? esc_url( $tab['docs'] ) : ''; ?>"
 						onclick="<?php echo esc_attr( $tab['callback'] ) . '();'; ?>">
 						<?php echo esc_attr( $tab['label'] ); ?>
 						</button>
 					<?php
 				endforeach;
+				WPSC_Functions::docs_button();
 				?>
 			</div>
 			<div class="wpsc-setting-section-body"></div>

@@ -178,10 +178,15 @@ if ( ! class_exists( 'WPSC_AIBOT_Tool_Utils' ) ) :
 						}
 					}
 
+					// Gemini 3 and later attach a thought signature to the functionCall part
+					// and require it back when that call is replayed in the next request.
+					$signature = $part['thoughtSignature'] ?? ( $part['thought_signature'] ?? '' );
+
 					return array(
-						'name'      => sanitize_key( (string) $call['name'] ),
-						'arguments' => $args,
-						'call_id'   => '',
+						'name'              => sanitize_key( (string) $call['name'] ),
+						'arguments'         => $args,
+						'call_id'           => '',
+						'thought_signature' => is_string( $signature ) ? preg_replace( '/[^A-Za-z0-9+\/=_-]/', '', $signature ) : '',
 					);
 				}
 			}

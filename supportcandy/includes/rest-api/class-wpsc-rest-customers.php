@@ -50,7 +50,7 @@ if ( ! class_exists( 'WPSC_REST_Customers' ) ) :
 				$slugs
 			);
 
-			// ignore fields to mofication.
+			// ignore fields to modification.
 			self::$ignore_modification = apply_filters(
 				'wpsc_rest_ignore_customer_data_modification',
 				array( 'name', 'email' )
@@ -75,10 +75,12 @@ if ( ! class_exists( 'WPSC_REST_Customers' ) ) :
 						'per_page' => array(
 							'default'           => 20,
 							'validate_callback' => array( 'WPSC_REST_API', 'validate_integer_value' ),
+							'sanitize_callback' => array( 'WPSC_REST_API', 'sanitize_per_page' ),
 						),
 						'page'     => array(
 							'default'           => 1,
 							'validate_callback' => array( 'WPSC_REST_API', 'validate_integer_value' ),
+							'sanitize_callback' => array( 'WPSC_REST_API', 'sanitize_page' ),
 						),
 						'search'   => array(
 							'default'           => '',
@@ -156,7 +158,7 @@ if ( ! class_exists( 'WPSC_REST_Customers' ) ) :
 		}
 
 		/**
-		 * Modify response data appropreate for client side
+		 * Modify response data appropriate for client side
 		 *
 		 * @param WPSC_Customer $customer - response array.
 		 * @return array
@@ -175,7 +177,7 @@ if ( ! class_exists( 'WPSC_REST_Customers' ) ) :
 					continue;
 				}
 
-				// ignore modications.
+				// ignore modifications.
 				if ( in_array( $slug, self::$ignore_modification ) ) {
 					continue;
 				}

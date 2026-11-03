@@ -319,7 +319,7 @@ if ( ! class_exists( 'WPSC_Customers' ) ) :
 				$actions = ob_get_clean();
 
 				$name_cell = '<div class="wpsc-cust-name-cell">
-						<div class="wpsc-cust-avatar">' . get_avatar( $customer->email, 28 ) . '</div>
+						<div class="wpsc-cust-avatar">' . WPSC_Functions::get_avatar( $customer->name, $customer->email, $customer->id, 28 ) . '</div>
 						<span class="wpsc-link" onclick="wpsc_view_customer_detailed_info( ' . $customer->id . ', \'' . wp_create_nonce( 'wpsc_view_customer_detailed_info' ) . '\' )">' . esc_html( $customer->name ) . '</span>
 					</div>';
 
@@ -695,7 +695,7 @@ if ( ! class_exists( 'WPSC_Customers' ) ) :
 				<div class="thread-avatar">
 					<?php
 					if ( $log->modified_by ) {
-						echo get_avatar( $customer->email, 32 );
+						WPSC_Functions::print_avatar( $customer->name, $customer->email, $customer->id, 32 );
 					} else {
 						WPSC_Icons::get( 'system' );
 					}
@@ -965,7 +965,7 @@ if ( ! class_exists( 'WPSC_Customers' ) ) :
 				<main>
 					<div class="wpsc-up-container">
 						<div class="wpsc-up-picture img">
-							<?php echo get_avatar( $customer->email, 50 ); ?>
+							<?php WPSC_Functions::print_avatar( $customer->name, $customer->email, $customer->id, 50 ); ?>
 						</div>
 						<div class="wpsc-up-info">
 							<div class="wpsc-up-name"><?php echo esc_attr( $customer->name ); ?></div>

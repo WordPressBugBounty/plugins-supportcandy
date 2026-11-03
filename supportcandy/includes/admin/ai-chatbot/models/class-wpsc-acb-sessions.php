@@ -469,6 +469,33 @@ if ( ! class_exists( 'WPSC_ACB_Sessions' ) ) :
 						$search_query[] = $wpdb->prepare( 'CONVERT(acbs.' . $slug . ' USING utf8) LIKE %s', $like );
 					}
 				}
+
+				// $like is already escaped for the loop above; prepare() escapes again, so use a raw pattern here.
+				$raw_like = '%' . $wpdb->esc_like( $search ) . '%';
+
+				// Conversation text.
+				$search_query[] = $wpdb->prepare(
+					'EXISTS (SELECT 1 FROM ' . $wpdb->prefix . 'psmsc_acb_messages acbm WHERE acbm.session_id = CAST(acbs.id AS CHAR) AND acbm.message LIKE %s)',
+					$raw_like
+				);
+
+				// Visitor name / email (visitor_id holds the WP user id of a logged-in visitor).
+				$user_ids = $wpdb->get_col(
+					$wpdb->prepare(
+						'SELECT DISTINCT user FROM ' . $wpdb->prefix . 'psmsc_customers WHERE user > 0 AND (name LIKE %s OR email LIKE %s)',
+						$raw_like,
+						$raw_like
+					)
+				);
+				$user_ids = array_filter( array_map( 'intval', $user_ids ) );
+				if ( $user_ids ) {
+					$search_query[] = 'acbs.visitor_id IN (' . implode( ',', array_map( 'intval', $user_ids ) ) . ')';
+				}
+
+				// Visitors without a customer account are shown as "Guest".
+				if ( false !== stripos( __( 'Guest', 'supportcandy' ), $search ) ) {
+					$search_query[] = "acbs.visitor_id NOT REGEXP '^[1-9][0-9]*$'";
+				}
 				$where[] = implode( ' OR ', $search_query );
 			}
 

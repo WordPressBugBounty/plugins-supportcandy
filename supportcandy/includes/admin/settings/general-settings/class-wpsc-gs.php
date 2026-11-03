@@ -50,21 +50,25 @@ if ( ! class_exists( 'WPSC_GS' ) ) :
 						'slug'     => 'general',
 						'label'    => esc_attr__( 'General', 'supportcandy' ),
 						'callback' => 'wpsc_get_gs_general',
+						'docs'     => 'https://supportcandy.net/docs/general-settings/',
 					),
 					'page-settings'    => array(
 						'slug'     => 'page_settings',
 						'label'    => esc_attr__( 'Page Settings', 'supportcandy' ),
 						'callback' => 'wpsc_get_gs_page_settings',
+						'docs'     => 'https://supportcandy.net/docs/page-settings/',
 					),
 					'file-attachments' => array(
 						'slug'     => 'file_attachments',
 						'label'    => esc_attr__( 'File Attachments', 'supportcandy' ),
 						'callback' => 'wpsc_get_gs_file_attachments',
+						'docs'     => 'https://supportcandy.net/docs/file-attachments/',
 					),
 					'thank-you-page'   => array(
 						'slug'     => 'thank_you_page',
 						'label'    => esc_attr__( 'Thank you page', 'supportcandy' ),
 						'callback' => 'wpsc_get_gs_thankyou',
+						'docs'     => 'https://supportcandy.net/docs/thank-you-page/',
 					),
 				)
 			);
@@ -90,7 +94,7 @@ if ( ! class_exists( 'WPSC_GS' ) ) :
 		}
 
 		/**
-		 * General setion body layout
+		 * General section body layout
 		 *
 		 * @return void
 		 */
@@ -107,11 +111,13 @@ if ( ! class_exists( 'WPSC_GS' ) ) :
 					?>
 					<button 
 						class="<?php echo esc_attr( $key ) . ' ' . esc_attr( $active ); ?>"
+						data-docs="<?php echo isset( $tab['docs'] ) ? esc_url( $tab['docs'] ) : ''; ?>"
 						onclick="<?php echo esc_attr( $tab['callback'] ) . '();'; ?>">
 						<?php echo esc_attr( $tab['label'] ); ?>
 						</button>
 					<?php
 				endforeach;
+				WPSC_Functions::docs_button();
 				?>
 			</div>
 			<div class="wpsc-setting-section-body"></div>

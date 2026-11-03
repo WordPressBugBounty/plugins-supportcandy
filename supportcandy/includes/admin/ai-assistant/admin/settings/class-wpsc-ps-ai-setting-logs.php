@@ -190,7 +190,7 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_Logs' ) ) :
 					$prompt = wp_trim_words( $clean_prompt, 7, '...' );
 				}
 
-				if ( $ticket->id ) {
+				if ( is_object( $ticket ) && $ticket->id ) {
 					$subject = isset( $ticket->subject ) ? wp_trim_words( $ticket->subject, 4, '...' ) : '';
 					$ticket_cell = sprintf(
 						'<a href="%s" target="_blank" style="text-decoration: none;"><div>%s</div></a>',
@@ -201,9 +201,11 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_Logs' ) ) :
 					$ticket_cell = esc_html__( '(deleted)', 'supportcandy' );
 				}
 
+				$customer = $log->customer;
+
 				$data[] = array(
 					'id'     => $log->id,
-					'agent'  => esc_html( $log->customer->name ),
+					'agent'  => is_object( $customer ) ? esc_html( $customer->name ) : '',
 					'ticket' => $ticket_cell,
 					'model'  => esc_html( $log->model ),
 					'tokens' => intval( $log->tokens ),

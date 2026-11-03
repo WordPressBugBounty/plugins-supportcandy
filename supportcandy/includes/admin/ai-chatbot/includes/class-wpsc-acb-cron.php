@@ -53,12 +53,14 @@ if ( ! class_exists( 'WPSC_ACB_Cron' ) ) :
 		public static function schedule_events() {
 			$session_check_hook       = 'wpsc_acb_session_check';
 			$session_check_recurrence = 'wpsc_every_fifteen_minutes';
-			$next_session_check       = wp_next_scheduled( $session_check_hook );
+			$session_check_event      = wp_get_scheduled_event( $session_check_hook );
 
-			// Ensure this hook uses intended recurrence.
-			if ( ! $next_session_check ) {
+			// Ensure this hook uses intended recurrence. Compare the interval, not the schedule
+			// name: cron-to-Action-Scheduler bridges store only the interval and can report another
+			// schedule name with the same interval, which would reschedule on every request.
+			if ( ! $session_check_event ) {
 				wp_schedule_event( time(), $session_check_recurrence, $session_check_hook );
-			} elseif ( wp_get_schedule( $session_check_hook ) !== $session_check_recurrence ) {
+			} elseif ( empty( $session_check_event->interval ) || 15 * MINUTE_IN_SECONDS !== (int) $session_check_event->interval ) {
 				wp_clear_scheduled_hook( $session_check_hook );
 				wp_schedule_event( time(), $session_check_recurrence, $session_check_hook );
 			}

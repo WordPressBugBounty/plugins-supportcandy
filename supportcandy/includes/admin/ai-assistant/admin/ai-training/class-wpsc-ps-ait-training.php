@@ -207,6 +207,11 @@ if ( ! class_exists( 'WPSC_PS_AIT_Training' ) ) :
 										'val'     => WPSC_PS_AIT_Source::FILE,
 									),
 									array(
+										'slug'    => 'provider',
+										'compare' => '=',
+										'val'     => $ai_settings['provider'],
+									),
+									array(
 										'slug'    => 'status',
 										'compare' => 'NOT IN',
 										'val'     => array( WPSC_PS_AIT_Status::DELETE ),
@@ -281,6 +286,11 @@ if ( ! class_exists( 'WPSC_PS_AIT_Training' ) ) :
 										'slug'    => 'source',
 										'compare' => '=',
 										'val'     => WPSC_PS_AIT_Source::URL,
+									),
+									array(
+										'slug'    => 'provider',
+										'compare' => '=',
+										'val'     => $ai_settings['provider'],
 									),
 									array(
 										'slug'    => 'status',

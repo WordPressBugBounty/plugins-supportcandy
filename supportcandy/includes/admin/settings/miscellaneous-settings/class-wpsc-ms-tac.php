@@ -37,10 +37,10 @@ if ( ! class_exists( 'WPSC_MS_TAC' ) ) :
 			$condition       = apply_filters(
 				'wpsc_term_and_conditions',
 				array(
-					'allow-term-and-conditions'          => 1,
+					'allow-term-and-conditions'          => 0,
 					'tandc-text'                         => $wpsc_tandc_text,
 					'editor'                             => 'html',
-					'allow-term-and-conditions-reg-user' => 1,
+					'allow-term-and-conditions-reg-user' => 0,
 					'tandc-text-reg-user'                => $wpsc_tandc_text,
 					'editor-reg-user'                    => 'html',
 				)
@@ -63,21 +63,13 @@ if ( ! class_exists( 'WPSC_MS_TAC' ) ) :
 			$settings = get_option( 'wpsc-term-and-conditions', array() );?>
 
 			<form action="#" onsubmit="return false;" class="wpsc-frm-ms-tandc">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/terms-conditions/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<h3><?php esc_attr_e( 'Create ticket form', 'supportcandy' ); ?></h3>
 
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Adds a required terms and conditions checkbox to the create ticket form. The ticket cannot be submitted until it is checked.', 'supportcandy' ); ?></p>
 					<select id="wpsc-allow-term-and-conditions" name="allow-term-and-conditions">
 						<option <?php selected( $settings['allow-term-and-conditions'], 1 ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $settings['allow-term-and-conditions'], 0 ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -87,6 +79,7 @@ if ( ! class_exists( 'WPSC_MS_TAC' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Checkbox text', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Text shown next to the terms and conditions checkbox on the create ticket form. You can add a link to your terms page.', 'supportcandy' ); ?></p>
 					<div class="textarea-container ">
 						<div class="wpsc_tinymce_editor_btns">
 							<div class="inner-container">
@@ -108,6 +101,7 @@ if ( ! class_exists( 'WPSC_MS_TAC' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Adds a required terms and conditions checkbox to the SupportCandy registration form. Users must check it to register.', 'supportcandy' ); ?></p>
 					<select id="wpsc-allow-tandc-reg-user" name="allow-term-and-conditions-reg-user">
 						<option <?php selected( $settings['allow-term-and-conditions-reg-user'], 1 ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $settings['allow-term-and-conditions-reg-user'], 0 ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -117,6 +111,7 @@ if ( ! class_exists( 'WPSC_MS_TAC' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Checkbox text', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Text shown next to the terms and conditions checkbox on the registration form. You can add a link to your terms page.', 'supportcandy' ); ?></p>
 					<div class="textarea-container ">
 						<div class="wpsc_tinymce_editor_btns">
 							<div class="inner-container">

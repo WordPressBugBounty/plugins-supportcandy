@@ -148,7 +148,7 @@ if ( ! class_exists( 'WPSC_DF_ID' ) ) :
 		public static $has_macro = false;
 
 		/**
-		 * Set whether fields of this custom field type is applicalbe for search on ticket list page.
+		 * Set whether fields of this custom field type is applicable for search on ticket list page.
 		 *
 		 * @var boolean
 		 */
@@ -227,7 +227,7 @@ if ( ! class_exists( 'WPSC_DF_ID' ) ) :
 		 *
 		 * @param string            $operator - condition operator on which operands should be returned.
 		 * @param WPSC_Custom_Field $cf - custom field object.
-		 * @param array             $filter - Exising functions (if any).
+		 * @param array             $filter - Existing functions (if any).
 		 * @return void
 		 */
 		public static function get_operands( $operator, $cf, $filter = array() ) {
@@ -387,7 +387,7 @@ if ( ! class_exists( 'WPSC_DF_ID' ) ) :
 		/**
 		 * Add ticket search compatibility for fields of this custom field type.
 		 *
-		 * @param array  $sql - Array of sql peices that can be joined later.
+		 * @param array  $sql - Array of sql pieces that can be joined later.
 		 * @param array  $filter - User filter.
 		 * @param array  $custom_fields - Custom fields array applicable for search.
 		 * @param string $search - search string.
@@ -459,6 +459,7 @@ if ( ! class_exists( 'WPSC_DF_ID' ) ) :
 							<?php esc_attr_e( 'Ticket list width (pixels)', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Column width when this field is shown in the ticket list.', 'supportcandy' ); ?></p>
 					<input type="number" name="tl_width" value="<?php echo intval( $cf->tl_width ); ?>" autocomplete="off">
 				</div>
 				<?php

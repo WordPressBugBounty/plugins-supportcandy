@@ -206,13 +206,130 @@ function wpsc_view_session_detailed_info(session_id, nonce) {
 	url.searchParams.set("session_id", session_id);
 	window.history.replaceState({}, null, url.toString());
 
-  jQuery(".wpsc-setting-section-body").html(supportcandy.loader_html);
+  // Sessions screen keeps the list visible and loads the conversation beside it.
+  var split = jQuery(".wpsc-acb-split");
+  var target = split.length
+    ? jQuery(".wpsc-acb-split-detail")
+    : jQuery(".wpsc-setting-section-body");
+  if (split.length) {
+    // Remember the server-rendered (translated) empty state so closing can restore it.
+    if (split.data("emptyHtml") === undefined && !target.find(".wpsc-acb-chat-container").length) {
+      split.data("emptyHtml", target.html());
+    }
+    split.addClass("wpsc-acb-split-open").attr("data-session-id", session_id);
+    wpsc_acb_mark_active_session();
+  }
+
+  target.html(supportcandy.loader_html);
   var data = {
     action: "wpsc_view_session_detailed_info",
     session_id,
     _ajax_nonce: nonce,
   };
-  jQuery.post(supportcandy.ajax_url, data, function (res) {
-    jQuery(".wpsc-setting-section-body").html(res);
+  jQuery
+    .post(supportcandy.ajax_url, data, function (res) {
+      if (split.length && String(split.attr("data-session-id")) !== String(session_id)) {
+        return; // A newer session was selected meanwhile.
+      }
+      target.html(res);
+      var chat = target.find(".wpsc-acb-chat-container");
+      if (split.length && chat.length) {
+        chat.scrollTop(chat[0].scrollHeight);
+      }
+    })
+    .fail(function (xhr) {
+      if (!split.length) {
+        return;
+      }
+      var msg = xhr.responseJSON && xhr.responseJSON.data ? xhr.responseJSON.data : "";
+      target.html(
+        '<div class="wpsc-acb-split-empty"><p></p>' +
+          '<a href="#" class="button button-secondary wpsc-acb-split-close">&larr;</a></div>',
+      );
+      target.find("p").text(msg);
+      target.find(".wpsc-acb-split-close").on("click", function (e) {
+        e.preventDefault();
+        wpsc_close_session_detailed_info();
+      });
+    });
+}
+
+/**
+ * Close the conversation pane (mobile "back" and error state)
+ */
+function wpsc_close_session_detailed_info() {
+  var split = jQuery(".wpsc-acb-split");
+  split.removeClass("wpsc-acb-split-open").removeAttr("data-session-id");
+  split.find(".wpsc-acb-split-detail").html(
+    split.data("emptyHtml") ||
+      '<div class="wpsc-acb-split-empty"><span class="wpsc-acb-split-empty-icon" aria-hidden="true">💬</span></div>',
+  );
+  wpsc_acb_mark_active_session();
+  var url = new URL(window.location.href);
+  url.searchParams.delete("session_id");
+  window.history.replaceState({}, null, url.toString());
+}
+
+/**
+ * Highlight the session row that is open in the conversation pane
+ */
+function wpsc_acb_mark_active_session() {
+  var id = jQuery(".wpsc-acb-split").attr("data-session-id");
+  jQuery("#wpsc-session-list tbody tr").each(function () {
+    var row = jQuery(this);
+    var active = !!id && jQuery.trim(row.children("td").first().text()) === String(id);
+    row.toggleClass("wpsc-acb-session-active", active);
+    if (active) {
+      row.attr("aria-current", "true");
+    } else {
+      row.removeAttr("aria-current");
+    }
   });
 }
+
+// DataTable redraws (paging, sorting, filters) replace the rows: re-apply highlight and keyboard access.
+jQuery(document).on("draw.dt", ".wpsc_session_info_list", function () {
+  jQuery(this).find("tbody tr").each(function () {
+    if (jQuery(this).find(".wpsc-link").length) {
+      jQuery(this).attr({ tabindex: "0", role: "button" });
+    }
+  });
+  wpsc_acb_mark_active_session();
+});
+jQuery(document).on("keydown", "#wpsc-session-list tbody tr", function (e) {
+  if ((e.key === "Enter" || e.key === " ") && e.target === this) {
+    e.preventDefault();
+    jQuery(this).find(".wpsc-link").first().trigger("click");
+  }
+});
+
+// Close icon in the conversation header.
+jQuery(document).on("click", ".wpsc-acb-split .wpsc-acb-close", function (e) {
+  e.preventDefault();
+  wpsc_close_session_detailed_info();
+});
+
+// Smooth open/close for the Filters and More details dropdowns.
+jQuery(document).on("click", ".wpsc-acb-filters > summary, .wpsc-acb-more > summary", function (e) {
+  // Let links inside the summary (e.g. the ticket id) open instead of toggling.
+  if (jQuery(e.target).closest("a", this).length) {
+    e.stopPropagation();
+    return;
+  }
+  e.preventDefault();
+  var details = jQuery(this).parent();
+  var content = jQuery(this).siblings();
+  if (content.is(":animated")) {
+    return;
+  }
+  if (details.prop("open")) {
+    content.slideUp(200, function () {
+      details.removeAttr("open");
+      content.css("display", "");
+    });
+  } else {
+    content.hide();
+    details.attr("open", "");
+    content.slideDown(200);
+  }
+});

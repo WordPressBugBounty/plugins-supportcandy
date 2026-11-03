@@ -1,7 +1,7 @@
 <?php
 /**
  * Includes global functions that can be accessible without class name
- * or objects throught the WordPress
+ * or objects through the WordPress
  *
  * @package SupportCandy
  */

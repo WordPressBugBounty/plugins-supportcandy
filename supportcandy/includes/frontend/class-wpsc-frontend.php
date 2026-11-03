@@ -58,7 +58,7 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 		 */
 		public static function load_scripts() {
 
-			// Check load scripts setting to load script on perticular page.
+			// Check load scripts setting to load script on particular page.
 			if ( ! WPSC_Functions::is_load_scripts_page() ) {
 				return;
 			}
@@ -110,14 +110,20 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 				wp_enqueue_script( 'flatpickr-lang', WPSC_PLUGIN_URL . 'asset/libs/flatpickr/l10n/' . WPSC_Functions::get_locale_iso() . '.js', array( 'jquery' ), WPSC_VERSION, true );
 			}
 
+			// DataTables.
+			wp_enqueue_script( 'datatables', WPSC_PLUGIN_URL . 'asset/libs/DataTables/datatables.min.js', array( 'jquery' ), WPSC_VERSION, true );
+			wp_enqueue_style( 'datatables', WPSC_PLUGIN_URL . 'asset/libs/DataTables/datatables.min.css', array(), WPSC_VERSION );
+
+			// FullCalendar (agent leaves) and ChartJs (dashboard) are used by agents only.
+			$current_user = WPSC_Current_User::$current_user;
+			if ( ! apply_filters( 'wpsc_frontend_load_agent_libraries', $current_user && $current_user->is_agent ) ) {
+				return;
+			}
+
 			// fullcalendar.
 			wp_enqueue_script( 'fullcalendar', WPSC_PLUGIN_URL . 'asset/libs/fullcalendar/lib/main.min.js', array( 'jquery' ), WPSC_VERSION, true );
 			wp_enqueue_script( 'fullcalendar-locales', WPSC_PLUGIN_URL . 'asset/libs/fullcalendar/lib/locales-all.min.js', array( 'jquery' ), WPSC_VERSION, true );
 			wp_enqueue_style( 'fullcalendar', WPSC_PLUGIN_URL . 'asset/libs/fullcalendar/lib/main.min.css', array(), WPSC_VERSION );
-
-			// DataTables.
-			wp_enqueue_script( 'datatables', WPSC_PLUGIN_URL . 'asset/libs/DataTables/datatables.min.js', array( 'jquery' ), WPSC_VERSION, true );
-			wp_enqueue_style( 'datatables', WPSC_PLUGIN_URL . 'asset/libs/DataTables/datatables.min.css', array(), WPSC_VERSION );
 
 			// ChartJs.
 			wp_enqueue_script( 'chartjs', WPSC_PLUGIN_URL . 'asset/libs/chartjs/dist/chart.min.js', array( 'jquery' ), WPSC_VERSION, true );
@@ -317,11 +323,16 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 					 */
 					function wpsc_submit_login_form(el) {
 
-						var dataform = new FormData(jQuery(el).closest('form')[0]);
+						var form = jQuery(el).closest('form');
+						var dataform = new FormData(form[0]);
 						var username = dataform.get('username').trim();
 						var password = dataform.get('password').trim();
+						wpsc_auth_clear_error(el);
 						if (!username || !password) {
-							alert(supportcandy.translations.req_fields_missing);
+							var empty = form.find('input[name="username"], input[name="password"]').filter(function () {
+								return !this.value.trim();
+							});
+							wpsc_auth_show_error(el, supportcandy.translations.req_fields_missing, empty);
 							return;
 						}
 						<?php
@@ -338,7 +349,7 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 							?>
 							var token = dataform.get('g-recaptcha-response');
 							if (!token) {
-								alert("<?php esc_attr_e( 'Security verification failed. Please refresh the page and try again.', 'supportcandy' ); ?>");
+								wpsc_auth_show_error(el, "<?php esc_attr_e( 'Security verification failed. Please refresh the page and try again.', 'supportcandy' ); ?>");
 								return;
 							}
 							wpsc_post_login_form(el, dataform);
@@ -357,7 +368,7 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 					 */
 					function wpsc_post_login_form(el, dataform) {
 
-						jQuery(el).text(supportcandy.translations.please_wait);
+						wpsc_auth_button_busy(el, true);
 						jQuery.ajax({
 							url: supportcandy.ajax_url,
 							type: 'POST',
@@ -365,35 +376,37 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 							processData: false,
 							contentType: false
 						}).done(function (response) {
-							if (response.success) {
+							if (response && response.success) {
 								window.location.reload();
 								return;
 							}
-							
-							if (response.data) {
-								if (typeof response.data === 'string') {
-									message = response.data;
-								} else if (response.data.message) {
-									message = response.data.message;
-								}
-							}
-							alert(message);
-						}).fail(function (xhr, status, error) {
-							let message = supportcandy.translations.something_wrong;
-
-							// Handle WP JSON errors (401, 403, 400)
-							if (xhr.responseJSON && xhr.responseJSON.data) {
-								if (typeof xhr.responseJSON.data === 'string') {
-									message = xhr.responseJSON.data;
-								} else if (xhr.responseJSON.data.message) {
-									message = xhr.responseJSON.data.message;
-								}
-							}
-
-							alert(message);
-						}).always(function () {
-							window.location.reload();
+							wpsc_login_error(el, response);
+						}).fail(function (xhr) {
+							wpsc_login_error(el, xhr);
 						});
+					}
+
+					/**
+					 * Show login error and restore the form for another attempt
+					 */
+					function wpsc_login_error(el, response) {
+
+						var form = jQuery(el).closest('form');
+						var data = response && response.responseJSON !== undefined ? response.responseJSON : response;
+						var invalid = data && data.data && data.data.code === 'invalid_login' ? form.find('input[name="username"], input[name="password"]') : null;
+						wpsc_auth_button_busy(el, false);
+						wpsc_auth_show_error(el, wpsc_auth_error_message(response), invalid);
+						if (invalid) {
+							form.find('input[name="password"]').val('').trigger('focus');
+						}
+						<?php
+						if ( $recaptcha['captcha-provider'] === 'google-recaptcha' && $recaptcha['recaptcha-version'] == 2 && $recaptcha['recaptcha-site-key'] && $recaptcha['recaptcha-secret-key'] ) {
+							?>
+							// v2 tokens are single-use.
+							grecaptcha.reset();
+							<?php
+						}
+						?>
 					}
 
 					/**
@@ -406,15 +419,32 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 					}
 
 					/**
+					 * Load an auth screen into the container; on failure put the previous screen back with an error
+					 */
+					function wpsc_load_auth_screen(action) {
+
+						var container = jQuery('.auth-inner-container');
+						var previous = container.contents().detach();
+						container.html(supportcandy.loader_html);
+						jQuery.post(supportcandy.ajax_url, { action: action }).done(function (res) {
+							if (typeof(res) == "object") {
+								container.empty().append(previous);
+								wpsc_auth_show_error(container.children().first(), wpsc_auth_error_message(res));
+							} else {
+								container.html(res);
+							}
+						}).fail(function (xhr) {
+							container.empty().append(previous);
+							wpsc_auth_show_error(container.children().first(), wpsc_auth_error_message(xhr));
+						});
+					}
+
+					/**
 					 * Get default registration page
 					 */
 					function wpsc_get_default_registration() {
 
-						jQuery('.auth-inner-container').html(supportcandy.loader_html);
-						var data = { action: 'wpsc_get_default_registration' };
-						jQuery.post(supportcandy.ajax_url, data, function (response) {
-							jQuery('.auth-inner-container').html(response);
-						});
+						wpsc_load_auth_screen('wpsc_get_default_registration');
 					}
 
 					/**
@@ -422,7 +452,8 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 					 */
 					function wpsc_set_default_registration(el) {
 
-						var dataform = new FormData(jQuery(el).closest('form')[0]);
+						var form = jQuery(el).closest('form');
+						var dataform = new FormData(form[0]);
 						var firstname = dataform.get('firstname').trim();
 						var lastname = dataform.get('lastname').trim();
 						var username = dataform.get('username').trim();
@@ -432,12 +463,42 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 						var isUsername = dataform.get('is_username').trim();
 						var isEmail = dataform.get('is_email').trim();
 
+						wpsc_auth_clear_error(el);
+
+						var empty = form.find('input[name="firstname"], input[name="lastname"], input[name="username"], input[name="email_address"], input[name="password"], input[name="confirm_password"]').filter(function () {
+							return !this.value.trim();
+						});
+						if (empty.length) {
+							wpsc_auth_show_error(el, supportcandy.translations.req_fields_missing, empty);
+							return;
+						}
+
+						if (!validateEmail(email_address)) {
+							wpsc_auth_show_error(el, supportcandy.translations.incorrect_email, form.find('input[name="email_address"]'));
+							return;
+						}
+
+						if (isUsername != 1) {
+							wpsc_auth_show_error(el, supportcandy.translations.unsername_unavailable, form.find('input[name="username"]'));
+							return;
+						}
+
+						if (isEmail != 1) {
+							wpsc_auth_show_error(el, supportcandy.translations.email_unavailable, form.find('input[name="email_address"]'));
+							return;
+						}
+
+						if (password !== confirm_password) {
+							wpsc_auth_show_error(el, supportcandy.translations.incorrect_password, form.find('input[name="confirm_password"]'));
+							return;
+						}
+
 						<?php
 						if ( $tc['allow-term-and-conditions-reg-user'] ) {
 							?>
 							var tandcCheckbox = dataform.get('wpsc-tandc-reg-user');
 							if ( ! tandcCheckbox ){
-								alert(supportcandy.translations.req_term_cond);
+								wpsc_auth_show_error(el, supportcandy.translations.req_term_cond, form.find('input[name="wpsc-tandc-reg-user"]'));
 								return;
 							}
 							<?php
@@ -446,39 +507,12 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 							?>
 							var gdprCheckbox = dataform.get('wpsc-gdpr-reg-user');
 							if ( gdprCheckbox != 1 ){
-								alert(supportcandy.translations.req_gdpr);
+								wpsc_auth_show_error(el, supportcandy.translations.req_gdpr, form.find('input[name="wpsc-gdpr-reg-user"]'));
 								return;
 							}
 							<?php
 						}
-						?>
 
-						if (!firstname || !lastname || !username || !email_address || !password || !confirm_password) {
-							alert(supportcandy.translations.req_fields_missing);
-							return;
-						}
-
-						if (!validateEmail(email_address)) {
-							alert(supportcandy.translations.incorrect_email);
-							return;
-						}
-
-						if (isUsername != 1) {
-							alert(supportcandy.translations.unsername_unavailable);
-							return;
-						}
-
-						if (isEmail != 1) {
-							alert(supportcandy.translations.email_unavailable);
-							return;
-						}
-
-						if (password !== confirm_password) {
-							alert(supportcandy.translations.incorrect_password);
-							return;
-						}
-
-						<?php
 						if ( $recaptcha['captcha-provider'] === 'google-recaptcha' && $recaptcha['recaptcha-version'] == 3 && $recaptcha['recaptcha-site-key'] && $recaptcha['recaptcha-secret-key'] ) {
 							?>
 							grecaptcha.ready(function() {
@@ -492,7 +526,7 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 							?>
 							var token = dataform.get('g-recaptcha-response');
 							if (!token) {
-								alert("<?php esc_attr_e( 'Captcha not set!', 'supportcandy' ); ?>");
+								wpsc_auth_show_error(el, "<?php esc_attr_e( 'Captcha not set!', 'supportcandy' ); ?>");
 								return;
 							}
 							wpsc_authenticate_registration(el, dataform);
@@ -501,7 +535,7 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 							?>
 							var token = dataform.get('cf-turnstile-response');
 							if (!token) {
-								alert("<?php esc_attr_e( 'Security verification failed. Please refresh the page and try again.', 'supportcandy' ); ?>");
+								wpsc_auth_show_error(el, "<?php esc_attr_e( 'Security verification failed. Please refresh the page and try again.', 'supportcandy' ); ?>");
 								return;
 							}
 
@@ -526,7 +560,7 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 					 */
 					function wpsc_authenticate_registration(el, dataform) {
 
-						jQuery('.auth-inner-container').html(supportcandy.loader_html);
+						wpsc_auth_button_busy(el, true);
 						jQuery.ajax({
 							url: supportcandy.ajax_url,
 							type: 'POST',
@@ -535,15 +569,36 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 							contentType: false
 						}).done(function (res) {
 							if (typeof(res) == "object") {
-								alert(supportcandy.translations.something_wrong);
-								wpsc_get_default_registration();
+								wpsc_registration_error(el, res);
 							} else {
-								jQuery('.auth-inner-container').html(res);
+								jQuery(el).closest('.auth-inner-container').html(res);
 							}
-						}).fail(function (res) {
-							alert(supportcandy.translations.something_wrong);
-							window.location.reload();
+						}).fail(function (xhr) {
+							wpsc_registration_error(el, xhr);
 						});
+					}
+
+					/**
+					 * Show registration error and restore the form for another attempt
+					 */
+					function wpsc_registration_error(el, response) {
+
+						wpsc_auth_button_busy(el, false);
+						wpsc_auth_show_error(el, wpsc_auth_error_message(response));
+						<?php
+						if ( $recaptcha['captcha-provider'] === 'google-recaptcha' && $recaptcha['recaptcha-version'] == 2 && $recaptcha['recaptcha-site-key'] && $recaptcha['recaptcha-secret-key'] ) {
+							?>
+							// v2 tokens are single-use.
+							grecaptcha.reset();
+							<?php
+						} elseif ( $recaptcha['captcha-provider'] === 'cloudflare-turnstile' && $recaptcha['cloudflare-site-key'] && $recaptcha['cloudflare-secret-key'] ) {
+							?>
+							if (window.turnstile) {
+								window.turnstile.reset();
+							}
+							<?php
+						}
+						?>
 					}
 
 					/**
@@ -551,21 +606,8 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 					 */
 					function wpsc_confirm_registration(el) {
 
-						jQuery('.auth-inner-container').html(supportcandy.loader_html);
-						var dataform = new FormData(jQuery(el).closest('form')[0]);
-						jQuery.ajax({
-							url: supportcandy.ajax_url,
-							type: 'POST',
-							data: dataform,
-							processData: false,
-							contentType: false
-						}).done(function (res) {
-							if (res.isSuccess == 1) {
-								window.location.reload();
-							} else {
-								alert(supportcandy.translations.something_wrong);
-								wpsc_get_default_registration();
-							}
+						wpsc_auth_submit_otp(el, function () {
+							window.location.reload();
 						});
 					}
 
@@ -576,81 +618,7 @@ if ( ! class_exists( 'WPSC_Frontend' ) ) :
 					 */
 					function wpsc_get_guest_sign_in() {
 
-						jQuery('.auth-inner-container').html(supportcandy.loader_html);
-						var data = { action: 'wpsc_get_guest_sign_in' };
-						jQuery.post(supportcandy.ajax_url, data, function (res) {
-							if (typeof(res) == "object") {
-								alert(supportcandy.translations.something_wrong);
-								window.location.reload();
-							} else {
-								jQuery('.auth-inner-container').html(res);
-							}
-						});
-					}
-
-					/**
-					 * Send login OTP
-					 *
-					 * @return void
-					 */
-					function wpsc_authenticate_guest_login(el) {
-
-						var dataform = new FormData(jQuery(el).closest('form')[0]);
-
-						var email_address = dataform.get('email_address').trim();
-						if ( ! email_address ) {
-							alert(supportcandy.translations.req_fields_missing);
-							return;
-						}
-
-						if (!validateEmail(email_address)) {
-							alert(supportcandy.translations.incorrect_email);
-							return;
-						}
-
-						jQuery(el).text(supportcandy.translations.please_wait);
-						jQuery.ajax({
-							url: supportcandy.ajax_url,
-							type: 'POST',
-							data: dataform,
-							processData: false,
-							contentType: false
-						}).done(function (res) {
-							if (typeof(res) == "object") {
-								alert(supportcandy.translations.something_wrong);
-								wpsc_get_guest_sign_in();
-							} else {
-								jQuery('.auth-inner-container').html(res);
-							}
-						}).fail(function (res) {
-							alert(supportcandy.translations.something_wrong);
-							window.location.reload();
-						});
-					}
-
-					/**
-					 * Confirm guest login auth
-					 *
-					 * @return void
-					 */
-					function wpsc_confirm_guest_login(el) {
-
-						jQuery('.auth-inner-container').html(supportcandy.loader_html);
-						var dataform = new FormData(jQuery(el).closest('form')[0]);
-						jQuery.ajax({
-							url: supportcandy.ajax_url,
-							type: 'POST',
-							data: dataform,
-							processData: false,
-							contentType: false
-						}).done(function (res) {
-							if (res.isSuccess == 1) {
-								window.location.reload();
-							} else {
-								alert(supportcandy.translations.something_wrong);
-								wpsc_get_guest_sign_in();
-							}
-						});
+						wpsc_load_auth_screen('wpsc_get_guest_sign_in');
 					}
 				</script>
 			</div>

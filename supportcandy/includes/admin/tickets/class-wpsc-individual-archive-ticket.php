@@ -51,7 +51,7 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 
 		/**
 		 * Widget HTML displayed in two places, sidebar and body to maintain responsive behaviour.
-		 * By loading their HTML only once, we have optmized load time here.
+		 * By loading their HTML only once, we have optimized load time here.
 		 *
 		 * @var string
 		 */
@@ -298,7 +298,7 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 		}
 
 		/**
-		 * Action bar where verious actions like refresh, close, duplicate, etc. are available
+		 * Action bar where various actions like refresh, close, duplicate, etc. are available
 		 *
 		 * @return void
 		 */
@@ -390,7 +390,7 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'pn' ) ) {
 				$thread_types['val'][] = 'note';
 			}
-			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) ) {
+			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) && ! self::is_conversation_view() ) {
 				$thread_types['val'][] = 'log';
 			}
 
@@ -401,9 +401,21 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 			$response = WPSC_Archive_Thread::find( $filters );
 			$last_id  = $response['results'][ count( $response['results'] ) - 1 ]->id;
 
-			if ( $response['has_next_page'] && $gs['reply-form-position'] == 'bottom' ) :
+			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) ) :
 				?>
-				<div class="wpsc-it-body-item" style="display: flex; justify-content:center; margin-bottom: 50px;">
+				<div class="wpsc-it-body-item wpsc-it-thread-view-toggle">
+					<?php
+					$is_conversation = self::is_conversation_view();
+					?>
+					<button type="button" class="wpsc-it-thread-view-btn<?php echo $is_conversation ? '' : ' active'; ?>" data-view="all" aria-pressed="<?php echo $is_conversation ? 'false' : 'true'; ?>" onclick="wpsc_set_thread_view(this, <?php echo esc_attr( self::$ticket->id ); ?>, true);"><?php esc_html_e( 'All activities', 'supportcandy' ); ?></button>
+					<button type="button" class="wpsc-it-thread-view-btn<?php echo $is_conversation ? ' active' : ''; ?>" data-view="conversation" aria-pressed="<?php echo $is_conversation ? 'true' : 'false'; ?>" onclick="wpsc_set_thread_view(this, <?php echo esc_attr( self::$ticket->id ); ?>, true);"><?php esc_html_e( 'Conversation', 'supportcandy' ); ?></button>
+				</div>
+				<?php
+			endif;
+
+			if ( $gs['reply-form-position'] == 'bottom' ) :
+				?>
+				<div class="wpsc-it-body-item wpsc-it-load-older" style="display: <?php echo $response['has_next_page'] ? 'flex' : 'none'; ?>; justify-content:center; margin-bottom: 50px;">
 					<button class="wpsc-button small secondary" onclick="wpsc_load_older_archive_threads(this, <?php echo esc_attr( self::$ticket->id ); ?>);"><?php esc_attr_e( 'Load older communications', 'supportcandy' ); ?></button>
 				</div>
 				<?php
@@ -466,9 +478,9 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 				supportcandy.threads = {last_thread: <?php echo esc_attr( $last_id ); ?>}
 			</script>
 			<?php
-			if ( $response['has_next_page'] && $gs['reply-form-position'] == 'top' ) :
+			if ( $gs['reply-form-position'] == 'top' ) :
 				?>
-				<div class="wpsc-it-body-item" style="display: flex; justify-content:center; margin-bottom: 50px;">
+				<div class="wpsc-it-body-item wpsc-it-load-older" style="display: <?php echo $response['has_next_page'] ? 'flex' : 'none'; ?>; justify-content:center; margin-bottom: 50px;">
 					<button class="wpsc-button small secondary" onclick="wpsc_load_older_archive_threads(this, <?php echo esc_attr( self::$ticket->id ); ?>);"><?php esc_attr_e( 'Load older communications', 'supportcandy' ); ?></button>
 				</div>
 				<?php
@@ -488,7 +500,7 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 				return;
 			}
 
-			// If thread is deleted, show only if current user has view log permission. It will show deleteted log with view content link.
+			// If thread is deleted, show only if current user has view log permission. It will show deleted log with view content link.
 			if ( ! $thread->is_active && ! ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) ) ) {
 				return;
 			}
@@ -528,7 +540,7 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 			<div class="wpsc-thread <?php echo esc_attr( $classes ); ?> <?php echo esc_attr( $thread->id ); ?>">
 
 				<div class="thread-avatar">
-					<?php echo get_avatar( $thread->customer->email, 32 ); ?>
+					<?php WPSC_Functions::print_avatar( $thread->customer->name, $thread->customer->email, $thread->customer->id, 32 ); ?>
 				</div>
 
 				<div class="thread-body">
@@ -736,7 +748,7 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 					<div class="thread-avatar">
 						<?php
 						if ( $thread->customer ) {
-							echo get_avatar( $thread->customer->email, 32 );
+							WPSC_Functions::print_avatar( $thread->customer->name, $thread->customer->email, $thread->customer->id, 32 );
 						} else {
 							WPSC_Icons::get( 'system' );
 						}
@@ -839,6 +851,10 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 
 			$current_user = WPSC_Current_User::$current_user;
 
+			if ( ! $current_user->is_agent || ! $current_user->agent ) {
+				return false;
+			}
+
 			$assigned_agents = array_map(
 				fn ( $agent ) => $agent->id,
 				self::$ticket->assigned_agent
@@ -867,6 +883,53 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 		}
 
 		/**
+		 * Whether the agent has turned off activity logs (conversation view)
+		 *
+		 * @return boolean
+		 */
+		public static function is_conversation_view() {
+
+			$name = 'wpsc_thread_view_' . get_current_user_id();
+			return isset( $_COOKIE[ $name ] ) && $_COOKIE[ $name ] === 'conversation';
+		}
+
+		/**
+		 * Save the agent's thread view (all | conversation) in a cookie when changed from the toggle
+		 *
+		 * @return void
+		 */
+		public static function save_thread_view() {
+
+			if (
+				! isset( $_POST['thread_view'] ) || // phpcs:ignore
+				! ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) ) ||
+				check_ajax_referer( 'general', '_ajax_nonce', false ) != 1
+			) {
+				return;
+			}
+			$view = $_POST['thread_view'] === 'conversation' ? 'conversation' : 'all'; // phpcs:ignore
+			$name = 'wpsc_thread_view_' . get_current_user_id();
+			setcookie( $name, $view, time() + YEAR_IN_SECONDS, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), true );
+			// make it effective for the threads loaded in this same request.
+			$_COOKIE[ $name ] = $view;
+		}
+
+		/**
+		 * Print a thread using the handler for its type (log, merge, etc.)
+		 *
+		 * @param WPSC_Archive_Thread $thread - thread object.
+		 * @return void
+		 */
+		public static function print_thread_by_type( $thread ) {
+
+			$default_caller = $thread->type === 'log' ? array( __CLASS__, 'print_log' ) : array( __CLASS__, 'print_thread' );
+			$caller         = apply_filters( 'wpsc_it_print_thread_caller', $default_caller, $thread->type, $thread );
+			if ( ! empty( $caller ) && is_callable( $caller ) ) {
+				call_user_func( $caller, $thread );
+			}
+		}
+
+		/**
 		 * Load older threads
 		 *
 		 * @return void
@@ -875,9 +938,11 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 
 			self::load_current_ticket();
 			self::load_actions();
+			self::save_thread_view();
 
+			$first_page  = ! empty( $_POST['first_page'] ); // phpcs:ignore
 			$last_thread = isset( $_POST['last_thread'] ) ? intval( $_POST['last_thread'] ) : 0; // phpcs:ignore
-			if ( ! $last_thread ) {
+			if ( ! $first_page && ! $last_thread ) {
 				wp_send_json_error( new WP_Error( '004', 'Bad request!' ), 401 );
 			}
 
@@ -890,15 +955,18 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 						'compare' => '=',
 						'val'     => self::$ticket->id,
 					),
-					array(
-						'slug'    => 'id',
-						'compare' => '<',
-						'val'     => $last_thread,
-					),
 				),
 				'orderby'    => 'id',
 				'order'      => 'DESC',
 			);
+
+			if ( ! $first_page ) {
+				$filters['meta_query'][] = array(
+					'slug'    => 'id',
+					'compare' => '<',
+					'val'     => $last_thread,
+				);
+			}
 
 			$thread_types = array(
 				'slug'    => 'type',
@@ -909,33 +977,21 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'pn' ) ) {
 				$thread_types['val'][] = 'note';
 			}
-			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) ) {
+			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) && ! self::is_conversation_view() ) {
 				$thread_types['val'][] = 'log';
 			}
 
 			$filters['meta_query'][] = $thread_types;
 
+			$filters = apply_filters( 'wpsc_it_load_older_threads_filters', $filters );
+
 			$response = WPSC_Archive_Thread::find( $filters );
-			$last_id  = $response['results'][ count( $response['results'] ) - 1 ]->id;
+			$last_id  = $response['results'] ? $response['results'][ count( $response['results'] ) - 1 ]->id : 0;
 
 			ob_start();
-			if ( $gs['reply-form-position'] == 'top' ) {
-				foreach ( $response['results'] as $thread ) {
-					if ( $thread->type == 'log' ) {
-						self::print_log( $thread );
-					} else {
-						self::print_thread( $thread );
-					}
-				}
-			} else {
-				for ( $i = count( $response['results'] ) - 1; $i >= 0; $i-- ) {
-					$thread = $response['results'][ $i ];
-					if ( $thread->type == 'log' ) {
-						self::print_log( $thread );
-					} else {
-						self::print_thread( $thread );
-					}
-				}
+			$results = $gs['reply-form-position'] == 'top' ? $response['results'] : array_reverse( $response['results'] );
+			foreach ( $results as $thread ) {
+				self::print_thread_by_type( $thread );
 			}
 			$threads = ob_get_clean();
 
@@ -960,6 +1016,11 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 				wp_send_json_error( 'Unauthorized request!', 401 );
 			}
 
+			$current_user = WPSC_Current_User::$current_user;
+			if ( ! $current_user->is_agent ) {
+				wp_send_json_error( 'Unauthorized request!', 401 );
+			}
+
 			$ticket_id = isset( $_POST['ticket_id'] ) ? intval( $_POST['ticket_id'] ) : 0;
 			if ( ! $ticket_id ) {
 				wp_send_json_error( __( 'Bad request!', 'supportcandy' ), 400 );
@@ -968,6 +1029,11 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 			$ar_ticket = new WPSC_Archive_Ticket( $ticket_id );
 			if ( ! $ar_ticket->id ) {
 				wp_send_json_error( new WP_Error( '002', 'Something went wrong!' ), 400 );
+			}
+
+			self::$ticket = $ar_ticket;
+			if ( ! self::has_ticket_cap( 'at' ) || WPSC_Ticket_Restrictions_Manager::is_restricted( $ar_ticket ) ) {
+				wp_send_json_error( 'Unauthorized request!', 401 );
 			}
 
 			$success = WPSC_Archive_Ticket::restore_archive_ticket( $ar_ticket );

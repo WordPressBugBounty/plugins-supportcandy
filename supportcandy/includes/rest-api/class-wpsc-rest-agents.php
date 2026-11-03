@@ -53,10 +53,12 @@ if ( ! class_exists( 'WPSC_REST_Agents' ) ) :
 						'page'     => array(
 							'default'           => 1,
 							'validate_callback' => array( 'WPSC_REST_API', 'validate_integer_value' ),
+							'sanitize_callback' => array( 'WPSC_REST_API', 'sanitize_page' ),
 						),
 						'per_page' => array(
 							'default'           => 20,
 							'validate_callback' => array( 'WPSC_REST_API', 'validate_integer_value' ),
+							'sanitize_callback' => array( 'WPSC_REST_API', 'sanitize_per_page' ),
 						),
 						'search'   => array(
 							'default'           => '',
@@ -85,7 +87,7 @@ if ( ! class_exists( 'WPSC_REST_Agents' ) ) :
 		}
 
 		/**
-		 * Agengs collection
+		 * Agents collection
 		 *
 		 * @param WP_REST_Request $request - request object.
 		 * @return WP_Error|WP_REST_Response
@@ -133,16 +135,19 @@ if ( ! class_exists( 'WPSC_REST_Agents' ) ) :
 		}
 
 		/**
-		 * Modify response data appropreate for client side
+		 * Modify response data appropriate for client side
 		 *
 		 * @param array $agent - agent array.
 		 * @return array
 		 */
 		public static function modify_response( $agent ) {
 
+			$current_user = WPSC_Current_User::$current_user;
+
 			foreach ( $agent as $key => $value ) {
 
-				if ( in_array( $key, self::$prevent_data ) ) {
+				// non-agents can see only basic agent details.
+				if ( in_array( $key, self::$prevent_data ) || ( ! $current_user->is_agent && ! in_array( $key, array( 'id', 'name' ) ) ) ) {
 					unset( $agent[ $key ] );
 				}
 			}

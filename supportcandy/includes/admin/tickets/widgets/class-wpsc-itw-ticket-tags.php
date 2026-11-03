@@ -74,7 +74,7 @@ if ( ! class_exists( 'WPSC_ITW_Ticket_Tags' ) ) :
 					<?php
 					if ( $show_edit ) :
 						?>
-						<span class="wpsc-add-tag-trigger"><?php WPSC_Icons::get( 'edit' ); ?></span>
+						<span class="wpsc-add-tag-trigger" onclick="wpsc_tags_edit_from_header(this)"><?php WPSC_Icons::get( 'edit' ); ?></span>
 						<?php
 					endif;
 					?>
@@ -181,8 +181,11 @@ if ( ! class_exists( 'WPSC_ITW_Ticket_Tags' ) ) :
 			$term = isset( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : '';
 			$tags = isset( $_GET['tags'] ) ? array_filter( array_map( 'intval', $_GET['tags'] ) ) : array();
 
+			// default is 5 for existing consumers, inline tag editor asks for more.
+			$per_page = isset( $_GET['per_page'] ) ? min( max( intval( $_GET['per_page'] ), 1 ), 20 ) : 5;
+
 			$args = array(
-				'items_per_page' => 5,
+				'items_per_page' => $per_page,
 				'search'         => $term,
 				'order'          => 'ASC',
 				'orderby'        => 'id',
@@ -200,8 +203,10 @@ if ( ! class_exists( 'WPSC_ITW_Ticket_Tags' ) ) :
 			$response = array();
 			foreach ( $tags as $tag ) {
 				$response[] = array(
-					'id'    => $tag->id,
-					'title' => $tag->name,
+					'id'       => $tag->id,
+					'title'    => $tag->name,
+					'color'    => $tag->color,
+					'bg_color' => $tag->bg_color,
 				);
 			}
 			wp_send_json( $response );
@@ -259,6 +264,37 @@ if ( ! class_exists( 'WPSC_ITW_Ticket_Tags' ) ) :
 				}
 				$ticket_tags[] = $tags[ $key ];
 			}
+
+			// tags to be created (sent by inline editor). Reuse existing tag if same name already exists.
+			$new_names = isset( $_POST['new_tags'] ) ? array_filter( array_map( 'sanitize_text_field', wp_unslash( $_POST['new_tags'] ) ) ) : array();
+			foreach ( $new_names as $name ) {
+
+				$name  = trim( $name );
+				$found = null;
+				foreach ( WPSC_Ticket_Tags::find(
+					array(
+						'items_per_page' => 20,
+						'search'         => $name,
+					)
+				)['results'] as $existing ) {
+					if ( strcasecmp( $existing->name, $name ) === 0 ) {
+						$found = $existing;
+						break;
+					}
+				}
+				if ( ! $found ) {
+					$found = WPSC_Ticket_Tags::insert(
+						array(
+							'name'        => $name,
+							'description' => '',
+							'color'       => $general['color'],
+							'bg_color'    => $general['bg-color'],
+						)
+					);
+				}
+				$ticket_tags[] = $found->id;
+			}
+
 			$ticket_tags = array_unique( $ticket_tags );
 			$ticket->tags = $ticket_tags;
 			$ticket->date_updated = new DateTime();
@@ -287,12 +323,14 @@ if ( ! class_exists( 'WPSC_ITW_Ticket_Tags' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Title', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Heading shown on the widget in the ticket page.', 'supportcandy' ); ?></p>
 					<input name="label" type="text" value="<?php echo esc_attr( $ticket_tags['title'] ); ?>" autocomplete="off">
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Shows or hides this widget on the ticket page.', 'supportcandy' ); ?></p>
 					<select name="is_enable">
 						<option <?php selected( $ticket_tags['is_enable'], '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $ticket_tags['is_enable'], '0' ); ?>  value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -302,6 +340,7 @@ if ( ! class_exists( 'WPSC_ITW_Ticket_Tags' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allowed agent roles', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Agents with these roles can see this widget.', 'supportcandy' ); ?></p>
 					<select  multiple id="wpsc-select-agents" name="agents[]" placeholder="search agent...">
 						<?php
 						foreach ( $roles as $key => $role ) :
@@ -403,141 +442,103 @@ if ( ! class_exists( 'WPSC_ITW_Ticket_Tags' ) ) :
 		 * Tag widget
 		 *
 		 * @param object $ticket - ticket object.
-		 * @return object
+		 * @return void
 		 */
 		public static function get_tw_body( $ticket ) {
 
-			ob_start();
-			if ( $ticket->tags ) {
-				?>
-				<div class="wpsc-tag-list <?php echo ! WPSC_Individual_Ticket::$is_restricted ? ' wpsc-add-tag-trigger' : ''; ?>">
-					<?php
-					foreach ( $ticket->tags as $tag ) {
-						if ( ! $tag->id ) {
-							continue;
+			$can_edit = (
+				$ticket->is_active &&
+				WPSC_Individual_Ticket::$view_profile == 'agent' &&
+				WPSC_Individual_Ticket::has_ticket_cap( 'tt' ) &&
+				! WPSC_Individual_Ticket::$is_restricted
+			);
+
+			$tags = array();
+			foreach ( $ticket->tags as $tag ) {
+				if ( $tag->id ) {
+					$tags[] = $tag;
+				}
+			}
+
+			if ( ! $can_edit ) {
+				if ( $tags ) {
+					?>
+					<div class="wpsc-tag-list">
+						<?php
+						foreach ( $tags as $tag ) {
+							?>
+							<div class="wpsc-ticket-tag" style="background-color: <?php echo esc_attr( $tag->bg_color ); ?>; color: <?php echo esc_attr( $tag->color ); ?>;">
+								<?php echo esc_attr( $tag->name ); ?>
+							</div>
+							<?php
 						}
 						?>
-						<div class="wpsc-ticket-tag" style="background-color: <?php echo esc_attr( $tag->bg_color ); ?>; color: <?php echo esc_attr( $tag->color ); ?>;">
-							<?php echo esc_attr( $tag->name ); ?>
+					</div>
+					<?php
+				} else {
+					?>
+					<div class="wpsc-widget-default"><?php esc_attr_e( 'Not Applicable', 'supportcandy' ); ?></div>
+					<?php
+				}
+				return;
+			}
+
+			$general = get_option( 'wpsc-ticket-tags-general-settings' );
+			$config  = array(
+				'ticketId'    => (int) $ticket->id,
+				'tags'        => array_map(
+					fn( $tag ) => array(
+						'id'       => (int) $tag->id,
+						'name'     => $tag->name,
+						'color'    => $tag->color,
+						'bg_color' => $tag->bg_color,
+					),
+					$tags
+				),
+				'newColors'   => array(
+					'color'    => $general['color'],
+					'bg_color' => $general['bg-color'],
+				),
+				'saveNonce'   => wp_create_nonce( 'wpsc_it_set_edit_ticket_tags' ),
+				'searchNonce' => wp_create_nonce( 'wpsc_tag_autocomplete' ),
+				'i18n'        => array(
+					'placeholder' => __( 'Add a tag...', 'supportcandy' ),
+					/* translators: %s: tag name */
+					'create'      => __( 'Create "%s"', 'supportcandy' ),
+					'noResults'   => __( 'No matching tags', 'supportcandy' ),
+					'remove'      => __( 'Remove', 'supportcandy' ),
+					'submit'      => __( 'Submit', 'supportcandy' ),
+					'cancel'      => __( 'Cancel', 'supportcandy' ),
+				),
+			);
+			?>
+			<div class="wpsc-tags-wrap" data-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>">
+				<div class="wpsc-tags-view" role="button" tabindex="0" onclick="wpsc_tags_edit(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();wpsc_tags_edit(this);}">
+					<?php
+					if ( $tags ) {
+						?>
+						<div class="wpsc-tag-list">
+							<?php
+							foreach ( $tags as $tag ) {
+								?>
+								<div class="wpsc-ticket-tag" style="background-color: <?php echo esc_attr( $tag->bg_color ); ?>; color: <?php echo esc_attr( $tag->color ); ?>;">
+									<?php echo esc_attr( $tag->name ); ?>
+								</div>
+								<?php
+							}
+							?>
 						</div>
+						<?php
+					} else {
+						?>
+						<div class="wpsc-widget-default"><?php esc_attr_e( 'Not Applicable', 'supportcandy' ); ?></div>
 						<?php
 					}
 					?>
 				</div>
-				<?php
-			} else {
-				?>
-				<div class="wpsc-widget-default wpsc-add-tag-trigger"><?php esc_attr_e( 'Not Applicable', 'supportcandy' ); ?></div>
-				<?php
-			}
-
-			if ( $ticket->is_active ) {
-				?>
-				<div class="wpsc-select-ticket-tags" style="display: none;">
-					<select id="wpsc-tags" class="wpsc-tags" multiple name="tags[]">
-						<?php
-						foreach ( $ticket->tags as $tag ) {
-							if ( ! $tag->id ) {
-								continue;
-							}
-							?>
-							<option selected="selected" value="<?php echo esc_attr( $tag->id ); ?>"><?php echo esc_attr( $tag->name ); ?></option>
-							<?php
-						}
-						?>
-					</select>
-					<div class="wpsc-ticket-tags-action">
-						<span class="wpsc-close-ticket-tag"><?php WPSC_Icons::get( 'times' ); ?></span>
-						<span class="wpsc-add-ticket-tag"><?php WPSC_Icons::get( 'check' ); ?></span>
-					</div>
-				</div>
-				<?php
-				if ( $ticket->is_active && WPSC_Individual_Ticket::$view_profile == 'agent' && WPSC_Individual_Ticket::has_ticket_cap( 'tt' ) ) {
-					?>
-					<script>
-							jQuery(document).ready(function(){
-								jQuery(".wpsc-add-tag-trigger").click(function(){
-									jQuery(".wpsc-tag-list").hide();
-									jQuery(".wpsc-select-ticket-tags").show();
-
-									if (!jQuery('select.wpsc-tags').hasClass("select2-hidden-accessible")) {
-										jQuery('select.wpsc-tags').selectWoo({
-											tags: true,
-											ajax: {
-												url: supportcandy.ajax_url,
-												dataType: 'json',
-												delay: 250,
-												data: function (params) {
-													return {
-														q: params.term, // search term
-														page: params.page,
-														action: 'wpsc_tag_autocomplete',
-														tags: jQuery( this ).val(),
-														_ajax_nonce: '<?php echo esc_attr( wp_create_nonce( 'wpsc_tag_autocomplete' ) ); ?>'
-													};
-												},
-												processResults: function (data, params) {
-													var terms = [];
-													if ( data ) {
-														jQuery.each( data, function( id, text ) {
-															terms.push( { id: text.id, text: text.title } );
-														});
-													}
-													return {
-														results: terms
-													};
-												},
-												cache: true
-											},
-											escapeMarkup: function (markup) { return markup; }, // let our custom formatter work
-											minimumInputLength: 0,
-											allowClear: false,
-											placeholder: ""
-										});
-									}
-								});
-
-								jQuery(".wpsc-add-ticket-tag").click(function(){
-									var tags = jQuery( 'select.wpsc-tags:visible' ).val();
-									if( ! tags ) {
-										return;
-									}
-									ticket_id = jQuery('#wpsc-current-ticket').val();
-									var data = {
-										action: 'wpsc_it_set_edit_ticket_tags',
-										tags,
-										ticket_id,
-										_ajax_nonce: '<?php echo esc_attr( wp_create_nonce( 'wpsc_it_set_edit_ticket_tags' ) ); ?>'
-									};
-									jQuery.post(
-										supportcandy.ajax_url,
-										data,
-										function (response) {
-
-										}
-									).done(
-										function (res) {
-											wpsc_it_refresh_tags( ticket_id );
-										}
-									);
-									jQuery(".wpsc-it-tag-body").show();
-									jQuery(".wpsc-select-ticket-tags").hide();
-								});
-
-								jQuery(".wpsc-close-ticket-tag").click(function(){
-									ticket_id = jQuery('#wpsc-current-ticket').val();
-									wpsc_it_refresh_tags(<?php echo intval( $ticket->id ); ?>);
-								});
-							});
-					</script>
-					<?php
-				}
-				$current_user = WPSC_Current_User::$current_user;
-				if ( ! $current_user->is_agent ) {
-					echo ob_get_clean(); //phpcs:ignore
-					return;
-				}
-			}
+				<div class="wpsc-tags-editor wpsc-ie-panel"></div>
+			</div>
+			<?php
 		}
 	}
 

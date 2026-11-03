@@ -148,7 +148,7 @@ if ( ! class_exists( 'WPSC_DF_Prev_Assignee' ) ) :
 		public static $has_macro = true;
 
 		/**
-		 * Set whether fields of this custom field type is applicalbe for search on ticket list page.
+		 * Set whether fields of this custom field type is applicable for search on ticket list page.
 		 *
 		 * @var boolean
 		 */
@@ -241,7 +241,7 @@ if ( ! class_exists( 'WPSC_DF_Prev_Assignee' ) ) :
 		 *
 		 * @param string            $operator - condition operator on which operands should be returned.
 		 * @param WPSC_Custom_Field $cf - custom field object.
-		 * @param array             $filter - Exising functions (if any).
+		 * @param array             $filter - Existing functions (if any).
 		 * @return void
 		 */
 		public static function get_operands( $operator, $cf, $filter = array() ) {
@@ -532,6 +532,7 @@ if ( ! class_exists( 'WPSC_DF_Prev_Assignee' ) ) :
 							<?php esc_attr_e( 'Ticket list width (pixels)', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Column width when this field is shown in the ticket list.', 'supportcandy' ); ?></p>
 					<input type="number" name="tl_width" value="<?php echo intval( $cf->tl_width ); ?>" autocomplete="off">
 				</div>
 				<?php
@@ -604,6 +605,7 @@ if ( ! class_exists( 'WPSC_DF_Prev_Assignee' ) ) :
 			}
 
 			$current_user = WPSC_Current_User::$current_user;
+			$filter_items = array();
 			if ( $current_user->is_agent ) {
 				$filter_items = get_option( 'wpsc-atl-filter-items', array() );
 			} elseif ( $current_user->is_customer && ! $current_user->is_agent ) {

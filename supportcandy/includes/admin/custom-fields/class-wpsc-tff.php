@@ -64,17 +64,9 @@ if ( ! class_exists( 'WPSC_TFF' ) ) :
 
 			<div class="wpsc-setting-header">
 				<h2><?php esc_attr_e( 'Ticket Form Fields', 'supportcandy' ); ?></h2>
+				<?php WPSC_Functions::docs_button( 'https://supportcandy.net/docs/ticket-form-fields/' ); ?>
 			</div>
 			<div class="wpsc-setting-section-body">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/ticket-form-fields/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<table class="form-fields wpsc-setting-tbl">
 					<thead>
 						<tr>
@@ -327,6 +319,48 @@ if ( ! class_exists( 'WPSC_TFF' ) ) :
 				'footer' => $footer,
 			);
 			wp_send_json( $response );
+		}
+
+		/**
+		 * Check whether given custom field can be placed on the ticket form
+		 *
+		 * @param WPSC_Custom_Field $cf - custom field object.
+		 * @return boolean
+		 */
+		public static function is_form_eligible( $cf ) {
+
+			return $cf->id &&
+				class_exists( $cf->type ) &&
+				$cf->type::$is_ctf &&
+				in_array( $cf->field, WPSC_CF_Settings::$allowed_modules['ticket-form'] ) &&
+				( $cf->field != 'customer' || $cf->allow_ticket_form );
+		}
+
+		/**
+		 * Add given custom field to the end of the ticket form if it is eligible and not already there
+		 *
+		 * @param WPSC_Custom_Field $cf - custom field object.
+		 * @param integer           $is_required - whether the field is required.
+		 * @return boolean
+		 */
+		public static function add_to_form( $cf, $is_required = 0 ) {
+
+			$tff = get_option( 'wpsc-tff', array() );
+			if ( ! self::is_form_eligible( $cf ) || isset( $tff[ $cf->slug ] ) ) {
+				return false;
+			}
+
+			$tff[ $cf->slug ] = apply_filters(
+				'wpsc_tff_add_new',
+				array(
+					'is-required' => $is_required ? 1 : 0,
+					'width'       => 'full',
+					'visibility'  => '',
+				),
+				$cf
+			);
+			update_option( 'wpsc-tff', $tff );
+			return true;
 		}
 
 		/**

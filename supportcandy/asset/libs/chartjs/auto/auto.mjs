@@ -1,4 +1,4 @@
-import {Chart, registerables} from '../dist/chart.esm';
+import {Chart, registerables} from '../dist/chart.mjs';
 
 Chart.register(...registerables);
 

@@ -25,7 +25,7 @@ if ( ! class_exists( 'WPSC_ACB_Get_Ticket_Status' ) ) :
 
 			$registry['get_ticket_status'] = array(
 				'name'        => 'get_ticket_status',
-				'description' => 'Get ticket status details securely. Always use this tool when customer asks for ticket status, ticket update, or ticket progress. Never guess or fabricate ticket_id or email values. For logged-in users, ask for ticket_id first if it is not already shared by the user, then return details. For guests, require both ticket_id and email; the tool checks that the email matches the ticket\'s own customer email and returns the ticket details directly when it matches.',
+				'description' => 'Get ticket status details securely. Always use this tool when customer asks for ticket status, ticket update, or ticket progress. Never guess or fabricate ticket_id or email values; both must be typed by the customer in this conversation. For logged-in users, ask for ticket_id first if it is not already shared by the user, then return details. For guests, require both ticket_id and email; the tool checks that the email matches the ticket\'s own customer email and returns the ticket details directly when it matches. Act on the "need" field of the result:' . "\n" . ' - need="ticket_id": ask the customer for their ticket id.' . "\n" . ' - need="guest_email": ask a not-logged-in customer for the email address the ticket was created with.' . "\n" . ' - need="ticket_not_found": tell the customer the ticket could not be found or does not belong to them - never confirm or deny that the ticket id exists for someone else.',
 				'parameters'  => array(
 					'type'                 => 'object',
 					'properties'           => array(
@@ -68,21 +68,16 @@ if ( ! class_exists( 'WPSC_ACB_Get_Ticket_Status' ) ) :
 				);
 			}
 
-			$ticket = self::get_ticket_object( $parsed_ticket_id );
-			if ( ! $ticket ) {
-				return array(
-					'success' => true,
-					'need'    => 'ticket_not_found',
-				);
-			}
-
 			$current_user = WPSC_Current_User::$current_user;
 			if ( self::is_logged_in_user() ) {
 
-				if ( ! self::can_logged_in_user_access_ticket( $ticket, $current_user ) ) {
+				// A missing ticket and another customer's ticket give the same response,
+				// so ticket ids can't be probed for existence.
+				$ticket = self::get_ticket_object( $parsed_ticket_id );
+				if ( ! $ticket || ! self::can_logged_in_user_access_ticket( $ticket, $current_user ) ) {
 					return array(
 						'success' => true,
-						'need'    => 'permission_denied',
+						'need'    => 'ticket_not_found',
 					);
 				}
 
@@ -95,17 +90,21 @@ if ( ! class_exists( 'WPSC_ACB_Get_Ticket_Status' ) ) :
 			$email_raw = trim( (string) ( $args['email'] ?? '' ) );
 			$email = sanitize_email( $email_raw );
 
-			if ( '' === $email_raw || ! is_email( $email_raw ) ) {
+			// The email must be one the customer typed, not one the model supplied.
+			if ( '' === $email_raw || ! is_email( $email_raw ) || ! self::was_email_shared_by_user( $email ) ) {
 				return array(
 					'success' => true,
 					'need'    => 'guest_email',
 				);
 			}
 
-			if ( ! self::is_guest_authorized_for_ticket( $ticket, $email ) ) {
+			// Ask for the email before looking the ticket up, and give the same response
+			// for a missing ticket and a wrong email, so guests can't probe ticket ids.
+			$ticket = self::get_ticket_object( $parsed_ticket_id );
+			if ( ! $ticket || ! self::is_guest_authorized_for_ticket( $ticket, $email ) ) {
 				return array(
 					'success' => true,
-					'need'    => 'guest_verification_failed',
+					'need'    => 'ticket_not_found',
 				);
 			}
 
@@ -186,6 +185,54 @@ if ( ! class_exists( 'WPSC_ACB_Get_Ticket_Status' ) ) :
 		}
 
 		/**
+		 * Check whether email was actually shared by user in chat history.
+		 *
+		 * @param string $email Email address.
+		 * @return bool
+		 */
+		private static function was_email_shared_by_user( $email ) {
+
+			$email = strtolower( (string) $email );
+			if ( '' === $email ) {
+				return false;
+			}
+
+			if ( ! class_exists( 'WPSC_ACB_Chats' ) ) {
+				return false;
+			}
+
+			$history = WPSC_ACB_Chats::get_conversation_history();
+			if ( ! is_array( $history ) || empty( $history ) ) {
+				return false;
+			}
+
+			foreach ( $history as $message ) {
+
+				$role = isset( $message['role'] ) ? sanitize_key( (string) $message['role'] ) : '';
+				if ( 'user' !== $role ) {
+					continue;
+				}
+
+				$content = isset( $message['content'] ) ? wp_strip_all_tags( (string) $message['content'] ) : '';
+				if ( '' === $content ) {
+					continue;
+				}
+
+				if ( ! preg_match_all( '/[a-z0-9._%+\'-]+@[a-z0-9.-]+\.[a-z]{2,}/i', $content, $matches ) ) {
+					continue;
+				}
+
+				foreach ( $matches[0] as $typed ) {
+					if ( strtolower( sanitize_email( $typed ) ) === $email ) {
+						return true;
+					}
+				}
+			}
+
+			return false;
+		}
+
+		/**
 		 * Get ticket object by id from active or archive tickets.
 		 *
 		 * @param int $ticket_id Ticket id.
@@ -198,8 +245,9 @@ if ( ! class_exists( 'WPSC_ACB_Get_Ticket_Status' ) ) :
 				return null;
 			}
 
+			// Deleted tickets are treated as not found.
 			$ticket = new WPSC_Ticket( $ticket_id );
-			if ( $ticket->id ) {
+			if ( $ticket->id && $ticket->is_active ) {
 				return $ticket;
 			}
 

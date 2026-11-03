@@ -269,7 +269,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 			}
 
 			$api_key     = isset( $ai_settings['api_key'] ) ? trim( $ai_settings['api_key'] ) : '';
-			$model       = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : 'gpt-4o-mini';
+			$model       = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : WPSC_PS_AI_OpenAI::MODEL_LOW;
 			$max_tokens  = ! empty( $ai_settings['max-tokens'] ) && (int) $ai_settings['max-tokens'] > 0 ? (int) $ai_settings['max-tokens'] : 500;
 
 			for ( $attempt = 1; $attempt <= 3; $attempt++ ) {
@@ -281,8 +281,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 
 				// Prepare request body.
 				$request_body = array(
-					'model'             => $attempt_model,
-					'input'             => array(
+					'input' => array(
 						array(
 							'role'    => 'system',
 							'content' => array(
@@ -302,8 +301,8 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 							),
 						),
 					),
-					'max_output_tokens' => $max_tokens,
 				);
+				$request_body = array_merge( $request_body, WPSC_PS_AI_OpenAI::request_params( $attempt_model, $max_tokens ) );
 
 				// API request.
 				$response = wp_remote_post(
@@ -345,6 +344,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 
 			// Handle request failure.
 			if ( is_wp_error( $response ) ) {
+				WPSC_PS_AI_Functions::record_provider_error( 'OpenAI', $response );
 				return false;
 			}
 
@@ -352,6 +352,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 			$raw_body    = wp_remote_retrieve_body( $response );
 
 			if ( $status_code < 200 || $status_code >= 300 ) {
+				WPSC_PS_AI_Functions::record_provider_error( 'OpenAI', $response );
 				return false;
 			}
 
@@ -664,7 +665,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 			}
 
 			$api_key = isset( $ai_settings['api_key'] ) ? trim( $ai_settings['api_key'] ) : '';
-			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : 'gpt-4o-mini';
+			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : WPSC_PS_AI_OpenAI::MODEL_LOW;
 			$max_tokens = ! empty( $ai_settings['max-tokens'] ) && (int) $ai_settings['max-tokens'] > 0 ? (int) $ai_settings['max-tokens'] : 500;
 
 			for ( $attempt = 1; $attempt <= 3; $attempt++ ) {
@@ -676,8 +677,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 
 				// Prepare request body.
 				$body = array(
-					'model'             => $attempt_model,
-					'input'             => array(
+					'input' => array(
 						array(
 							'role'    => 'system',
 							'content' => (string) $system_prompt,
@@ -687,7 +687,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 							'content' => (string) $context,
 						),
 					),
-					'tools'             => array(
+					'tools' => array(
 						array(
 							'type'             => 'file_search',
 							'vector_store_ids' => array( sanitize_text_field( $store_id ) ),
@@ -697,9 +697,8 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 							),
 						),
 					),
-					'temperature'       => 0.3,
-					'max_output_tokens' => $max_tokens,
 				);
+				$body = array_merge( $body, WPSC_PS_AI_OpenAI::request_params( $attempt_model, $max_tokens, 0.3 ) );
 
 				// API request.
 				$response = wp_remote_post(
@@ -850,7 +849,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 			}
 
 			$api_key    = isset( $ai_settings['api_key'] ) ? trim( $ai_settings['api_key'] ) : '';
-			$model      = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : 'gpt-4o-mini';
+			$model      = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : WPSC_PS_AI_OpenAI::MODEL_LOW;
 			$max_tokens = ! empty( $ai_settings['max-tokens'] ) && (int) $ai_settings['max-tokens'] > 0 ? (int) $ai_settings['max-tokens'] : 500;
 
 			$prompt = WPSC_PS_AIT_Controller::wpsc_prompt_to_create_ticket_summery( $ai_settings, $history );
@@ -867,8 +866,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 
 				// Prepare request body.
 				$request_body = array(
-					'model'             => $attempt_model,
-					'input'             => array(
+					'input' => array(
 						array(
 							'role'    => 'system',
 							'content' => array(
@@ -879,8 +877,8 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 							),
 						),
 					),
-					'max_output_tokens' => $max_tokens,
 				);
+				$request_body = array_merge( $request_body, WPSC_PS_AI_OpenAI::request_params( $attempt_model, $max_tokens ) );
 
 				// API request.
 				$response = wp_remote_post(
@@ -1011,7 +1009,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 			}
 
 			$api_key = isset( $ai_settings['api_key'] ) ? trim( $ai_settings['api_key'] ) : '';
-			$model   = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : 'gpt-4o-mini';
+			$model   = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : WPSC_PS_AI_OpenAI::MODEL_LOW;
 
 			$prompt = WPSC_PS_AIT_Controller::wpsc_prompt_to_assess_content_quality_for_rag( $content );
 
@@ -1021,8 +1019,7 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 
 				// Prepare request body.
 				$request_body = array(
-					'model'             => $attempt_model,
-					'input'             => array(
+					'input' => array(
 						array(
 							'role'    => 'user',
 							'content' => array(
@@ -1033,8 +1030,8 @@ if ( ! class_exists( 'WPSC_PS_AIT_OpenAI' ) ) :
 							),
 						),
 					),
-					'max_output_tokens' => 50,
 				);
+				$request_body = array_merge( $request_body, WPSC_PS_AI_OpenAI::request_params( $attempt_model, 50 ) );
 
 				// API request.
 				$response = wp_remote_post(

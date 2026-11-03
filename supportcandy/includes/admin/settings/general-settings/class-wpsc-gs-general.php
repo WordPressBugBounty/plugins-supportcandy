@@ -41,7 +41,7 @@ if ( ! class_exists( 'WPSC_GS_General' ) ) :
 
 			$roles = get_option( 'wpsc-agent-roles' );
 			$allow_close_ticket = array( 'customer' );
-			$allow_create_ticket = array( 'registered-user' );
+			$allow_create_ticket = array( 'guest', 'registered-user' );
 			foreach ( $roles as $key => $role ) {
 				$allow_close_ticket[] = $key;
 				$allow_create_ticket[] = $key;
@@ -94,169 +94,185 @@ if ( ! class_exists( 'WPSC_GS_General' ) ) :
 			endforeach;?>
 
 			<form action="#" onsubmit="return false;" class="wpsc-frm-gs-general">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/general-settings/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Ticket status after customer reply', 'supportcandy' ); ?></label>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Status Automation', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Ticket status after customer reply', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Status the ticket moves to when the customer replies. Choose "Do not change" to keep the current status.', 'supportcandy' ); ?></p>
+							<select id="wpsc-tsacr" name="ticket-status-after-customer-reply">
+								<option value="0"><?php esc_attr_e( 'Do not change', 'supportcandy' ); ?></option>
+								<?php
+								foreach ( $statuses as $status ) :
+									?>
+									<option <?php selected( $status->id, $settings['ticket-status-after-customer-reply'] ); ?> value="<?php echo esc_attr( $status->id ); ?>"><?php echo esc_attr( $status->name ); ?></option>
+									<?php
+								endforeach;
+								?>
+							</select>
+							<script>
+								jQuery('#wpsc-tsacr').selectWoo({
+									allowClear: true,
+									placeholder: ""
+								});
+							</script>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Ticket status after agent reply', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Status the ticket moves to when an agent replies. Choose "Do not change" to keep the current status.', 'supportcandy' ); ?></p>
+							<select id="wpsc-tsaar" name="ticket-status-after-agent-reply">
+								<option value="0"><?php esc_attr_e( 'Do not change', 'supportcandy' ); ?></option>
+								<?php
+								foreach ( $statuses as $status ) :
+									?>
+									<option <?php selected( $status->id, $settings['ticket-status-after-agent-reply'] ); ?> value="<?php echo esc_attr( $status->id ); ?>"><?php echo esc_attr( $status->name ); ?></option>
+									<?php
+								endforeach;
+								?>
+							</select>
+							<script>
+								jQuery('#wpsc-tsaar').selectWoo({
+									allowClear: true,
+									placeholder: ""
+								});
+							</script>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Close ticket status', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Status applied when a ticket is closed using the Close or Reply & Close button. Tickets in this status are treated as closed.', 'supportcandy' ); ?></p>
+							<select id="wpsc-cts" name="close-ticket-status">
+								<?php
+								foreach ( $statuses as $status ) :
+									?>
+									<option <?php selected( $status->id, $settings['close-ticket-status'] ); ?> value="<?php echo esc_attr( $status->id ); ?>"><?php echo esc_attr( $status->name ); ?></option>
+									<?php
+								endforeach;
+								?>
+							</select>
+							<script>
+								jQuery('#wpsc-cts').selectWoo({
+									allowClear: true,
+									placeholder: ""
+								});
+							</script>
+						</div>
 					</div>
-					<select id="wpsc-tsacr" name="ticket-status-after-customer-reply">
-						<option value="0"><?php esc_attr_e( 'Do not change', 'supportcandy' ); ?></option>
-						<?php
-						foreach ( $statuses as $status ) :
-							?>
-							<option <?php selected( $status->id, $settings['ticket-status-after-customer-reply'] ); ?> value="<?php echo esc_attr( $status->id ); ?>"><?php echo esc_attr( $status->name ); ?></option>
-							<?php
-						endforeach;
-						?>
-					</select>
-					<script>
-						jQuery('#wpsc-tsacr').selectWoo({
-							allowClear: true,
-							placeholder: ""
-						});
-					</script>
 				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Ticket status after agent reply', 'supportcandy' ); ?></label>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Permissions', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Allow close ticket', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Who can close tickets. Customers can close only their own tickets, and agents also need the change status permission for the ticket.', 'supportcandy' ); ?></p>
+							<select id="wpsc-allow-close-ticket"  multiple name="allow-close-ticket[]">
+								<?php
+								foreach ( $allow_close_ticket as $key => $role ) :
+									$selected = in_array( $key, $settings['allow-close-ticket'] ) ? 'selected' : ''
+									?>
+									<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $key ); ?>"><?php echo esc_attr( $role ); ?></option>
+									<?php
+								endforeach;
+								?>
+							</select>
+							<script>jQuery('#wpsc-allow-close-ticket').selectWoo();</script>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Allow create new ticket', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Users and agent roles allowed to create new tickets.', 'supportcandy' ); ?></p>
+							<select id="wpsc-allow-create-ticket"  multiple name="allow-create-ticket[]">
+								<?php
+								foreach ( $visibility as $key => $role ) :
+									$selected = in_array( $key, $settings['allow-create-ticket'] ) ? 'selected' : ''
+									?>
+									<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $key ); ?>"><?php echo esc_attr( $role ); ?></option>
+									<?php
+								endforeach;
+								?>
+							</select>
+							<script>jQuery('#wpsc-allow-create-ticket').selectWoo();</script>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Thread email visibility', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Agent roles that can see the customer\'s email address in ticket threads and customer details. Other roles also cannot use the customer email macro.', 'supportcandy' ); ?></p>
+							<select multiple id="wpsc-select-agent-roles" name="allow-ar-thread-email[]" placeholder="search agent roles">
+								<?php
+								foreach ( $roles as $key => $role ) :
+									?>
+										<option <?php echo in_array( $key, $settings['allow-ar-thread-email'] ) ? 'selected="selected"' : ''; ?> value="<?php echo esc_attr( $key ); ?>"><?php echo esc_attr( $role['label'] ); ?></option>
+									<?php
+									endforeach;
+								?>
+							</select>
+						</div>
 					</div>
-					<select id="wpsc-tsaar" name="ticket-status-after-agent-reply">
-						<option value="0"><?php esc_attr_e( 'Do not change', 'supportcandy' ); ?></option>
-						<?php
-						foreach ( $statuses as $status ) :
-							?>
-							<option <?php selected( $status->id, $settings['ticket-status-after-agent-reply'] ); ?> value="<?php echo esc_attr( $status->id ); ?>"><?php echo esc_attr( $status->name ); ?></option>
-							<?php
-						endforeach;
-						?>
-					</select>
-					<script>
-						jQuery('#wpsc-tsaar').selectWoo({
-							allowClear: true,
-							placeholder: ""
-						});
-					</script>
 				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Close ticket status', 'supportcandy' ); ?></label>
+				<div class="wpsc-setting-group">
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Display & Search', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Reply form position', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Show the reply form above or below the ticket conversation. The newest reply is always shown next to the form.', 'supportcandy' ); ?></p>
+							<select id="wpsc-rfp" name="reply-form-position">
+								<option <?php selected( $settings['reply-form-position'], 'top' ); ?> value="top"><?php esc_attr_e( 'Top', 'supportcandy' ); ?></option>
+								<option <?php selected( $settings['reply-form-position'], 'bottom' ); ?> value="bottom"><?php esc_attr_e( 'Bottom', 'supportcandy' ); ?></option>
+							</select>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Default date format', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'PHP date format used to display dates, unless a date field has its own format set. Example: Y-m-d H:i:s.', 'supportcandy' ); ?></p>
+							<input id="wpsc-ddf" type="text" name="default-date-format" value="<?php echo esc_attr( $settings['default-date-format'] ); ?>">
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Ticket Alias', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Prefix shown before the ticket ID in the ticket title and in email notification subjects, e.g. [Ticket #123].', 'supportcandy' ); ?></p>
+							<input id="wpsc-ta" type="text" name="ticket-alice" value="<?php echo esc_attr( $settings['ticket-alice'] ); ?>">
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Select allowed search fields', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Fields checked when searching tickets in the ticket list. Select Threads to also search the text of replies.', 'supportcandy' ); ?></p>
+							<select multiple id="wpsc-select-allowed-search-fields" name="allowed-search-fields[]">
+								<option <?php echo in_array( 'threads', $settings['allowed-search-fields'] ) ? 'selected' : ''; ?> value="threads"><?php esc_attr_e( 'Threads', 'supportcandy' ); ?></option>
+								<?php
+								foreach ( WPSC_Custom_Field::$custom_fields as $cf ) {
+									if ( ! ( property_exists( $cf->type, 'is_search' ) && $cf->type::$is_search ) || $cf->field == 'usergroup' ) {
+										continue;
+									}
+									$selected = in_array( $cf->slug, $settings['allowed-search-fields'] ) ? 'selected' : '';
+									?>
+									<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $cf->slug ); ?>"><?php echo esc_attr( $cf->name ); ?></option>
+									<?php
+								}
+								?>
+							</select>
+						</div>
+						<script>
+							jQuery('#wpsc-select-agent-roles, #wpsc-select-allowed-search-fields').selectWoo({
+								allowClear: false,
+								placeholder: ""
+							});
+						</script>
 					</div>
-					<select id="wpsc-cts" name="close-ticket-status">
-						<?php
-						foreach ( $statuses as $status ) :
-							?>
-							<option <?php selected( $status->id, $settings['close-ticket-status'] ); ?> value="<?php echo esc_attr( $status->id ); ?>"><?php echo esc_attr( $status->name ); ?></option>
-							<?php
-						endforeach;
-						?>
-					</select>
-					<script>
-						jQuery('#wpsc-cts').selectWoo({
-							allowClear: true,
-							placeholder: ""
-						});
-					</script>
 				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Reply form position', 'supportcandy' ); ?></label>
-					</div>
-					<select id="wpsc-rfp" name="reply-form-position">
-						<option <?php selected( $settings['reply-form-position'], 'top' ); ?> value="top"><?php esc_attr_e( 'Top', 'supportcandy' ); ?></option>
-						<option <?php selected( $settings['reply-form-position'], 'bottom' ); ?> value="bottom"><?php esc_attr_e( 'Bottom', 'supportcandy' ); ?></option>
-					</select>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Default date format', 'supportcandy' ); ?></label>
-					</div>
-					<input id="wpsc-ddf" type="text" name="default-date-format" value="<?php echo esc_attr( $settings['default-date-format'] ); ?>">
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Ticket alice', 'supportcandy' ); ?></label>
-					</div>
-					<input id="wpsc-ta" type="text" name="ticket-alice" value="<?php echo esc_attr( $settings['ticket-alice'] ); ?>">
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Allow close ticket', 'supportcandy' ); ?></label>
-					</div>
-					<select id="wpsc-allow-close-ticket"  multiple name="allow-close-ticket[]">
-						<?php
-						foreach ( $allow_close_ticket as $key => $role ) :
-							$selected = in_array( $key, $settings['allow-close-ticket'] ) ? 'selected' : ''
-							?>
-							<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $key ); ?>"><?php echo esc_attr( $role ); ?></option>
-							<?php
-						endforeach;
-						?>
-					</select>
-					<script>jQuery('#wpsc-allow-close-ticket').selectWoo();</script>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Allow create new ticket', 'supportcandy' ); ?></label>
-					</div>
-					<select id="wpsc-allow-create-ticket"  multiple name="allow-create-ticket[]">
-						<?php
-						foreach ( $visibility as $key => $role ) :
-							$selected = in_array( $key, $settings['allow-create-ticket'] ) ? 'selected' : ''
-							?>
-							<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $key ); ?>"><?php echo esc_attr( $role ); ?></option>
-							<?php
-						endforeach;
-						?>
-					</select>
-					<script>jQuery('#wpsc-allow-create-ticket').selectWoo();</script>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Thread email visibility', 'supportcandy' ); ?></label>
-					</div>
-					<select multiple id="wpsc-select-agent-roles" name="allow-ar-thread-email[]" placeholder="search agent roles">
-						<?php
-						foreach ( $roles as $key => $role ) :
-							?>
-								<option <?php echo in_array( $key, $settings['allow-ar-thread-email'] ) ? 'selected="selected"' : ''; ?> value="<?php echo esc_attr( $key ); ?>"><?php echo esc_attr( $role['label'] ); ?></option>
-							<?php
-							endforeach;
-						?>
-					</select>
-				</div>
-				<div class="wpsc-input-group">
-					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Select allowed search fields', 'supportcandy' ); ?></label>
-					</div>
-					<select multiple id="wpsc-select-allowed-search-fields" name="allowed-search-fields[]">
-						<option <?php echo in_array( 'threads', $settings['allowed-search-fields'] ) ? 'selected' : ''; ?> value="threads"><?php esc_attr_e( 'Threads', 'supportcandy' ); ?></option>
-						<?php
-						foreach ( WPSC_Custom_Field::$custom_fields as $cf ) {
-							if ( ! ( property_exists( $cf->type, 'is_search' ) && $cf->type::$is_search ) || $cf->field == 'usergroup' ) {
-								continue;
-							}
-							$selected = in_array( $cf->slug, $settings['allowed-search-fields'] ) ? 'selected' : '';
-							?>
-							<option <?php echo esc_attr( $selected ); ?> value="<?php echo esc_attr( $cf->slug ); ?>"><?php echo esc_attr( $cf->name ); ?></option>
-							<?php
-						}
-						?>
-					</select>
-				</div>
-				<script>
-					jQuery('#wpsc-select-agent-roles, #wpsc-select-allowed-search-fields').selectWoo({
-						allowClear: false,
-						placeholder: ""
-					});
-				</script>
 				<?php do_action( 'wpsc_gs_general' ); ?>
 				<input type="hidden" name="action" value="wpsc_set_gs_general">
 				<input type="hidden" name="_ajax_nonce" value="<?php echo esc_attr( wp_create_nonce( 'wpsc_set_gs_general' ) ); ?>">

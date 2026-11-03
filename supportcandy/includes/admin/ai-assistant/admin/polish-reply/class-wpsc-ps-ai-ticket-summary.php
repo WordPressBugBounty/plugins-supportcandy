@@ -155,7 +155,7 @@ if ( ! class_exists( 'WPSC_PS_AI_Ticket_Summary' ) ) :
 					'customer'     => $current_user->customer->id,
 					'ticket'       => $ticket_id,
 					'provider'     => $ai_settings['provider'],
-					'model'        => $ai_settings['model'] ?? 'gpt-4o-mini',
+					'model'        => $ai_settings['model'] ?? WPSC_PS_AI_OpenAI::MODEL_LOW,
 					'feature'      => 'ticket_summary',
 					'tokens'       => $summary['tokens'],
 					'prompt'       => 'Generate ticket summary for ticket ID ' . $ticket_id,

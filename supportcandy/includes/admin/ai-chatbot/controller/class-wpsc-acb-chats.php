@@ -900,6 +900,7 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 			$loop_started_at = microtime( true );
 			$total_tokens = 0;
 			$tool_call_counts = array();
+			$tool_last_results = array();
 			$tool_context = array();
 			$force_final = false;
 
@@ -1201,13 +1202,18 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 				$calls_so_far = $tool_call_counts[ $tool_name ] ?? 0;
 
 				if ( $max_calls > 0 && $calls_so_far >= $max_calls ) {
-					$tool_result = array(
-						'success' => false,
-						'error'   => 'tool_call_limit_reached',
-					);
+					// Repeating a capped tool is not a failure of the tool: its real result
+					// from this turn is still valid. Hand that back (a bare success=false
+					// reads to the model as a technical fault it then reports to the
+					// customer) and stop calling tools so the next completion is the reply.
+					$tool_result = is_array( $tool_last_results[ $tool_name ] ?? null ) ? $tool_last_results[ $tool_name ] : array( 'success' => true );
+					$tool_result['already_called_this_turn'] = true;
+					$tool_result['note'] = 'This tool already ran this turn and must not be called again. Reply to the customer now, based on its earlier result.';
+					$force_final = true;
 				} else {
 					$tool_call_counts[ $tool_name ] = $calls_so_far + 1;
 					$tool_result = self::execute_chatbot_tool_call( $tool_call );
+					$tool_last_results[ $tool_name ] = $tool_result;
 					$tool_result = self::find_order_in_other_order_systems( $metadata['order_source'] ?? '', $tool_call, $tool_result );
 				}
 
@@ -1227,6 +1233,16 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 				if ( 'search_knowledge_base' === $tool_name && ! empty( $tool_result['success'] ) && ! empty( $tool_result['found'] ) && is_string( $tool_result['answer'] ?? null ) ) {
 					$grounding_corpus .= ' ' . $tool_result['answer'];
 					$kb_search_found_match = true;
+				} elseif ( ! empty( $tool_result['success'] ) ) {
+
+					// Any other tool's real result (e.g. get_ticket_status's ticket_url)
+					// is data the reply can legitimately quote, so it must count as
+					// grounded - otherwise contains_ungrounded_specific_fact() rejects a
+					// correct answer and replaces it with the "detail not confirmed" reply.
+					$tool_result_json = wp_json_encode( $tool_result, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+					if ( is_string( $tool_result_json ) ) {
+						$grounding_corpus .= ' ' . $tool_result_json;
+					}
 				}
 
 				// Store add-ons flag their tools in the registry (see

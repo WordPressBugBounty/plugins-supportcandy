@@ -37,7 +37,7 @@ if ( ! class_exists( 'WPSC_Current_User_Profile' ) ) :
 				<div class="wpsc-tff wpsc-xs-12 wpsc-sm-12 wpsc-md-12 wpsc-lg-12">
 					<div class="wpsc-up-container">
 						<div class="wpsc-up-picture img">
-							<?php echo get_avatar( $current_user->customer->email, 50 ); ?>
+							<?php WPSC_Functions::print_avatar( $current_user->customer->name, $current_user->customer->email, $current_user->customer->id, 50 ); ?>
 						</div>
 						<div class="wpsc-up-info">
 							<div class="wpsc-up-name"><?php echo esc_attr( $current_user->customer->name ); ?></div>

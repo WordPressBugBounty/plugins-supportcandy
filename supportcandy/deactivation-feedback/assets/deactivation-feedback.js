@@ -21,27 +21,38 @@ jQuery(function () {
 
 		jQuery('#psm-dfr-reasons').empty();
 
-		jQuery('#psm-dfr-note').val('');
+		jQuery('#psm-dfr-note')
+			.val('')
+			.attr('placeholder', window.PSM_DFR.i18n.note_placeholder);
 
 		jQuery('#psm-dfr-submit')
 			.prop('disabled', false)
 			.text('Submit & Deactivate');
 
-		jQuery.each(plugin.reasons, function (value, label) {
-			jQuery('#psm-dfr-reasons').append(
-				'<div>' +
-					'<label>' +
-					'<input type="radio" name="psm_dfr_reason" value="' +
-					value +
-					'"> ' +
-					label +
-					'</label>' +
-					'</div>'
-			);
+		jQuery.each(plugin.reasons, function (value, reason) {
+			const row = jQuery('<div>');
+			const label = jQuery('<label>');
+			const input = jQuery('<input type="radio" name="psm_dfr_reason">').val(value);
+
+			label.append(input, document.createTextNode(' ' + reason.label));
+			row.append(label);
+			jQuery('#psm-dfr-reasons').append(row);
 		});
 
 		jQuery('#psm-dfr-modal').fadeIn(150);
 	}
+
+	/**
+	 * Update the note placeholder to match the selected reason.
+	 */
+	jQuery(document).on('change', 'input[name="psm_dfr_reason"]', function () {
+		const reason = currentPlugin.reasons[jQuery(this).val()];
+
+		jQuery('#psm-dfr-note').attr(
+			'placeholder',
+			reason.note_placeholder || window.PSM_DFR.i18n.note_placeholder
+		);
+	});
 
 	/**
 	 * Close modal.
@@ -106,7 +117,16 @@ jQuery(function () {
 		const note = jQuery('#psm-dfr-note').val();
 
 		if ('' === reason) {
-			window.alert('Please select a reason.');
+			window.alert(window.PSM_DFR.i18n.select_reason);
+
+			return;
+		}
+
+		if (
+			currentPlugin.reasons[reason].note_required &&
+			note.trim().length < 10
+		) {
+			window.alert(window.PSM_DFR.i18n.note_required);
 
 			return;
 		}

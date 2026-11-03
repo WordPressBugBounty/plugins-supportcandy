@@ -40,92 +40,174 @@ if ( ! class_exists( 'WPSC_RA_Logs' ) ) :
 					<form action="#" onsubmit="return false;" class="wpsc-ra-custom-filter">
 						<div class="wpsc-setting-section-body">
 
-							<div class="wpsc-ra-filter-container">
-								<div class="wpsc-filter-container">
-									<div class="wpsc-filter-item" style="min-width: 200px;">
-										<select name="wpsc-customer" id="wpsc-customer" class="wpsc-input-filter">
-											<?php
-											if ( isset( $customer ) && $customer->id ) {
-												?>
-												<option value="<?php echo intval( $customer->id ); ?>"><?php echo esc_attr( $customer->name ); ?></option>
-												<?php
-											}
-											?>
-										</select>
-									</div>
-									<div class="wpsc-filter-item" style="min-width: 250px;">
-										<div class="wpsc-input-close-group">
-											<input 
-											type="text" 
-											id="wpsc-ra-date-picker" 
-											name="wpsc-ra-date-picker"
-											placeholder="<?php esc_attr_e( 'Start To End', 'supportcandy' ); ?>"
-											value="" 
-											autocomplete="off"/>
-											<span onclick="wpsc_clear_date(this);"><?php WPSC_Icons::get( 'times' ); ?></span>
-										</div>
-									</div>
-									<div class="wpsc-filter-submit">
-										<button type="button" class="wpsc-button normal primary" onclick="wpsc_get_activity_logs()"><?php esc_attr_e( 'Apply', 'supportcandy' ); ?></button>
-										<div class="wpsc-filter-actions" style="margin-left: 5px;">
-											<span class="wpsc-link">
-												<a href="<?php echo esc_url( admin_url( 'admin.php?page=wpsc-recent-activities' ) ); ?>"><?php echo esc_attr__( 'Reset', 'supportcandy' ); ?></a>
-											</span>
-										</div>
-									</div>
-								</div>
-							</div>
-							
-							<table class="wpsc_recent_activities">
-								<thead class="wpsc-ra-logs-thead">
-									<tr class="wpsc-ra-logs-tr">
-										<th class="wpsc-ra-logs-th"></th>
-									</tr>
-								</thead>
-							</table>
-							
-							<script>
-								function wpsc_get_activity_logs(){
-									
-									date_range = jQuery('#wpsc-ra-date-picker').val();
-									customer = jQuery('#wpsc-customer').val();
+							<div class="wpsc-ra-toolbar">
 
-									jQuery('.wpsc_recent_activities').dataTable({
-										processing: true,
-										serverSide: true,
-										serverMethod: 'post',
-										ajax: { 
-											url: supportcandy.ajax_url,
-											data: {
-												'action': 'wpsc_get_recent_activities',
-												date_range,
-												customer,
-												'_ajax_nonce': '<?php echo esc_attr( wp_create_nonce( 'wpsc_get_recent_activities' ) ); ?>'
-											}
+								<div class="wpsc-ra-toolbar-item">
+									<label><?php esc_attr_e( 'Duration', 'supportcandy' ); ?></label>
+									<select id="wpsc-ra-duration-filter">
+										<option value="all" selected="selected"><?php esc_attr_e( 'All time', 'supportcandy' ); ?></option>
+										<option value="today"><?php esc_attr_e( 'Today', 'supportcandy' ); ?></option>
+										<option value="yesterday"><?php esc_attr_e( 'Yesterday', 'supportcandy' ); ?></option>
+										<option value="this-week"><?php esc_attr_e( 'This Week', 'supportcandy' ); ?></option>
+										<option value="last-week"><?php esc_attr_e( 'Last Week', 'supportcandy' ); ?></option>
+										<option value="last-30-days"><?php esc_attr_e( 'Last 30 Days', 'supportcandy' ); ?></option>
+										<option value="this-month"><?php esc_attr_e( 'This Month', 'supportcandy' ); ?></option>
+										<option value="last-month"><?php esc_attr_e( 'Last Month', 'supportcandy' ); ?></option>
+										<option value="custom"><?php esc_attr_e( 'Custom', 'supportcandy' ); ?></option>
+									</select>
+								</div>
+
+								<div class="wpsc-ra-toolbar-item">
+									<label><?php esc_attr_e( 'User', 'supportcandy' ); ?></label>
+									<select id="wpsc-customer">
+										<?php
+										if ( isset( $customer ) && $customer->id ) {
+											?>
+											<option value="<?php echo intval( $customer->id ); ?>" selected="selected"><?php echo esc_attr( $customer->name ); ?></option>
+											<?php
+										}
+										?>
+									</select>
+								</div>
+
+								<div class="wpsc-ra-toolbar-item wpsc-ra-from-date-filter" style="display:none;">
+									<label><?php esc_attr_e( 'From', 'supportcandy' ); ?></label>
+									<input type="text" id="wpsc-ra-from-date" placeholder="YYYY-MM-DD" autocomplete="off" />
+								</div>
+
+								<div class="wpsc-ra-toolbar-item wpsc-ra-to-date-filter" style="display:none;">
+									<label><?php esc_attr_e( 'To', 'supportcandy' ); ?></label>
+									<input type="text" id="wpsc-ra-to-date" placeholder="YYYY-MM-DD" autocomplete="off" />
+								</div>
+
+								<div class="wpsc-ra-toolbar-item wpsc-ra-apply-filter" style="display:none;">
+									<button type="button" class="wpsc-button normal primary" onclick="wpsc_get_activity_logs();">
+										<?php esc_attr_e( 'Apply Filter', 'supportcandy' ); ?>
+									</button>
+								</div>
+
+								<div class="wpsc-ra-toolbar-item wpsc-ra-toolbar-reset">
+									<button type="button" class="wpsc-button normal secondary" id="wpsc-ra-reset-filter">
+										<?php esc_attr_e( 'Reset', 'supportcandy' ); ?>
+									</button>
+								</div>
+
+							</div>
+
+							<div id="wpsc-ra-timeline" class="wpsc-ra-timeline"></div>
+							<div class="wpsc-ra-loader" style="display:none;"></div>
+							<div class="wpsc-ra-empty" style="display:none;"><?php esc_attr_e( 'No activities found.', 'supportcandy' ); ?></div>
+							<div class="wpsc-ra-load-more" style="display:none;">
+								<button type="button" class="wpsc-button normal secondary" onclick="wpsc_get_activity_logs( wpsc_ra_page + 1 );"><?php esc_attr_e( 'Load more', 'supportcandy' ); ?></button>
+							</div>
+
+							<script>
+								var wpsc_ra_page = 1;
+								var wpsc_ra_xhr = null;
+								function wpsc_get_activity_logs( page ){
+
+									page = page || 1;
+									var timeline = jQuery('#wpsc-ra-timeline');
+									if ( page === 1 ) {
+										timeline.html('');
+										jQuery('.wpsc-ra-empty').hide();
+									}
+									if ( wpsc_ra_xhr ) {
+										wpsc_ra_xhr.abort();
+									}
+									jQuery('.wpsc-ra-load-more').hide();
+									jQuery('.wpsc-ra-loader').html(supportcandy.loader_html).show();
+
+									wpsc_ra_xhr = jQuery.post(
+										supportcandy.ajax_url,
+										{
+											action: 'wpsc_get_recent_activities',
+											page_no: page,
+											from_date: jQuery('#wpsc-ra-from-date').val(),
+											to_date: jQuery('#wpsc-ra-to-date').val(),
+											customer: jQuery('#wpsc-customer').val(),
+											_ajax_nonce: '<?php echo esc_attr( wp_create_nonce( 'wpsc_get_recent_activities' ) ); ?>'
 										},
-										'columns': [
-											{ data: 'log' },
-										],
-										'bDestroy': true,
-										'searching': false,
-										'ordering': false,
-										'bLengthChange': false,
-										pageLength: 20,
-										columnDefs: [ 
-											{ targets: '_all', className: 'dt-left' },
-										],
-										language: supportcandy.translations.datatables
+										function( res ) {
+											jQuery('.wpsc-ra-loader').hide().html('');
+											wpsc_ra_page = page;
+											// Items of the same day may span two pages, so append to an existing day group when there is one.
+											jQuery.each( res.items, function( i, item ) {
+												var day = timeline.children('.wpsc-ra-day[data-date="' + item.date_key + '"]');
+												if ( ! day.length ) {
+													day = jQuery('<div class="wpsc-ra-day"><div class="wpsc-ra-day-label"></div><ul class="wpsc-ra-day-items"></ul></div>').attr('data-date', item.date_key);
+													day.find('.wpsc-ra-day-label').text(item.date_label);
+													timeline.append(day);
+												}
+												day.find('.wpsc-ra-day-items').append(item.html);
+											});
+											if ( page === 1 && ! timeline.children().length ) {
+												jQuery('.wpsc-ra-empty').show();
+											}
+											if ( res.has_more ) {
+												jQuery('.wpsc-ra-load-more').show();
+											}
+										}
+									).fail( function( xhr, status ) {
+										if ( status !== 'abort' ) {
+											jQuery('.wpsc-ra-loader').hide().html('');
+										}
 									});
 								}
+								function wpsc_ra_format_date( d ) {
+									return d.getFullYear() + '-' + String( d.getMonth() + 1 ).padStart( 2, '0' ) + '-' + String( d.getDate() ).padStart( 2, '0' );
+								}
+								function wpsc_ra_duration_range( duration ) {
+									// Site's today, so presets match the timezone the server filters in.
+									var now = new Date( <?php echo intval( wp_date( 'Y' ) ); ?>, <?php echo intval( wp_date( 'n' ) ) - 1; ?>, <?php echo intval( wp_date( 'j' ) ); ?> );
+									var y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+									var monday = d + ( now.getDay() === 0 ? -6 : 1 - now.getDay() );
+									var ranges = {
+										'today': [ new Date( y, m, d ), new Date( y, m, d ) ],
+										'yesterday': [ new Date( y, m, d - 1 ), new Date( y, m, d - 1 ) ],
+										'this-week': [ new Date( y, m, monday ), new Date( y, m, monday + 6 ) ],
+										'last-week': [ new Date( y, m, monday - 7 ), new Date( y, m, monday - 1 ) ],
+										'last-30-days': [ new Date( y, m, d - 29 ), new Date( y, m, d ) ],
+										'this-month': [ new Date( y, m, 1 ), new Date( y, m + 1, 0 ) ],
+										'last-month': [ new Date( y, m - 1, 1 ), new Date( y, m, 0 ) ]
+									};
+									if ( ! ranges[ duration ] ) {
+										return [ '', '' ];
+									}
+									return ranges[ duration ].map( wpsc_ra_format_date );
+								}
 								jQuery(document).ready(function() {
-									
+
 									wpsc_get_activity_logs();
 
-									jQuery('#wpsc-ra-date-picker').flatpickr({
-										mode: "range",
-										maxDate: "today",
-										dateFormat: "Y-m-d",
-									})
+									jQuery('#wpsc-ra-from-date, #wpsc-ra-to-date').flatpickr({
+										dateFormat: 'Y-m-d',
+										maxDate: '<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>',
+										allowInput: true
+									});
+
+									jQuery('#wpsc-ra-duration-filter').on('change', function(){
+										var duration = jQuery(this).val();
+										var isCustom = duration === 'custom';
+										jQuery('.wpsc-ra-from-date-filter, .wpsc-ra-to-date-filter, .wpsc-ra-apply-filter').toggle( isCustom );
+										if ( isCustom ) {
+											return;
+										}
+										var range = wpsc_ra_duration_range( duration );
+										jQuery('#wpsc-ra-from-date').val( range[0] );
+										jQuery('#wpsc-ra-to-date').val( range[1] );
+										wpsc_get_activity_logs();
+									});
+
+									jQuery('#wpsc-customer').on('change', function(){
+										wpsc_get_activity_logs();
+									});
+
+									jQuery('#wpsc-ra-reset-filter').on('click', function(){
+										jQuery('#wpsc-customer').val(null).trigger('change.select2');
+										jQuery('#wpsc-ra-duration-filter').val('all').trigger('change');
+										window.history.replaceState( {}, null, '<?php echo esc_url_raw( admin_url( 'admin.php?page=wpsc-recent-activities' ) ); ?>' );
+									});
 
 									jQuery('select#wpsc-customer').selectWoo({
 										ajax: {
@@ -158,7 +240,8 @@ if ( ! class_exists( 'WPSC_RA_Logs' ) ) :
 										},
 										escapeMarkup: function (markup) { return markup; }, // let our custom formatter work
 										minimumInputLength: 1,
-										placeholder:'<?php esc_attr_e( 'Select customers or agents', 'supportcandy' ); ?>'
+										allowClear: true,
+										placeholder:'<?php esc_attr_e( 'All users', 'supportcandy' ); ?>'
 									});
 								});
 							</script>
@@ -184,34 +267,37 @@ if ( ! class_exists( 'WPSC_RA_Logs' ) ) :
 				wp_send_json_error( 'Unauthorized request!', 401 );
 			}
 
-			$search     = isset( $_POST['search'] ) && isset( $_POST['search']['value'] ) ? sanitize_text_field( wp_unslash( $_POST['search']['value'] ) ) : '';
-			$draw       = isset( $_POST['draw'] ) ? intval( $_POST['draw'] ) : 1;
-			$start      = isset( $_POST['start'] ) ? intval( $_POST['start'] ) : 1;
-			$rowperpage = isset( $_POST['length'] ) ? intval( $_POST['length'] ) : 20;
-			$page_no    = ( $start / $rowperpage ) + 1;
+			$page_no    = isset( $_POST['page_no'] ) && intval( $_POST['page_no'] ) > 0 ? intval( $_POST['page_no'] ) : 1;
+			$rowperpage = 20;
 
-			$date_range = isset( $_POST['date_range'] ) ? sanitize_text_field( wp_unslash( $_POST['date_range'] ) ) : array();
-			$date_range = ! empty( $date_range ) ? explode( 'to', $date_range ) : array();
+			$from_date = isset( $_POST['from_date'] ) ? sanitize_text_field( wp_unslash( $_POST['from_date'] ) ) : '';
+			$from_date = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $from_date ) ? $from_date : '';
+			$to_date   = isset( $_POST['to_date'] ) ? sanitize_text_field( wp_unslash( $_POST['to_date'] ) ) : '';
+			$to_date   = preg_match( '/^\d{4}-\d{2}-\d{2}$/', $to_date ) ? $to_date : '';
+			$date_range = $from_date || $to_date ? array( $from_date ? $from_date : '1970-01-01', $to_date ? $to_date : wp_date( 'Y-m-d' ) ) : array();
 
 			$customer_id = isset( $_POST['customer'] ) && intval( $_POST['customer'] ) ? intval( $_POST['customer'] ) : 'all';
 
-			$now = new DateTime();
-			$data = array();
-			$log_str = '';
-			$logs = self::get_activity_logs( $rowperpage, $page_no, $customer_id, $date_range );
+			$now       = new DateTime();
+			$tz        = wp_timezone();
+			$today     = wp_date( 'Y-m-d', null, $tz );
+			$yesterday = wp_date( 'Y-m-d', strtotime( '-1 day' ), $tz );
+			$items     = array();
+			$logs      = self::get_activity_logs( $rowperpage, $page_no, $customer_id, $date_range );
 
 			foreach ( $logs['results'] as $log ) {
-				$log_str = '';
-				$time_ago = WPSC_Functions::date_interval_highest_unit_ago( $log->date_created->diff( $now ) );
+				$log_str   = '';
+				$icon      = '';
+				$ticket_a  = '<a href="' . admin_url( 'admin.php?page=wpsc-tickets&section=ticket-list&id=' . esc_attr( $log->ticket->id ) ) . '">#' . $log->ticket->id . ' ' . esc_html( $log->ticket->subject ) . '</a>';
 				if ( $log->type == 'report' ) {
-					$log_str = '<span class="wpsc-ra-log-desc">' . esc_html( $log->customer->name ) . ' created a ticket <a href="' . admin_url( 'admin.php?page=wpsc-tickets&section=ticket-list&id=' . esc_attr( $log->ticket->id ) ) . '">#' . $log->ticket->id . ' ' . esc_html( $log->ticket->subject ) . '</a></span>
-								<span class="wpsc-ra-log-time">' . $time_ago . '</span>';
+					$icon    = 'plus-square';
+					$log_str = esc_html( $log->customer->name ) . ' created a ticket ' . $ticket_a;
 				} elseif ( $log->type == 'reply' ) {
-					$log_str = '<span class="wpsc-ra-log-desc">' . esc_html( $log->customer->name ) . ' replied to ticket <a href="' . admin_url( 'admin.php?page=wpsc-tickets&section=ticket-list&id=' . esc_attr( $log->ticket->id ) ) . '">#' . $log->ticket->id . ' ' . esc_html( $log->ticket->subject ) . '</a></span>
-								<span class="wpsc-ra-log-time">' . $time_ago . '</span>';
+					$icon    = 'reply';
+					$log_str = esc_html( $log->customer->name ) . ' replied to ticket ' . $ticket_a;
 				} elseif ( $log->type == 'note' ) {
-					$log_str = '<span class="wpsc-ra-log-desc">' . esc_html( $log->customer->name ) . ' added a note to ticket <a href="' . admin_url( 'admin.php?page=wpsc-tickets&section=ticket-list&id=' . esc_attr( $log->ticket->id ) ) . '">#' . $log->ticket->id . ' ' . esc_html( $log->ticket->subject ) . '</a></span>
-								<span class="wpsc-ra-log-time">' . $time_ago . '</span>';
+					$icon    = 'notes';
+					$log_str = esc_html( $log->customer->name ) . ' added a note to ticket ' . $ticket_a;
 				} elseif ( $log->type == 'log' ) {
 					if ( ! $log->customer->id ) {
 						continue;
@@ -223,23 +309,46 @@ if ( ! class_exists( 'WPSC_RA_Logs' ) ) :
 						if ( ! $cf ) {
 							continue;
 						}
-						$log_str = '<span class="wpsc-ra-log-desc">' . $cf->type::print_activity( $cf, $log, $body, '0' ) . '</span>
-								<span class="wpsc-ra-log-time">' . $time_ago . '</span>';
+						$icon    = 'edit';
+						$log_str = $cf->type::print_activity( $cf, $log, $body, '0' );
 					}
 				}
-				$data[] = array(
-					'log' => '<div class="wpsc-ra-user-details">
-								<div class="wpsc-ra-avatar">' . get_avatar( $log->customer->email, 35 ) . '</div>
-								<div class="wpsc-ra-log-details">' . $log_str . '</div>
-							</div>',
+				if ( ! $log_str ) {
+					continue;
+				}
+
+				$timestamp = $log->date_created->getTimestamp();
+				$date_key  = wp_date( 'Y-m-d', $timestamp, $tz );
+				if ( $date_key == $today ) {
+					$date_label = esc_attr__( 'Today', 'supportcandy' );
+				} elseif ( $date_key == $yesterday ) {
+					$date_label = esc_attr__( 'Yesterday', 'supportcandy' );
+				} else {
+					$date_label = wp_date( 'l, ' . get_option( 'date_format' ), $timestamp, $tz );
+				}
+				$time_ago = WPSC_Functions::date_interval_highest_unit_ago( $log->date_created->diff( $now ) );
+
+				ob_start();
+				WPSC_Icons::get( $icon );
+				$icon_html = ob_get_clean();
+
+				$items[] = array(
+					'date_key'   => $date_key,
+					'date_label' => $date_label,
+					'html'       => '<li class="wpsc-ra-item wpsc-ra-type-' . esc_attr( $log->type ) . '">
+								<span class="wpsc-ra-marker">' . $icon_html . '</span>
+								<div class="wpsc-ra-card">
+									<div class="wpsc-ra-avatar">' . WPSC_Functions::get_avatar( $log->customer->name, $log->customer->email, $log->customer->id, 32 ) . '</div>
+									<div class="wpsc-ra-log-desc">' . $log_str . '</div>
+									<span class="wpsc-ra-log-time" title="' . esc_attr( $time_ago ) . '">' . esc_html( wp_date( get_option( 'time_format' ), $timestamp, $tz ) ) . '</span>
+								</div>
+							</li>',
 				);
 			}
 
 			$response = array(
-				'draw'                 => intval( $draw ),
-				'iTotalRecords'        => $logs['total_items'],
-				'iTotalDisplayRecords' => $logs['total_items'],
-				'data'                 => $data,
+				'items'    => $items,
+				'has_more' => $page_no * $rowperpage < $logs['total_items'],
 			);
 
 			wp_send_json( $response );
@@ -301,16 +410,19 @@ if ( ! class_exists( 'WPSC_RA_Logs' ) ) :
 				);
 			}
 
+			// Picked dates are in the site timezone while date_created is stored in UTC.
+			$date_between = array();
 			if ( $date_range ) {
 				$from_date = trim( $date_range[0] );
 				$to_date = isset( $date_range[1] ) ? trim( $date_range[1] ) : $from_date;
+				$date_between = array(
+					WPSC_Functions::get_utc_date_str( $from_date . ' 00:00:00' ),
+					WPSC_Functions::get_utc_date_str( $to_date . ' 23:59:59' ),
+				);
 				$meta_query[0][] = array(
 					'slug'    => 'date_created',
 					'compare' => 'BETWEEN',
-					'val'     => array(
-						$from_date . ' 00:00:00',
-						$to_date . ' 23:59:59',
-					),
+					'val'     => $date_between,
 				);
 			}
 
@@ -353,16 +465,11 @@ if ( ! class_exists( 'WPSC_RA_Logs' ) ) :
 					);
 				}
 
-				if ( $date_range ) {
-					$from_date = trim( $date_range[0] );
-					$to_date = isset( $date_range[1] ) ? trim( $date_range[1] ) : $from_date;
+				if ( $date_between ) {
 					$log_meta[0][] = array(
 						'slug'    => 'date_created',
 						'compare' => 'BETWEEN',
-						'val'     => array(
-							$from_date . ' 00:00:00',
-							$to_date . ' 23:59:59',
-						),
+						'val'     => $date_between,
 					);
 				}
 			}

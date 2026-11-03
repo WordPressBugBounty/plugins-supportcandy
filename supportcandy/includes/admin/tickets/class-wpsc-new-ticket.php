@@ -61,6 +61,7 @@ if ( ! class_exists( 'WPSC_New_Ticket' ) ) :
 			$current_user  = WPSC_Current_User::$current_user;
 			$gs            = get_option( 'wpsc-gs-general' );
 			$is_created_as = false;
+			$customer      = null;
 
 			if ( isset( $_POST['create_as_email'] ) && isset( $_POST['create_as_name'] ) ) :
 
@@ -133,7 +134,7 @@ if ( ! class_exists( 'WPSC_New_Ticket' ) ) :
 						<span class="extra-info"><?php echo esc_attr( $cf->extra_info ); ?></span>
 						<div style="display:flex; flex-direction:column; width:100%;">
 							<select class="create-as">
-								<option value="<?php $current_user->customer->id; ?>">
+								<option value="<?php echo esc_attr( $current_user->customer->id ); ?>">
 									<?php
 									/* translators: %1$s: Name, %2$s: Email Address */
 									printf( esc_attr__( '%1$s (%2$s)', 'supportcandy' ), esc_attr( $current_user->customer->name ), esc_attr( $current_user->customer->email ) );
@@ -482,11 +483,11 @@ if ( ! class_exists( 'WPSC_New_Ticket' ) ) :
 
 			$data = apply_filters( 'wpsc_create_ticket_data', array(), $cfs, false );
 
-			// Seperate description from $data.
+			// Separate description from $data.
 			$description = $data['description'];
 			unset( $data['description'] );
 
-			// Seperate description attachments from $data.
+			// Separate description attachments from $data.
 			$description_attachments = $data['description_attachments'];
 			unset( $data['description_attachments'] );
 

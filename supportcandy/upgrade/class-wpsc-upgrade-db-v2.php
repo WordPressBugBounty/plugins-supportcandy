@@ -18,7 +18,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 			add_action( 'admin_menu', array( __CLASS__, 'load_admin_menus' ), 11 );
 			add_action( 'admin_enqueue_scripts', 'wpsc_upgrade_enqueue_scripts' );
 
-			// register custom post typs for upgrade.
+			// register custom post types for upgrade.
 			add_action( 'init', 'wpsc_upgrade_register_post_type' );
 
 			// check compatibility.
@@ -196,7 +196,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 		}
 
 		/**
-		 * Check v3 compatiblity of current installation
+		 * Check v3 compatibility of current installation
 		 *
 		 * @return void
 		 */
@@ -2675,7 +2675,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 			// reply form position.
 			$position = get_option( 'wpsc_reply_form_position' );
 			$gs['reply-form-position'] = $position == 1 ? 'top' : 'bottom';
-			// ticket alice.
+			// ticket alias.
 			$gs['ticket-alice'] = get_option( 'wpsc_ticket_alice' );
 			// allow to create new tickets.
 			$allow_ct = get_option( 'wpsc_allow_to_create_ticket' );
@@ -3984,7 +3984,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 
 			update_option( 'wpsc-st-rules', $new_rules );
 
-			// Shehdule existing ticket.
+			// Schedule existing ticket.
 			$general = get_option( 'wpsc-st-general-settings' );
 			$general['schedule-existing'] = get_option( 'wpsc_schedule_ticket_btn', $general['schedule-existing'] );
 			update_option( 'wpsc-st-general-settings', $general );
@@ -4521,14 +4521,14 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 			}
 
 			$string_translations = get_option( 'wpsc-string-translation' );
-			// Importing Print ticket gneneral setting.
+			// Importing Print ticket general setting.
 			$settings = get_option( 'wpsc-pt-general-settings' );
 			$settings['thankyou-page-button']       = get_option( 'wpsc_print_th_btn_setting', $settings['thankyou-page-button'] );
 			$settings['button-label']               = get_option( 'wpsc_print_btn_lbl', $settings['button-label'] );
 			$settings['allow-print-to-customer']    = get_option( 'wpsc_print_cust_btn_setting', $settings['allow-print-to-customer'] );
 			update_option( 'wpsc-pt-general-settings', $settings );
 
-			// Importing Print ticket templete setting.
+			// Importing Print ticket template setting.
 			$temp_settings = get_option( 'wpsc-pt-template-settings' );
 			$header = wpsc_upgrade_macros( get_option( 'wpsc_print_ticket_header', $temp_settings['header']['text'] ) );
 			$body = wpsc_upgrade_macros( get_option( 'wpsc_print_ticket_body', $temp_settings['body']['text'] ) );
@@ -5075,7 +5075,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 				}
 			}
 
-			// import addtional recepients usergroup.
+			// import additional recipients usergroup.
 			if ( $installed_addons[7]['is_installed'] ) {
 				$ug_map = get_option( 'wpsc_upgrade_ug_term_id_map' );
 				$u_groups = array_filter(

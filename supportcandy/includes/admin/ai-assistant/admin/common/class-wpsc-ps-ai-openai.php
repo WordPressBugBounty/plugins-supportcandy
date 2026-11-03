@@ -9,6 +9,15 @@ if ( ! class_exists( 'WPSC_PS_AI_OpenAI' ) ) :
 	final class WPSC_PS_AI_OpenAI {
 
 		/**
+		 * Model tiers, lowest to highest cost. The low tier is the default model, and the
+		 * mid/pro tiers are what resolve_retry_model() escalates to on a retry. The GPT-4o and
+		 * GPT-4.1 models used before these are retired by OpenAI on January 14, 2027.
+		 */
+		const MODEL_LOW = 'gpt-6-luna';
+		const MODEL_MID = 'gpt-6.1-terra';
+		const MODEL_PRO = 'gpt-6.1-sol';
+
+		/**
 		 * Mark a training file as failed with an error message
 		 *
 		 * @param string $api_key API key for authentication.
@@ -111,10 +120,67 @@ if ( ! class_exists( 'WPSC_PS_AI_OpenAI' ) ) :
 				case 1:
 					return $model;
 				case 2:
-					return 'gpt-4.1-mini';
+					return self::MODEL_MID;
 				default:
-					return 'gpt-4.1';
+					return self::MODEL_PRO;
 			}
+		}
+
+		/**
+		 * Reasoning settings for a model, or null for a model that does not reason.
+		 *
+		 * The GPT-6 models reason before they answer, and those reasoning tokens are drawn from
+		 * max_output_tokens - left on the default effort, a model can spend the whole budget and
+		 * return no text at all (status "incomplete"). So effort is set as low as each model
+		 * allows, and each model rejects the values it does not support (a 400 error):
+		 * - the low and mid tiers accept 'none' (no reasoning);
+		 * - every other GPT-6 model needs at least 'low'.
+		 * Models that do not reason (GPT-4o, GPT-4.1) reject a reasoning parameter altogether.
+		 *
+		 * @param string $model Model name.
+		 * @return array|null Value for the request's "reasoning" parameter.
+		 */
+		public static function reasoning_config( string $model ) {
+
+			$model = strtolower( $model );
+
+			if ( in_array( $model, array( self::MODEL_LOW, self::MODEL_MID ), true ) ) {
+				return array( 'effort' => 'none' );
+			}
+
+			if ( 0 === strpos( $model, 'gpt-6' ) ) {
+				return array( 'effort' => 'low' );
+			}
+
+			return null;
+		}
+
+		/**
+		 * Model-dependent parameters for a Responses API request: the model, its reasoning
+		 * effort, the output token limit (with room for reasoning on models that cannot turn it
+		 * off), and the sampling temperature, which reasoning models reject (a 400 error) and
+		 * so is only sent to models that do not reason.
+		 *
+		 * @param string     $model       Model used for this attempt.
+		 * @param int        $max_tokens  Tokens wanted for the reply itself.
+		 * @param float|null $temperature Sampling temperature, or null to leave the default.
+		 * @return array Request keys to merge into the request body.
+		 */
+		public static function request_params( string $model, int $max_tokens, $temperature = null ): array {
+
+			$params    = array( 'model' => $model );
+			$reasoning = self::reasoning_config( $model );
+			$headroom  = 0;
+
+			if ( $reasoning ) {
+				$params['reasoning'] = $reasoning;
+				$headroom            = 'none' === $reasoning['effort'] ? 0 : 512;
+			} elseif ( null !== $temperature ) {
+				$params['temperature'] = $temperature;
+			}
+
+			$params['max_output_tokens'] = $max_tokens + $headroom;
+			return $params;
 		}
 
 		/**

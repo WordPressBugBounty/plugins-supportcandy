@@ -18,6 +18,9 @@ if ( ! class_exists( 'WPSC_EN_User_Reg_OTP' ) ) :
 			add_action( 'wp_ajax_wpsc_get_en_user_reg_otp', array( __CLASS__, 'get_settings' ) );
 			add_action( 'wp_ajax_wpsc_set_en_user_reg_otp', array( __CLASS__, 'set_settings' ) );
 			add_action( 'wp_ajax_wpsc_reset_en_user_reg_otp', array( __CLASS__, 'reset_settings' ) );
+
+			// sample values for preview.
+			add_filter( 'wpsc_en_preview_sample_values', array( __CLASS__, 'preview_sample_values' ), 10, 2 );
 		}
 
 		/**
@@ -52,20 +55,13 @@ if ( ! class_exists( 'WPSC_EN_User_Reg_OTP' ) ) :
 
 			<div class="wpsc-setting-header">
 				<h2><?php esc_attr_e( 'User Registration OTP', 'supportcandy' ); ?></h2>
+				<?php WPSC_Functions::docs_button( 'https://supportcandy.net/docs/user-registration-otp/' ); ?>
 			</div>
 			<div class="wpsc-setting-section-body">
 				<form action="#" onsubmit="return false;" class="wpsc-frm-en-user-reg-otp">
-					<div class="wpsc-dock-container">
-						<?php
-						printf(
-							/* translators: Click here to see the documentation */
-							esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-							'<a href="https://supportcandy.net/docs/user-registration-otp/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-						);
-						?>
-					</div>
 					<div class="wpsc-input-group">
 						<div class="label-container"><label for=""><?php esc_attr_e( 'Subject', 'supportcandy' ); ?></label></div>
+						<p class="wpsc-input-desc"><?php esc_attr_e( 'Subject of the email that sends a one-time password (OTP) to a user registering through the SupportCandy registration form. Macros like {{otp}} work here too.', 'supportcandy' ); ?></p>
 						<?php
 						$subject = $settings['subject'] ? WPSC_Translations::get( 'wpsc-user-otp-subject', stripslashes( $settings['subject'] ) ) : stripslashes( $settings['subject'] );
 						?>
@@ -75,6 +71,7 @@ if ( ! class_exists( 'WPSC_EN_User_Reg_OTP' ) ) :
 						<div class="label-container">
 							<label for=""><?php esc_attr_e( 'Body', 'supportcandy' ); ?></label>
 						</div>
+						<p class="wpsc-input-desc"><?php esc_attr_e( 'Content of the registration OTP email. Include {{otp}} so the user receives the code; the available macros are listed below.', 'supportcandy' ); ?></p>
 						<div class="textarea-container ">
 							<div class = "wpsc_tinymce_editor_btns">
 								<div class="inner-container">
@@ -152,6 +149,14 @@ if ( ! class_exists( 'WPSC_EN_User_Reg_OTP' ) ) :
 						class="wpsc-button normal primary margin-right"
 						onclick="wpsc_set_en_user_reg_otp(this);">
 						<?php esc_attr_e( 'Submit', 'supportcandy' ); ?></button>
+					<?php
+					WPSC_EN_Settings_TN::print_preview_button(
+						array(
+							'form'    => '.wpsc-frm-en-user-reg-otp',
+							'context' => 'user-reg-otp',
+						)
+					);
+					?>
 					<button 
 						class="wpsc-button normal secondary"
 						onclick="wpsc_reset_en_user_reg_otp(this, '<?php echo esc_attr( wp_create_nonce( 'wpsc_reset_en_user_reg_otp' ) ); ?>');">
@@ -160,6 +165,29 @@ if ( ! class_exists( 'WPSC_EN_User_Reg_OTP' ) ) :
 			</div>
 			<?php
 			wp_die();
+		}
+
+		/**
+		 * Sample macro values for email preview
+		 *
+		 * @param array  $values - sample values.
+		 * @param string $context - preview context.
+		 * @return array
+		 */
+		public static function preview_sample_values( $values, $context ) {
+
+			if ( $context != 'user-reg-otp' ) {
+				return $values;
+			}
+
+			return array(
+				'{{otp}}'       => '482915',
+				'{{username}}'  => 'janedoe',
+				'{{firstname}}' => 'Jane',
+				'{{lastname}}'  => 'Doe',
+				'{{fullname}}'  => 'Jane Doe',
+				'{{email}}'     => 'jane.doe@example.com',
+			);
 		}
 
 		/**

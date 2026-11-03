@@ -148,7 +148,7 @@ if ( ! class_exists( 'WPSC_DF_Additional_Recipients' ) ) :
 		public static $has_macro = true;
 
 		/**
-		 * Set whether fields of this custom field type is applicalbe for search on ticket list page.
+		 * Set whether fields of this custom field type is applicable for search on ticket list page.
 		 *
 		 * @var boolean
 		 */
@@ -213,7 +213,7 @@ if ( ! class_exists( 'WPSC_DF_Additional_Recipients' ) ) :
 		/**
 		 * Add ticket search compatibility for fields of this custom field type.
 		 *
-		 * @param array  $sql - Array of sql peices that can be joined later.
+		 * @param array  $sql - Array of sql pieces that can be joined later.
 		 * @param array  $filter - User filter.
 		 * @param array  $custom_fields - Custom fields array applicable for search.
 		 * @param string $search - search string.
@@ -304,7 +304,7 @@ if ( ! class_exists( 'WPSC_DF_Additional_Recipients' ) ) :
 		 *
 		 * @param array   $data - Array of values to to stored in ticket in an insert function.
 		 * @param array   $custom_fields - Array containing all applicable custom fields indexed by unique custom field types.
-		 * @param boolean $is_my_profile - Whether it or not it is created from my-profile. This function is used by create ticket as well as my-profile. Due to customer fields handling is done same way, this flag gives apportunity to identify where it being called.
+		 * @param boolean $is_my_profile - Whether it or not it is created from my-profile. This function is used by create ticket as well as my-profile. Due to customer fields handling is done same way, this flag gives opportunity to identify where it being called.
 		 * @return array
 		 */
 		public static function set_create_ticket_data( $data, $custom_fields, $is_my_profile ) {
@@ -428,6 +428,7 @@ if ( ! class_exists( 'WPSC_DF_Additional_Recipients' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Extra info', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Help text shown with the field in the ticket form.', 'supportcandy' ); ?></p>
 					<input name="extra_info" type="text" value="<?php echo esc_attr( $cf->extra_info ); ?>" autocomplete="off" />
 				</div>
 				<?php
@@ -441,6 +442,7 @@ if ( ! class_exists( 'WPSC_DF_Additional_Recipients' ) ) :
 							<?php esc_attr_e( 'Placeholder', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Hint text shown inside the empty input.', 'supportcandy' ); ?></p>
 					<input type="text" name="placeholder_text" value="<?php echo esc_attr( $cf->placeholder_text ); ?>" autocomplete="off">
 				</div>
 				<?php

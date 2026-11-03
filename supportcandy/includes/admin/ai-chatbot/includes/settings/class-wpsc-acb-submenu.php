@@ -66,9 +66,9 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 					<div class="wpsc-setting-header">
 						<h2><?php esc_attr_e( 'AI Chatbot Sessions', 'supportcandy' ); ?></h2>
 					</div>
-					<div class="wpsc-setting-section-body"></div>
+					<div class="wpsc-setting-section-body wpsc-acb-sessions-body"></div>
 					<script>
-						function get_ai_chatbot_sessions() {
+						function get_ai_chatbot_sessions(openSessionId) {
 							jQuery(".wpsc-setting-section-body").html(supportcandy.loader_html);
 							jQuery.ajax({
 								url: supportcandy.ajax_url,
@@ -79,6 +79,12 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 								},
 								success: function(response) {
 									jQuery(".wpsc-setting-section-body").html(response);
+									if (openSessionId) {
+										wpsc_view_session_detailed_info(
+											openSessionId,
+											'<?php echo esc_attr( wp_create_nonce( 'wpsc_view_session_detailed_info' ) ); ?>'
+										);
+									}
 								},
 								error: function(xhr, status, error) {
 									console.error('AJAX error:', error);
@@ -88,11 +94,8 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 						jQuery(document).ready(function() {
 							var sessionId = new URLSearchParams(window.location.search).get('session_id');
 							if (sessionId && !isNaN(parseInt(sessionId, 10))) {
-								wpsc_view_session_detailed_info(
-									parseInt(sessionId, 10),
-									'<?php echo esc_attr( wp_create_nonce( 'wpsc_view_session_detailed_info' ) ); ?>'
-								);
-							}else {
+								get_ai_chatbot_sessions(parseInt(sessionId, 10));
+							} else {
 								get_ai_chatbot_sessions();
 							}
 						});
@@ -248,7 +251,7 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 					}
 				}
 
-				$url = '-';
+				$url = '';
 				if ( $session->ticket_id ) {
 					$url = '<a href="' . esc_url( WPSC_Functions::get_ticket_url( $session->ticket_id->id, 0 ) ) . '" target="_blank">' . esc_attr( $session->ticket_id->id ) . '</a>';
 				}
@@ -258,7 +261,7 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 					'subject'       => $subject,
 					'name'          => $visitors_name,
 					'status'        => ucfirst( WPSC_ACB_Status::get_badge( $session->status ) ),
-					'reaction'      => $session->reaction ? WPSC_ACB_Reaction::get_badge( $session->reaction ) : '-',
+					'reaction'      => $session->reaction ? WPSC_ACB_Reaction::get_badge( $session->reaction ) : '',
 					'token_count'   => $session->token_count ? intval( $session->token_count ) : 0,
 					'ticket'        => $url,
 					'last_activity' => $session->last_activity ? wp_date( 'M d, Y h:i A', ( $session->last_activity )->setTimezone( wp_timezone() )->getTimestamp() ) : '-',
@@ -353,11 +356,24 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 							<a href="#" class="button button-secondary"><?php esc_attr_e( '← Back to Sessions', 'supportcandy' ); ?></a>
 						</div>
 						<div class="wpsc-acb-session-info">
+							<button type="button" class="wpsc-acb-close" title="<?php esc_attr_e( 'Close', 'supportcandy' ); ?>" aria-label="<?php esc_attr_e( 'Close', 'supportcandy' ); ?>">&times;</button>
 							<h3><span class="wpsc-acb-info-icon" aria-hidden="true">💬</span><?php esc_attr_e( 'Session Information', 'supportcandy' ); ?></h3>
 							<div class="wpsc-acb-subject">
 								<label><?php esc_attr_e( 'Subject', 'supportcandy' ); ?></label>
 								<span><?php echo esc_html( $subject ); ?></span>
 							</div>
+							<details class="wpsc-acb-more">
+							<summary>
+								<span class="wpsc-acb-header-summary">
+									<span class="wpsc-acb-header-name"><?php echo esc_html( $visitors_name ); ?></span>
+									<?php echo wp_kses_post( WPSC_ACB_Status::get_badge( $session->status ) ); ?>
+									<?php echo $session->reaction ? wp_kses_post( WPSC_ACB_Reaction::get_badge( $session->reaction ) ) : ''; ?>
+									<?php if ( WPSC_ACB_Status::HANDOFF == $session->status && $session->ticket_id ) : ?>
+										<span class="wpsc-acb-header-ticket"><?php esc_attr_e( 'Ticket', 'supportcandy' ); ?> #<?php echo wp_kses_post( $ticket_url ); ?></span>
+									<?php endif; ?>
+								</span>
+								<span class="wpsc-acb-more-label"><?php esc_attr_e( 'More details', 'supportcandy' ); ?></span>
+							</summary>
 							<div class="wpsc-acb-info-grid">
 								<div class="wpsc-acb-info-item">
 									<label><?php esc_attr_e( 'Name', 'supportcandy' ); ?></label>
@@ -390,6 +406,7 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 									<span><?php echo esc_html( $created_at ); ?></span>
 								</div>
 							</div>
+							</details>
 						</div>
 						<div class="wpsc-acb-chat-container">
 							<?php
@@ -428,6 +445,10 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 						jQuery(document).ready(function() {
 							jQuery('.wpsc-acb-back a').on('click', function(e) {
 								e.preventDefault();
+								if (jQuery('.wpsc-acb-split').length) {
+									wpsc_close_session_detailed_info();
+									return;
+								}
 								get_ai_chatbot_sessions();
 								window.history.replaceState({}, null, 'admin.php?page=wpsc-ai-chatbot');
 							});
@@ -460,6 +481,10 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 				$default_rowperpage = 20;
 			}
 			?>
+			<div class="wpsc-acb-split">
+			<div class="wpsc-acb-split-list">
+			<details class="wpsc-acb-filters">
+			<summary><?php esc_attr_e( 'Filters', 'supportcandy' ); ?></summary>
 			<div class="wpsc-acb-toolbar">
 
 				<div class="wpsc-acb-toolbar-item">
@@ -520,15 +545,14 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 					</button>
 				</div>
 
-				<div class="wpsc-acb-toolbar-item wpsc-acb-refresh-ai-session-logs">
-					<button type="button" class="wpsc-button normal secondary" id="wpsc-acb-refresh-ai-session-logs">
-						<?php esc_attr_e( 'Refresh', 'supportcandy' ); ?>
-					</button>
-				</div>
-
+			</div>
+			</details>
+			<div class="wpsc-acb-search-row">
+				<input type="search" id="wpsc-session-filter-search" placeholder="<?php esc_attr_e( 'Search sessions', 'supportcandy' ); ?>" aria-label="<?php esc_attr_e( 'Search sessions', 'supportcandy' ); ?>" autocomplete="off" />
+				<button type="button" class="wpsc-button normal secondary wpsc-acb-refresh-ai-session-logs" id="wpsc-acb-refresh-ai-session-logs" title="<?php esc_attr_e( 'Refresh', 'supportcandy' ); ?>" aria-label="<?php esc_attr_e( 'Refresh', 'supportcandy' ); ?>">&#8635;</button>
 			</div>
 			<div id="wpsc-session-list">
-				<table class="wpsc_session_info_list wp-list-table widefat">
+				<table class="wpsc_session_info_list wpsc-ticket-list-tbl">
 					<thead>
 						<tr>
 							<th><?php esc_attr_e( 'ID', 'supportcandy' ); ?></th>
@@ -542,6 +566,14 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 						</tr>
 					</thead>
 				</table>
+			</div>
+			</div>
+			<div class="wpsc-acb-split-detail" aria-live="polite">
+				<div class="wpsc-acb-split-empty">
+					<span class="wpsc-acb-split-empty-icon" aria-hidden="true">💬</span>
+					<p><?php esc_attr_e( 'Select a session to view the conversation', 'supportcandy' ); ?></p>
+				</div>
+			</div>
 			</div>
 			<script>
 				function normalizeDateStringForFilter(inputValue) {
@@ -643,7 +675,6 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 						processing: true,
 						serverSide: true,
 						serverMethod: 'post',
-						scrollX: true,
 						ajax: { 
 							url: supportcandy.ajax_url,
 							data: {
@@ -666,6 +697,7 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 							{ data: 'last_activity'},
 						],
 						'bDestroy': true,
+						'search': { search: jQuery('#wpsc-session-filter-search').val() || '' },
 						'searching': true,
 						'ordering': true,
 						'order': [[7, 'desc']],
@@ -734,9 +766,21 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 						normalizeDateStringForFilter(jQuery('#wpsc-message-to-date').val())
 					);
 
-					jQuery('#wpsc-session-filter-search').on('keyup', function() {
+					// Whole row opens the session, same as the ticket list; links inside the row keep their own action.
+					jQuery('#wpsc-session-list').on('click', 'tbody tr', function(e) {
+						if (jQuery(e.target).closest('a, .wpsc-link').length) {
+							return;
+						}
+						jQuery(this).find('.wpsc-link').first().trigger('click');
+					});
+
+					var searchTimer = null;
+					jQuery('#wpsc-session-filter-search').on('input', function() {
 						var searchTerm = jQuery(this).val();
-						jQuery('table.wpsc_session_info_list').DataTable().search(searchTerm).draw();
+						clearTimeout(searchTimer);
+						searchTimer = setTimeout(function() {
+							jQuery('table.wpsc_session_info_list').DataTable().search(searchTerm).draw();
+						}, 300);
 					});
 
 					jQuery('#wpsc-message-status-filter').on('change', function(){
@@ -807,9 +851,11 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 					});
 
 					jQuery('#wpsc-acb-refresh-ai-session-logs').on('click', function(){
-						var status = jQuery(this).val();
+						var status = jQuery('#wpsc-message-status-filter').val();
 						var reaction = jQuery('#wpsc-message-reaction-filter').val();
-						load_session_info_list(status, reaction);
+						var fromDate = normalizeDateStringForFilter(jQuery('#wpsc-message-from-date').val());
+						var toDate = normalizeDateStringForFilter(jQuery('#wpsc-message-to-date').val());
+						load_session_info_list(status, reaction, fromDate, toDate);
 					});
 				});
 			</script>

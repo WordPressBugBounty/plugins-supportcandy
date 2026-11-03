@@ -77,15 +77,6 @@ if ( ! class_exists( 'WPSC_Dashboard_Widgets_Setting' ) ) :
 			$dashboard_widgets = get_option( 'wpsc-dashboard-widgets', array() );
 			ob_start(); ?>
 
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/dashboard-widgets/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<?php
 			$enabled_count = 0;
 			foreach ( $dashboard_widgets as $widget ) {

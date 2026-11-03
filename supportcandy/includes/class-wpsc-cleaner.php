@@ -547,9 +547,9 @@ if ( ! class_exists( 'WPSC_Cleaner' ) ) :
 		}
 
 		/**
-		 * Delete all terms of given texonomy
+		 * Delete all terms of given taxonomy
 		 *
-		 * @param string $taxonomy_name - texonomy name.
+		 * @param string $taxonomy_name - taxonomy name.
 		 * @return void
 		 */
 		public static function wpsc_upgrade_delete_all_terms( $taxonomy_name ) {

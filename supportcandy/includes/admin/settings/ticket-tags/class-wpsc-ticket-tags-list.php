@@ -43,17 +43,8 @@ if ( ! class_exists( 'WPSC_Ticket_Tags_List' ) ) :
 			// Whether the "Tags" filter is enabled in agent ticket list, so "View tickets" actually filters by tag.
 			$atl_filter_items       = get_option( 'wpsc-atl-filter-items', array() );
 			$is_tags_filter_allowed = in_array( 'tags', $atl_filter_items, true );
-			$tags_filter_notice     = esc_js( wpsc__( 'The "Tags" filter is not enabled in the ticket list, so this link will show all tickets instead of tickets with this tag. Go to Ticket List settings > Agent ticket list > Filter items and add "Tags" to fix this.', 'supportcandy' ) );
+			$tags_filter_notice     = esc_js( wpsc__( 'The "Tags" filter is not enabled in the ticket list, so this link will show all tickets instead of tickets with this tag. Go to Ticket List Settings > Agent ticket list > Filter items and add "Tags" to fix this.', 'supportcandy' ) );
 			?>
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-				/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/tags/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<table class="wpsc-ticket-tags wpsc-setting-tbl">
 				<thead>
 					<tr>
@@ -145,26 +136,30 @@ if ( ! class_exists( 'WPSC_Ticket_Tags_List' ) ) :
 						<label for=""><?php echo esc_attr( wpsc__( 'Name', 'supportcandy' ) ); ?></label>
 						<span class="required-char">*</span>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Tag name shown on tickets.', 'supportcandy' ); ?></p>
 					<input name="name" type="text" autocomplete="off">
 				</div>
 				<div data-type="textfield" data-required="false" class="wpsc-input-group description">
 					<div class="label-container">
 						<label for="">
-							<?php echo esc_attr( wpsc__( 'Description', 'wpsc-usergroup' ) ); ?>
+							<?php echo esc_attr( wpsc__( 'Description', 'supportcandy' ) ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Optional note about the tag, shown only in the tags list.', 'supportcandy' ); ?></p>
 					<input name="description" type="text" id="description" class="wpsc_textfield" autocomplete="off"/>
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Text color of the tag.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" name="color" value=<?php echo esc_attr( $general['color'] ); ?> />
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Background color of the tag.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" name="bg-color" value=<?php echo esc_attr( $general['bg-color'] ); ?> />
 				</div>
 				<script>jQuery('.wpsc-color-picker').wpColorPicker();</script>
@@ -276,6 +271,7 @@ if ( ! class_exists( 'WPSC_Ticket_Tags_List' ) ) :
 						<label for=""><?php echo esc_attr( wpsc__( 'Name', 'supportcandy' ) ); ?></label>
 						<span class="required-char">*</span>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Tag name shown on tickets.', 'supportcandy' ); ?></p>
 					<input name="name" type="text" value="<?php echo esc_attr( $tag->name ); ?>" autocomplete="off">
 				</div>
 				</div>
@@ -285,18 +281,21 @@ if ( ! class_exists( 'WPSC_Ticket_Tags_List' ) ) :
 							<?php echo esc_attr( wpsc__( 'Description', 'supportcandy' ) ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Optional note about the tag, shown only in the tags list.', 'supportcandy' ); ?></p>
 					<input name="description" type="text" id="description" class="wpsc_textfield" autocomplete="off"  value="<?php echo esc_attr( $tag->description ); ?>"/>
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Text color of the tag.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" name="color" value="<?php echo esc_attr( $tag->color ); ?>" />
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Background color of the tag.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" name="bg-color" value="<?php echo esc_attr( $tag->bg_color ); ?>" />
 				</div>
 

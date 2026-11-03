@@ -43,8 +43,8 @@ if ( ! class_exists( 'WPSC_Framework' ) ) :
 		 */
 		public static function print_snippets() {
 
-			// Check load scripts setting to load script on perticular page.
-			if ( ! is_admin() && ! WPSC_Functions::is_load_scripts_page() ) {
+			// Check load scripts setting to load script on particular page.
+			if ( ! WPSC_Functions::is_print_footer_page() ) {
 				return;
 			}
 			?>
@@ -74,8 +74,8 @@ if ( ! class_exists( 'WPSC_Framework' ) ) :
 		 */
 		public static function js_events() {
 
-			// Check load scripts setting to load script on perticular page.
-			if ( ! is_admin() && ! WPSC_Functions::is_load_scripts_page() ) {
+			// Check load scripts setting to load script on particular page.
+			if ( ! WPSC_Functions::is_print_footer_page() ) {
 				return;
 			}
 			?>
@@ -151,8 +151,8 @@ if ( ! class_exists( 'WPSC_Framework' ) ) :
 		 */
 		public static function dynamic_css() {
 
-			// Check load scripts setting to load script on perticular page.
-			if ( ! is_admin() && ! WPSC_Functions::is_load_scripts_page() ) {
+			// Check load scripts setting to load script on particular page.
+			if ( ! WPSC_Functions::is_print_footer_page() ) {
 				return;
 			}
 
@@ -185,8 +185,12 @@ if ( ! class_exists( 'WPSC_Framework' ) ) :
 					background-color: <?php echo esc_attr( $general['main-background-color'] ); ?> !important;
 					border: 1px solid <?php echo esc_attr( $general['primary-color'] ); ?> !important;
 					color: <?php echo esc_attr( $general['main-text-color'] ); ?>;
-				} 
-				.wpsc-humbargar, 
+				}
+				.wpsc-auth-container .auth-inner-container {
+					background-color: <?php echo esc_attr( $general['main-background-color'] ); ?>;
+					border: 1px solid <?php echo esc_attr( $general['primary-color'] ); ?>;
+				}
+				.wpsc-humbargar,
 				.wpsc-humbargar-title {
 					color: #fff !important;
 				}
@@ -259,6 +263,9 @@ if ( ! class_exists( 'WPSC_Framework' ) ) :
 				.wpsc-widget-header h2 {
 					color: <?php echo esc_attr( $individual_ticket['widget-header-text-color'] ); ?>;
 				}
+				.wpsc-it-widget:not(.wpsc-itw-ticket-summary) {
+					border-color: color-mix(in srgb, <?php echo esc_attr( $individual_ticket['widget-body-text-color'] ); ?> 9%, <?php echo esc_attr( $individual_ticket['widget-body-bg-color'] ); ?>);
+				}
 				.wpsc-widget-body {
 					background-color: <?php echo esc_attr( $individual_ticket['widget-body-bg-color'] ); ?>;
 					color: <?php echo esc_attr( $individual_ticket['widget-body-text-color'] ); ?>;
@@ -307,6 +314,12 @@ if ( ! class_exists( 'WPSC_Framework' ) ) :
 					border: 1px solid <?php echo esc_attr( $general['primary-color'] ); ?> !important;
 					background-color: #fff !important;
 					color: <?php echo esc_attr( $general['primary-color'] ); ?> !important;
+				}
+
+				.wpsc-it-thread-view-btn.active {
+					background-color: <?php echo esc_attr( $general['primary-color'] ); ?> !important;
+					border-color: <?php echo esc_attr( $general['primary-color'] ); ?> !important;
+					color: #fff !important;
 				}
 
 				/* Links */
@@ -412,17 +425,18 @@ if ( ! class_exists( 'WPSC_Framework' ) ) :
 			$localizations['translations']['incorrect_login']       = esc_attr__( 'Incorrect username or password!', 'supportcandy' );
 			$localizations['translations']['incorrect_password']    = esc_attr__( 'Incorrect password!', 'supportcandy' );
 			$localizations['translations']['unsername_unavailable'] = esc_attr__( 'Username is already taken!', 'supportcandy' );
-			$localizations['translations']['email_unavailable']    = esc_attr__( 'Email is already taken or not allowed!', 'supportcandy' );
+			$localizations['translations']['email_unavailable']     = esc_attr__( 'Email is already taken or not allowed!', 'supportcandy' );
 			$localizations['translations']['incorrect_email']       = esc_attr__( 'Incorrect email address!', 'supportcandy' );
 			$localizations['translations']['copy_url']              = esc_attr__( 'Ticket URL copied!', 'supportcandy' );
 			$localizations['translations']['invalidEmail']          = esc_attr__( 'Invalid email address!', 'supportcandy' );
-			$localizations['translations']['customer_delete_warn'] = esc_attr__( 'Deleting a customer will permanently remove all associated customer information and tickets!', 'supportcandy' );
-			$localizations['translations']['req_term_cond']           = esc_attr__( 'Please accept terms and conditions!', 'supportcandy' );
-			$localizations['translations']['req_gdpr']           = esc_attr__( 'Please accept GDPR policy!', 'supportcandy' );
-			$localizations['translations']['delete_permanently'] = esc_attr__( 'Deleting a ticket will permanently remove all associated information and cannot be undone!', 'supportcandy' );
-			$localizations['translations']['block_notifications'] = esc_attr__( 'Blocking notifications will stop all email alerts for this ticket.', 'supportcandy' );
+			$localizations['translations']['customer_delete_warn']  = esc_attr__( 'Deleting a customer will permanently remove all associated customer information and tickets!', 'supportcandy' );
+			$localizations['translations']['req_term_cond']         = esc_attr__( 'Please accept terms and conditions!', 'supportcandy' );
+			$localizations['translations']['req_gdpr']              = esc_attr__( 'Please accept GDPR policy!', 'supportcandy' );
+			$localizations['translations']['delete_permanently']    = esc_attr__( 'Deleting a ticket will permanently remove all associated information and cannot be undone!', 'supportcandy' );
+			$localizations['translations']['block_notifications']   = esc_attr__( 'Are you sure you want to block notifications for this ticket? If you proceed, email notifications will no longer be sent to the customer, other recipients, or agents for this ticket.', 'supportcandy' );
 			$localizations['translations']['unblock_notifications'] = esc_attr__( 'Unblocking notifications will resume email alerts for this ticket.', 'supportcandy' );
-			$localizations['translations']['unauthorized_value'] = esc_attr__( 'Unauthorized value!', 'supportcandy' );
+			$localizations['translations']['unauthorized_value']    = esc_attr__( 'Unauthorized value!', 'supportcandy' );
+			$localizations['translations']['invalid_otp']           = esc_attr__( 'Invalid verification code. Please try again.', 'supportcandy' );
 			return $localizations;
 		}
 
@@ -433,8 +447,8 @@ if ( ! class_exists( 'WPSC_Framework' ) ) :
 		 */
 		public static function js_frontend() {
 
-			// Check load scripts setting to load script on perticular page.
-			if ( ! is_admin() && ! WPSC_Functions::is_load_scripts_page() ) {
+			// Check load scripts setting to load script on particular page.
+			if ( ! WPSC_Functions::is_print_footer_page() ) {
 				return;
 			}
 			?>
@@ -453,6 +467,10 @@ if ( ! class_exists( 'WPSC_Framework' ) ) :
 		 * @return void
 		 */
 		public static function js_backend() {
+
+			if ( ! WPSC_Functions::is_print_footer_page() ) {
+				return;
+			}
 			?>
 			<script>
 				<?php do_action( 'wpsc_js_backend' ); ?>

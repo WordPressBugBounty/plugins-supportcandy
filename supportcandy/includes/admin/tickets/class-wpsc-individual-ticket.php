@@ -51,7 +51,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 
 		/**
 		 * Widget HTML displayed in two places, sidebar and body to maintain responsive behaviour.
-		 * By loading their HTML only once, we have optmized load time here.
+		 * By loading their HTML only once, we have optimized load time here.
 		 *
 		 * @var string
 		 */
@@ -498,7 +498,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 		}
 
 		/**
-		 * Action bar where verious actions like refresh, close, duplicate, etc. are available
+		 * Action bar where various actions like refresh, close, duplicate, etc. are available
 		 *
 		 * @return void
 		 */
@@ -665,78 +665,14 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 						jQuery('.wpsc-shortcode-container').html('<div class="wpsc-auth-container"><div class="auth-inner-container"></div></div>');
 						jQuery('.auth-inner-container').html(supportcandy.loader_html);
 						var data = { action: 'wpsc_get_guest_sign_in' };
-						jQuery.post(supportcandy.ajax_url, data, function (res) {
+						jQuery.post(supportcandy.ajax_url, data).done(function (res) {
 							if (typeof(res) == "object") {
-								alert(supportcandy.translations.something_wrong);
-								window.location.reload();
+								wpsc_auth_show_error(jQuery('.auth-inner-container').empty(), wpsc_auth_error_message(res));
 							} else {
 								jQuery('.auth-inner-container').html(res);
 							}
-						});
-					}
-
-					/**
-					 * Send login OTP
-					 *
-					 * @return void
-					 */
-					function wpsc_authenticate_guest_login(el) {
-
-						var dataform = new FormData(jQuery(el).closest('form')[0]);
-
-						var email_address = dataform.get('email_address').trim();
-						if ( ! email_address ) {
-							alert(supportcandy.translations.req_fields_missing);
-							return;
-						}
-
-						if (!validateEmail(email_address)) {
-							alert(supportcandy.translations.incorrect_email);
-							return;
-						}
-
-						jQuery(el).text(supportcandy.translations.please_wait);
-						jQuery.ajax({
-							url: supportcandy.ajax_url,
-							type: 'POST',
-							data: dataform,
-							processData: false,
-							contentType: false
-						}).done(function (res) {
-							if (typeof(res) == "object") {
-								alert(supportcandy.translations.something_wrong);
-								wpsc_get_guest_sign_in();
-							} else {
-								jQuery('.auth-inner-container').html(res);
-							}
-						}).fail(function (res) {
-							alert(supportcandy.translations.something_wrong);
-							window.location.reload();
-						});
-					}
-
-					/**
-					 * Confirm guest login auth
-					 *
-					 * @return void
-					 */
-					function wpsc_confirm_guest_login(el) {
-
-						jQuery('.auth-inner-container').html(supportcandy.loader_html);
-						var dataform = new FormData(jQuery(el).closest('form')[0]);
-						jQuery.ajax({
-							url: supportcandy.ajax_url,
-							type: 'POST',
-							data: dataform,
-							processData: false,
-							contentType: false
-						}).done(function (res) {
-							if (res.isSuccess == 1) {
-								window.location.reload();
-							} else {
-								alert(supportcandy.translations.something_wrong);
-								wpsc_get_guest_sign_in();
-							}
+						}).fail(function (xhr) {
+							wpsc_auth_show_error(jQuery('.auth-inner-container').empty(), wpsc_auth_error_message(xhr));
 						});
 					}
 				</script>
@@ -793,6 +729,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			?>
 			<div class="wpsc-it-body-item wpsc-it-reply-section-container">
 				<form action="#" class="wpsc-reply-section" onsubmit="return false;">
+					<div class="wpsc-it-reply-error" style="display:none; color:#d63638; margin-bottom:10px;" role="alert"></div>
 					<textarea class="wpsc_textarea" id="description"></textarea>
 					<?php
 					if ( $advanced['allow-cc'] ) :
@@ -900,22 +837,6 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 
 						</div>
 					</div>
-					<?php
-					$recaptcha = get_option( 'wpsc-recaptcha-settings' );
-					if ( $recaptcha['captcha-provider'] === 'google-recaptcha' && $recaptcha['recaptcha-version'] == 3 && $recaptcha['recaptcha-site-key'] && $recaptcha['recaptcha-secret-key'] ) {
-						?>
-						<script src="https://www.google.com/recaptcha/api.js?render=<?php echo esc_attr( $recaptcha['recaptcha-site-key'] ); ?>"></script> <?php // phpcs:ignore ?>
-						<?php
-					}
-					if ( $recaptcha['captcha-provider'] === 'cloudflare-turnstile' && $recaptcha['cloudflare-site-key'] && $recaptcha['cloudflare-secret-key'] ) {
-						?>
-						<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script> <?php // phpcs:ignore ?>
-						<div class="wpsc-tff turnstile wpsc-xs-12 wpsc-sm-12 wpsc-md-12 wpsc-lg-12 required wpsc-visible" data-cft="turnstile">
-							<div class="cf-turnstile" data-sitekey="<?php echo esc_attr( $recaptcha['cloudflare-site-key'] ); ?>"></div>
-						</div>
-						<?php
-					}
-					?>
 				</form>
 			</div>
 			<script>
@@ -923,6 +844,43 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 				WPSC_Text_Editor::print_editor_init_scripts( 'description', 'wpsc-description' );
 				do_action( 'wpsc_js_it_functions' );
 				?>
+
+				/**
+				 * Lock submit buttons while reply/note request is in flight
+				 */
+				function wpsc_it_submit_start() {
+					if (jQuery('.wpsc-it-editor-submit').first().prop('disabled')) return false;
+					jQuery('.wpsc-it-reply-error').hide().empty();
+					jQuery('.wpsc-it-editor-submit').each(function () {
+						var el = jQuery(this);
+						el.data('wpsc-label', el.html()).prop('disabled', true).text('<?php echo esc_js( __( 'Sending…', 'supportcandy' ) ); ?>');
+					});
+					return true;
+				}
+
+				/**
+				 * Request failed: keep editor text and draft, show error and allow retry
+				 */
+				function wpsc_it_submit_fail(res) {
+					var msg = supportcandy.translations.something_wrong;
+					var data = res && res.responseJSON ? res.responseJSON : res;
+					if (data && typeof data.data === 'string' && data.data) {
+						msg = data.data;
+					}
+					if (res && res.status === 0) {
+						msg = '<?php echo esc_js( __( 'Network error. Please check your connection and try again.', 'supportcandy' ) ); ?>';
+					} else if (res && (res.status === 401 || res.status === 403)) {
+						msg = '<?php echo esc_js( __( 'Your session has expired or you are not authorized. Please reload the page and try again.', 'supportcandy' ) ); ?>';
+					}
+					jQuery('.wpsc-it-editor-submit').each(function () {
+						var el = jQuery(this);
+						if (el.data('wpsc-label') !== undefined) {
+							el.html(el.data('wpsc-label'));
+						}
+						el.prop('disabled', false);
+					});
+					jQuery('.wpsc-it-reply-error').text(msg).show();
+				}
 
 				/**
 				* add new reply to ticket 
@@ -946,7 +904,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 					dataform.append('is_editor', isWPSCEditor);
 					dataform.append('action', 'wpsc_it_add_reply');
 					dataform.append('_ajax_nonce', supportcandy.nonce);
-					jQuery('.wpsc-body').html(supportcandy.loader_html);
+					if (!wpsc_it_submit_start()) return;
 					jQuery.ajax({
 						url: supportcandy.ajax_url,
 						type: 'POST',
@@ -954,9 +912,15 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 						processData: false,
 						contentType: false
 					}).done(function (res) {
+						if (res && res.success === false) {
+							wpsc_it_submit_fail(res);
+							return;
+						}
 						wpsc_clear_saved_draft_reply(ticket_id);
 						wpsc_run_ajax_background_process();
 						wpsc_after_ticket_reply(ticket_id);
+					}).fail(function (xhr) {
+						wpsc_it_submit_fail(xhr);
 					});
 				}
 
@@ -981,7 +945,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 					dataform.append('is_editor', isWPSCEditor);
 					dataform.append('action', 'wpsc_it_add_note');
 					dataform.append('_ajax_nonce', supportcandy.nonce);
-					jQuery('.wpsc-body').html(supportcandy.loader_html);
+					if (!wpsc_it_submit_start()) return;
 					jQuery.ajax({
 						url: supportcandy.ajax_url,
 						type: 'POST',
@@ -989,9 +953,15 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 						processData: false,
 						contentType: false
 					}).done(function (res) {
+						if (res && res.success === false) {
+							wpsc_it_submit_fail(res);
+							return;
+						}
 						wpsc_clear_saved_draft_reply(ticket_id);
 						wpsc_get_individual_ticket(ticket_id);
 						wpsc_run_ajax_background_process();
+					}).fail(function (xhr) {
+						wpsc_it_submit_fail(xhr);
 					});
 				}
 
@@ -1019,7 +989,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 					dataform.append('is_editor', isWPSCEditor);
 					dataform.append('action', 'wpsc_it_reply_and_close');
 					dataform.append('_ajax_nonce', nonce);
-					jQuery('.wpsc-body').html(supportcandy.loader_html);
+					if (!wpsc_it_submit_start()) return;
 					jQuery.ajax({
 						url: supportcandy.ajax_url,
 						type: 'POST',
@@ -1027,11 +997,17 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 						processData: false,
 						contentType: false
 					}).done(function (res) {
+						if (res && res.success === false) {
+							wpsc_it_submit_fail(res);
+							return;
+						}
 						wpsc_clear_saved_draft_reply(ticket_id);
 						wpsc_run_ajax_background_process();
 						wpsc_after_ticket_reply(ticket_id);
 						wpsc_after_close_ticket(ticket_id);
 						if ( jQuery.isFunction(jQuery.fn.wpsc_get_ticket_list) ) { wpsc_get_ticket_list();}
+					}).fail(function (xhr) {
+						wpsc_it_submit_fail(xhr);
 					});
 				}
 
@@ -1115,7 +1091,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'pn' ) ) {
 				$thread_types['val'][] = 'note';
 			}
-			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) ) {
+			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) && ! self::is_conversation_view() ) {
 				$thread_types['val'][] = 'log';
 			}
 
@@ -1126,9 +1102,21 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			$response = WPSC_Thread::find( $filters );
 			$last_id  = $response['results'][ count( $response['results'] ) - 1 ]->id;
 
-			if ( $response['has_next_page'] && $gs['reply-form-position'] == 'bottom' ) :
+			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) ) :
 				?>
-				<div class="wpsc-it-body-item" style="display: flex; justify-content:center; margin-bottom: 50px;">
+				<div class="wpsc-it-body-item wpsc-it-thread-view-toggle">
+					<?php
+					$is_conversation = self::is_conversation_view();
+					?>
+					<button type="button" class="wpsc-it-thread-view-btn<?php echo $is_conversation ? '' : ' active'; ?>" data-view="all" aria-pressed="<?php echo $is_conversation ? 'false' : 'true'; ?>" onclick="wpsc_set_thread_view(this, <?php echo esc_attr( self::$ticket->id ); ?>, false);"><?php esc_html_e( 'All activities', 'supportcandy' ); ?></button>
+					<button type="button" class="wpsc-it-thread-view-btn<?php echo $is_conversation ? ' active' : ''; ?>" data-view="conversation" aria-pressed="<?php echo $is_conversation ? 'true' : 'false'; ?>" onclick="wpsc_set_thread_view(this, <?php echo esc_attr( self::$ticket->id ); ?>, false);"><?php esc_html_e( 'Conversation', 'supportcandy' ); ?></button>
+				</div>
+				<?php
+			endif;
+
+			if ( $gs['reply-form-position'] == 'bottom' ) :
+				?>
+				<div class="wpsc-it-body-item wpsc-it-load-older" style="display: <?php echo $response['has_next_page'] ? 'flex' : 'none'; ?>; justify-content:center; margin-bottom: 50px;">
 					<button class="wpsc-button small secondary" onclick="wpsc_load_older_threads(this, <?php echo esc_attr( self::$ticket->id ); ?>);"><?php esc_attr_e( 'Load older communications', 'supportcandy' ); ?></button>
 				</div>
 				<?php
@@ -1195,9 +1183,9 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			</script>
 			<?php
 
-			if ( $response['has_next_page'] && $gs['reply-form-position'] == 'top' ) :
+			if ( $gs['reply-form-position'] == 'top' ) :
 				?>
-				<div class="wpsc-it-body-item" style="display: flex; justify-content:center; margin-bottom: 50px;">
+				<div class="wpsc-it-body-item wpsc-it-load-older" style="display: <?php echo $response['has_next_page'] ? 'flex' : 'none'; ?>; justify-content:center; margin-bottom: 50px;">
 					<button class="wpsc-button small secondary" onclick="wpsc_load_older_threads(this, <?php echo esc_attr( self::$ticket->id ); ?>);"><?php esc_attr_e( 'Load older communications', 'supportcandy' ); ?></button>
 				</div>
 				<?php
@@ -1217,7 +1205,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 				return;
 			}
 
-			// If thread is deleted, show only if current user has view log permission. It will show deleteted log with view content link.
+			// If thread is deleted, show only if current user has view log permission. It will show deleted log with view content link.
 			if ( ! $thread->is_active && ! ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) ) ) {
 				return;
 			}
@@ -1257,7 +1245,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			<div class="wpsc-thread <?php echo esc_attr( $classes ); ?> <?php echo esc_attr( $thread->id ); ?>">
 
 				<div class="thread-avatar">
-					<?php echo get_avatar( $thread->customer->email, 32 ); ?>
+					<?php WPSC_Functions::print_avatar( $thread->customer->name, $thread->customer->email, $thread->customer->id, 32 ); ?>
 				</div>
 
 				<div class="thread-body">
@@ -1465,7 +1453,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 					<div class="thread-avatar">
 						<?php
 						if ( $thread->customer ) {
-							echo get_avatar( $thread->customer->email, 32 );
+							WPSC_Functions::print_avatar( $thread->customer->name, $thread->customer->email, $thread->customer->id, 32 );
 						} else {
 							WPSC_Icons::get( 'system' );
 						}
@@ -1567,6 +1555,10 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 		public static function has_ticket_cap( $cap ) {
 
 			$current_user = WPSC_Current_User::$current_user;
+
+			if ( ! $current_user->is_agent || ! $current_user->agent ) {
+				return false;
+			}
 
 			$assigned_agents = array_map(
 				fn ( $agent ) => $agent->id,
@@ -2053,7 +2045,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 		/**
 		 * Change status of individual ticket
 		 *
-		 * @param integer $prev - privious status.
+		 * @param integer $prev - previous status.
 		 * @param integer $new - new status.
 		 * @param integer $customer_id - customer id.
 		 * @return void
@@ -2077,7 +2069,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 		/**
 		 * Change category of individual ticket
 		 *
-		 * @param integer $prev - privious category.
+		 * @param integer $prev - previous category.
 		 * @param integer $new - new category.
 		 * @param integer $customer_id - customer id.
 		 * @return void
@@ -2093,7 +2085,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 		/**
 		 * Change priority of individual ticket
 		 *
-		 * @param integer $prev - privious priority.
+		 * @param integer $prev - previous priority.
 		 * @param integer $new - new priority.
 		 * @param integer $customer_id - customer id.
 		 * @return void
@@ -2109,7 +2101,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 		/**
 		 * Change customer
 		 *
-		 * @param WPSC_Customer $prev - privious customer.
+		 * @param WPSC_Customer $prev - previous customer.
 		 * @param WPSC_Customer $new - new customer.
 		 * @param integer       $customer_id - customer id.
 		 * @return void
@@ -2125,7 +2117,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 		/**
 		 * Change assignee
 		 *
-		 * @param array   $prev - privious assignee.
+		 * @param array   $prev - previous assignee.
 		 * @param array   $new - new assignee.
 		 * @param integer $customer_id - customer id.
 		 * @return void
@@ -2133,7 +2125,8 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 		public static function change_assignee( $prev, $new, $customer_id ) {
 
 			self::$ticket->assigned_agent = $new;
-			self::$ticket->prev_assignee  = $prev;
+			// Ignore agents that no longer exist (e.g. deleted), they cannot be saved as previous assignee.
+			self::$ticket->prev_assignee  = array_values( array_filter( $prev, fn( $agent ) => ! is_object( $agent ) || $agent->id ) );
 			self::$ticket->date_updated   = new DateTime();
 			self::$ticket->save();
 			do_action( 'wpsc_change_assignee', self::$ticket, $prev, $new, $customer_id );
@@ -2142,7 +2135,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 		/**
 		 * Change tags
 		 *
-		 * @param array   $prev - privious tag.
+		 * @param array   $prev - previous tag.
 		 * @param array   $new - new tag.
 		 * @param integer $customer_id - customer id.
 		 * @return void
@@ -2173,7 +2166,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			}
 
 			$current_user = WPSC_Current_User::$current_user;
-			if ( self::$view_profile != 'agent' ) {
+			if ( self::$view_profile != 'agent' || ! self::has_ticket_cap( 'dt' ) ) {
 				wp_send_json_error( 'Something went wrong!', 401 );
 			}
 
@@ -2230,7 +2223,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 
 			self::load_current_ticket();
 			$current_user = WPSC_Current_User::$current_user;
-			if ( self::$view_profile != 'agent' && ! self::has_ticket_cap( 'dt' ) ) {
+			if ( self::$is_restricted || self::$view_profile != 'agent' || ! self::has_ticket_cap( 'dt' ) ) {
 				wp_send_json_error( 'Something went wrong!', 401 );
 			}
 
@@ -2439,6 +2432,10 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			}
 
 			self::load_current_ticket();
+			if ( ! self::has_ticket_cap( 'at' ) ) {
+				wp_send_json_error( 'Unauthorized request!', 401 );
+			}
+
 			self::archive_ticket();
 			wp_die();
 		}
@@ -2841,7 +2838,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 		 * Copy old file into new file
 		 *
 		 * @param integer $attachment_id - attachment id.
-		 * @return new attachment id
+		 * @return integer attachment id
 		 */
 		public static function get_duplicate_attachment_id( $attachment_id ) {
 
@@ -3173,6 +3170,10 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 				wp_send_json_error( new WP_Error( '006', 'Bad request!' ), 400 );
 			}
 
+			if ( self::$ticket->id != $thread->ticket->id ) {
+				wp_send_json_error( new WP_Error( '007', 'Unauthorized!' ), 401 );
+			}
+
 			self::print_thread( $thread );
 			wp_die();
 		}
@@ -3258,6 +3259,10 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 				wp_send_json_error( new WP_Error( '006', 'Bad request!' ), 400 );
 			}
 
+			if ( self::$ticket->id != $thread->ticket->id ) {
+				wp_send_json_error( new WP_Error( '006', 'Unauthorized!' ), 401 );
+			}
+
 			if ( $thread->type == 'note' && ! ( self::$view_profile == 'agent' && self::has_ticket_cap( 'pn' ) ) ) {
 				wp_send_json_error( new WP_Error( '006', 'Unauthorized!' ), 401 );
 			}
@@ -3272,7 +3277,16 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 				wp_send_json_error( new WP_Error( '008', 'Bad request!' ), 400 );
 			}
 
-			$body  = json_decode( $log->body );
+			$body = json_decode( $log->body );
+			if (
+				$log->type != 'thread' ||
+				$log->ref_id != $thread->id ||
+				! isset( $body->type ) ||
+				$body->type != 'modify'
+			) {
+				wp_send_json_error( new WP_Error( '009', 'Unauthorized!' ), 401 );
+			}
+
 			$title = esc_attr__( 'Thread log', 'supportcandy' );
 
 			ob_start();
@@ -3566,6 +3580,53 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 		}
 
 		/**
+		 * Whether the agent has turned off activity logs (conversation view)
+		 *
+		 * @return boolean
+		 */
+		public static function is_conversation_view() {
+
+			$name = 'wpsc_thread_view_' . get_current_user_id();
+			return isset( $_COOKIE[ $name ] ) && $_COOKIE[ $name ] === 'conversation';
+		}
+
+		/**
+		 * Save the agent's thread view (all | conversation) in a cookie when changed from the toggle
+		 *
+		 * @return void
+		 */
+		public static function save_thread_view() {
+
+			if (
+				! isset( $_POST['thread_view'] ) || // phpcs:ignore
+				! ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) ) ||
+				check_ajax_referer( 'general', '_ajax_nonce', false ) != 1
+			) {
+				return;
+			}
+			$view = $_POST['thread_view'] === 'conversation' ? 'conversation' : 'all'; // phpcs:ignore
+			$name = 'wpsc_thread_view_' . get_current_user_id();
+			setcookie( $name, $view, time() + YEAR_IN_SECONDS, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), true );
+			// make it effective for the threads loaded in this same request.
+			$_COOKIE[ $name ] = $view;
+		}
+
+		/**
+		 * Print a thread using the handler for its type (log, merge, etc.)
+		 *
+		 * @param WPSC_Thread $thread - thread object.
+		 * @return void
+		 */
+		public static function print_thread_by_type( $thread ) {
+
+			$default_caller = $thread->type === 'log' ? array( __CLASS__, 'print_log' ) : array( __CLASS__, 'print_thread' );
+			$caller         = apply_filters( 'wpsc_it_print_thread_caller', $default_caller, $thread->type, $thread );
+			if ( ! empty( $caller ) && is_callable( $caller ) ) {
+				call_user_func( $caller, $thread );
+			}
+		}
+
+		/**
 		 * Load older threads
 		 *
 		 * @return void
@@ -3574,9 +3635,11 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 
 			self::load_current_ticket();
 			self::load_actions();
+			self::save_thread_view();
 
+			$first_page  = ! empty( $_POST['first_page'] ); // phpcs:ignore
 			$last_thread = isset( $_POST['last_thread'] ) ? intval( $_POST['last_thread'] ) : 0; // phpcs:ignore
-			if ( ! $last_thread ) {
+			if ( ! $first_page && ! $last_thread ) {
 				wp_send_json_error( new WP_Error( '004', 'Bad request!' ), 401 );
 			}
 
@@ -3589,15 +3652,18 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 						'compare' => '=',
 						'val'     => self::$ticket->id,
 					),
-					array(
-						'slug'    => 'id',
-						'compare' => '<',
-						'val'     => $last_thread,
-					),
 				),
 				'orderby'    => 'id',
 				'order'      => 'DESC',
 			);
+
+			if ( ! $first_page ) {
+				$filters['meta_query'][] = array(
+					'slug'    => 'id',
+					'compare' => '<',
+					'val'     => $last_thread,
+				);
+			}
 
 			$thread_types = array(
 				'slug'    => 'type',
@@ -3608,7 +3674,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'pn' ) ) {
 				$thread_types['val'][] = 'note';
 			}
-			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) ) {
+			if ( self::$view_profile == 'agent' && self::has_ticket_cap( 'vl' ) && ! self::is_conversation_view() ) {
 				$thread_types['val'][] = 'log';
 			}
 
@@ -3617,26 +3683,12 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			$filters = apply_filters( 'wpsc_it_load_older_threads_filters', $filters );
 
 			$response = WPSC_Thread::find( $filters );
-			$last_id  = $response['results'][ count( $response['results'] ) - 1 ]->id;
+			$last_id  = $response['results'] ? $response['results'][ count( $response['results'] ) - 1 ]->id : 0;
 
 			ob_start();
-			if ( $gs['reply-form-position'] == 'top' ) {
-				foreach ( $response['results'] as $thread ) {
-					if ( $thread->type == 'log' ) {
-						self::print_log( $thread );
-					} else {
-						self::print_thread( $thread );
-					}
-				}
-			} else {
-				for ( $i = count( $response['results'] ) - 1; $i >= 0; $i-- ) {
-					$thread = $response['results'][ $i ];
-					if ( $thread->type == 'log' ) {
-						self::print_log( $thread );
-					} else {
-						self::print_thread( $thread );
-					}
-				}
+			$results = $gs['reply-form-position'] == 'top' ? $response['results'] : array_reverse( $response['results'] );
+			foreach ( $results as $thread ) {
+				self::print_thread_by_type( $thread );
 			}
 			$threads = ob_get_clean();
 

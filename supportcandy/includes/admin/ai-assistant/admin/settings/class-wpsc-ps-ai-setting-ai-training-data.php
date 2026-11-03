@@ -68,15 +68,6 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_AI_Training_Data' ) ) :
 
 			$unique_id = uniqid( 'wpsc_' );
 			?>
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/ai-training/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<div class="wpsc-aia-toolbar">
 
 				<div class="wpsc-aia-toolbar-item">

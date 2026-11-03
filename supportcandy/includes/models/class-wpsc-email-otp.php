@@ -96,7 +96,7 @@ if ( ! class_exists( 'WPSC_Email_OTP' ) ) :
 		/**
 		 * Model constructor
 		 *
-		 * @param int $id - Optional. Data record id to retrive object for.
+		 * @param int $id - Optional. Data record id to retrieve object for.
 		 */
 		public function __construct( $id = 0 ) {
 
@@ -206,7 +206,7 @@ if ( ! class_exists( 'WPSC_Email_OTP' ) ) :
 				array( 'email' => $data['email'] )
 			);
 
-			$data['otp'] = substr( str_shuffle( 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' ), 0, 8 );
+			$data['otp'] = self::generate_otp();
 			$success     = $wpdb->insert(
 				$wpdb->prefix . 'psmsc_email_otp',
 				$data
@@ -217,6 +217,74 @@ if ( ! class_exists( 'WPSC_Email_OTP' ) ) :
 			}
 
 			return new WPSC_Email_OTP( $wpdb->insert_id );
+		}
+
+		/**
+		 * Generate OTP using a cryptographically secure random generator
+		 *
+		 * @param int $length - OTP length.
+		 * @return string
+		 */
+		public static function generate_otp( $length = 8 ) {
+
+			$characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+			$max        = strlen( $characters ) - 1;
+			$otp        = '';
+			for ( $i = 0; $i < $length; $i++ ) {
+				$otp .= $characters[ random_int( 0, $max ) ];
+			}
+			return $otp;
+		}
+
+		/**
+		 * Key identifying the requesting client for rate limiting. It does not depend on the IP address collection
+		 * setting (only a hash is stored, in a short-lived transient) and is never empty, so clients cannot end up in
+		 * one shared bucket.
+		 *
+		 * @return string
+		 */
+		public static function get_client_key() {
+
+			$ip_address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+			return hash( 'sha256', $ip_address ? $ip_address : 'unknown' );
+		}
+
+		/**
+		 * Check whether an OTP email can be sent now and count it. Limits OTP emails per email address and per client
+		 * so that the endpoints cannot be used to flood a mailbox.
+		 *
+		 * @param string $email - email address the OTP is meant for.
+		 * @return boolean
+		 */
+		public static function can_send( $email ) {
+
+			$limits = array(
+				'wpsc_otp_send_e_' . hash( 'sha256', strtolower( $email ) ) => array( 3, 600 ),
+				'wpsc_otp_send_c_' . self::get_client_key()                 => array( 10, 3600 ),
+			);
+
+			$allowed = true;
+			foreach ( $limits as $key => $limit ) {
+				$count = (int) get_transient( $key );
+				if ( $count >= $limit[0] ) {
+					$allowed = false;
+					continue;
+				}
+				set_transient( $key, $count + 1, $limit[1] );
+			}
+			return $allowed;
+		}
+
+		/**
+		 * OTP id to show in the form when no OTP was created (unknown email or throttled), so that the response looks
+		 * the same as for a real OTP.
+		 *
+		 * @return int
+		 */
+		public static function get_decoy_id() {
+
+			global $wpdb;
+			return (int) $wpdb->get_var( "SELECT MAX(id) FROM {$wpdb->prefix}psmsc_email_otp" ) + wp_rand( 1, 5 );
 		}
 
 		/**
@@ -342,13 +410,13 @@ if ( ! class_exists( 'WPSC_Email_OTP' ) ) :
 		/**
 		 * Verify OTP for the object
 		 *
-		 * @param int $verification_otp - OTP to verify.
+		 * @param string $verification_otp - OTP to verify.
 		 * @return boolean
 		 */
 		public function is_valid( $verification_otp ) {
 
 			$now = new DateTime();
-			return $this->otp == $verification_otp && $this->date_expiry >= $now ? true : false;
+			return hash_equals( (string) $this->otp, (string) $verification_otp ) && $this->date_expiry >= $now ? true : false;
 		}
 
 		/**

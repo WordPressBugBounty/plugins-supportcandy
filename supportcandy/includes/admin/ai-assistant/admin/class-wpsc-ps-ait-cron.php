@@ -56,9 +56,14 @@ if ( ! class_exists( 'WPSC_PS_AIT_Cron' ) ) :
 			$hook = 'wpsc_ai_training_stale_check';
 			$recurrence = 'wpsc_every_fifteen_minutes';
 
-			if ( ! wp_next_scheduled( $hook ) ) {
+			$event = wp_get_scheduled_event( $hook );
+
+			// Compare the interval, not the schedule name: cron-to-Action-Scheduler bridges store
+			// only the interval and can report another schedule name with the same interval, which
+			// would reschedule on every request.
+			if ( ! $event ) {
 				wp_schedule_event( time(), $recurrence, $hook );
-			} elseif ( wp_get_schedule( $hook ) !== $recurrence ) {
+			} elseif ( empty( $event->interval ) || 15 * MINUTE_IN_SECONDS !== (int) $event->interval ) {
 				wp_clear_scheduled_hook( $hook );
 				wp_schedule_event( time(), $recurrence, $hook );
 			}
@@ -84,6 +89,62 @@ if ( ! class_exists( 'WPSC_PS_AIT_Cron' ) ) :
 			}
 
 			WPSC_PS_AIT_Controller::reset_stale_processing_files();
+			self::resume_pending_queue( $ai_settings );
+		}
+
+		/**
+		 * Reschedule upload/delete for training files still waiting in the queue.
+		 * Their single events get removed on plugin deactivation, so this picks the queue up again after reactivation.
+		 *
+		 * @param array $ai_settings AI assistant settings.
+		 * @return void
+		 */
+		public static function resume_pending_queue( $ai_settings ) {
+
+			$provider = isset( $ai_settings['provider'] ) ? $ai_settings['provider'] : '';
+			if ( ! $provider ) {
+				return;
+			}
+
+			$queues = array(
+				'wpsc_ai_training_upload'        => WPSC_PS_AIT_Status::NEW,
+				'wpsc_delete_ai_training_record' => WPSC_PS_AIT_Status::DELETE,
+			);
+
+			foreach ( $queues as $hook => $status ) {
+
+				if ( wp_next_scheduled( $hook ) ) {
+					continue;
+				}
+
+				// Upload waits for active syncs; their finalize step kicks it off.
+				if ( 'wpsc_ai_training_upload' === $hook && WPSC_PS_AI_Setting_AI_Training_Actions::is_any_sync_active() ) {
+					continue;
+				}
+
+				$pending = WPSC_RAG_Training_File::find(
+					array(
+						'items_per_page' => 1,
+						'meta_query'     => array(
+							'relation' => 'AND',
+							array(
+								'slug'    => 'status',
+								'compare' => '=',
+								'val'     => $status,
+							),
+							array(
+								'slug'    => 'provider',
+								'compare' => '=',
+								'val'     => $provider,
+							),
+						),
+					)
+				)['results'];
+
+				if ( $pending ) {
+					wp_schedule_single_event( time(), $hook );
+				}
+			}
 		}
 
 		/**

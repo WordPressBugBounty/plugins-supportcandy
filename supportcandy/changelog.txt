@@ -1,6 +1,40 @@
 == Changelog ==
 
-= 3.5.4 (September 28, 2026) =
+= 3.5.5 (November 03, 2026) =
+* New: Agent quick filter on the ticket list
+* New: Gutenberg blocks for SupportCandy shortcodes
+* New: Elementor widgets for SupportCandy shortcodes
+* New: Email template preview, test send
+* New: Automatic "Load scripts" mode to load scripts only on pages using SupportCandy (choose All Pages if a shortcode is in a header, footer or sidebar)
+* New: AI polish for the ticket description on the create ticket form
+* New: Split view for AI chatbot sessions with search by conversation text and visitor details
+* New: Back button now works in the agent workspace
+* New: Docs button added to the settings header
+* New: Live plain-English summary in condition builders
+* New: Improved assignee and ticket status widget
+* New: Shorter setup wizard
+* New: "Show activity logs" toggle on open ticket
+* New: Guest ticket submission enabled by default for new installs
+* New: GDPR and T&C consent options disabled by default for new installs
+* New: Updated Portuguese translations
+* Fix: Wrong "Create as" value on open ticket
+* Fix: Frontend login error handling
+* Fix: Admin CSS hiding the search field in other plugins
+* Fix: Cron events not rescheduled correctly based on interval
+* Fix: Fatal error on ratings REST routes in free version
+* Fix: Guest ticket status lookup in the chatbot now requires the ticket's email address
+* Fix: Deleted tickets are visible only to agents in REST API
+* Fix: Missing authorization checks for ticket access in thread handling
+* Fix: Missing authorization checks for ticket archive restore
+* Fix: Guest uploads and attachment access secured
+* Fix: REST API validation and permissions for agents and custom fields hardened
+* Fix: Faster loading with SVG icons loaded on demand
+* Fix: Updated Chart.js library to 3.9.1
+* Fix: Report and dashboard date ranges could shift by a day depending on the timezone
+* Fix: "Last Quarter" dashboard filter picked the wrong year in January to March
+* Fix: Security fixes
+
+= 3.5.4 (September 29, 2026) =
 * New: Added onboarding wizard for new installs
 * New: Added chatbot overlay message
 * Fix: Improved dashboard performance

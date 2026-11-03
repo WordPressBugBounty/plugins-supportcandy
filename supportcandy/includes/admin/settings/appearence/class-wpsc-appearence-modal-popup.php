@@ -79,6 +79,7 @@ if ( ! class_exists( 'WPSC_Appearence_Modal_Popup' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Header', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Colors of the title bar at the top of popup windows.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
 							<td><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></td>
@@ -95,6 +96,7 @@ if ( ! class_exists( 'WPSC_Appearence_Modal_Popup' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Body', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Colors of the content area of popup windows. Label color is used for field names, text color for the rest of the text.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
 							<td><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></td>
@@ -113,6 +115,7 @@ if ( ! class_exists( 'WPSC_Appearence_Modal_Popup' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Footer background color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Background color of the bottom bar of popup windows that holds the action buttons.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" type="text" name="footer-bg-color" value="<?php echo esc_attr( $settings['footer-bg-color'] ); ?>">
 				</div>
 
@@ -120,6 +123,7 @@ if ( ! class_exists( 'WPSC_Appearence_Modal_Popup' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'z-index', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Stacking order of popup windows and the mobile menu. Increase it if parts of your theme (for example a sticky header) appear on top of SupportCandy popups.', 'supportcandy' ); ?></p>
 					<input type="text" name="z-index" value="<?php echo esc_attr( $settings['z-index'] ); ?>">
 				</div>
 
@@ -129,7 +133,6 @@ if ( ! class_exists( 'WPSC_Appearence_Modal_Popup' ) ) :
 				<script>jQuery('.wpsc-color-picker').wpColorPicker();</script>
 				<style>
 					.wpsc-ap-table td {padding: 5px;}
-					.wpsc-ap-table table, .wpsc-ap-table td {border: 1px solid #c3c3c3;}
 				</style>
 
 			</form>

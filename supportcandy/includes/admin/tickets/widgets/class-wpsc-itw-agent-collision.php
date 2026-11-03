@@ -256,7 +256,7 @@ if ( ! class_exists( 'WPSC_ITW_Agent_Collision' ) ) :
 				$agt = new WPSC_Agent( $ag_id );
 
 				$html .= '<div class="wpsc-agent-avatar">' .
-					get_avatar( $agt->customer->email, 28 ) .
+					WPSC_Functions::get_avatar( $agt->name, $agt->customer->email, $agt->customer->id, 28 ) .
 					'<span class="wpsc-agent-name">' . esc_html( $agt->name ) . '</span>' .
 				'</div>';
 			}
@@ -291,6 +291,7 @@ if ( ! class_exists( 'WPSC_ITW_Agent_Collision' ) ) :
 					<div class="label-container">
 						<label for=""><?php echo esc_attr( wpsc__( 'Title', 'supportcandy' ) ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Heading shown on the widget in the ticket page.', 'supportcandy' ); ?></p>
 					<input name="label" type="text" value="<?php echo esc_attr( $agent_collision['title'] ); ?>" autocomplete="off">
 				</div>
 				<input type="hidden" name="action" value="wpsc_set_tw_agent_collision">

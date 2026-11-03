@@ -118,7 +118,7 @@ function fetchAndAppendAIReply(ticket_id, description, nonce) {
       jQuery(".wpsc-modal-footer").show();
 
       if (!ai.success) {
-        appendMessageToChat("assistant", "Failed to generate AI reply.");
+        appendMessageToChat("assistant", typeof ai.data === "string" && ai.data ? ai.data : "Failed to generate AI reply.");
         return;
       }
 
@@ -192,7 +192,7 @@ function wpsc_refine_reply_using_agent_prompt(ticket_id, prompt, nonce, callback
         });
         appendMessageToChat("assistant", ai.data.reply);
       } else {
-        appendMessageToChat("assistant", "Failed to generate AI reply.");
+        appendMessageToChat("assistant", typeof ai.data === "string" && ai.data ? ai.data : "Failed to generate AI reply.");
       }
     });
 }

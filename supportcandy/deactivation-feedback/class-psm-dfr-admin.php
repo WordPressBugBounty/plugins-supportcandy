@@ -58,13 +58,28 @@ class PSM_DFR_Admin {
 			true
 		);
 
+		// Expose only what the modal needs; never the endpoint or api key.
+		$js_plugins = array();
+		foreach ( $plugins as $config ) {
+			$js_plugins[] = array(
+				'plugin_file' => $config['plugin_file'],
+				'plugin_name' => $config['plugin_name'],
+				'reasons'     => PSM_DFR::get_reasons( $config ),
+			);
+		}
+
 		wp_add_inline_script(
 			'psm-dfr',
 			'window.PSM_DFR=' . wp_json_encode(
 				array(
 					'ajax_url' => admin_url( 'admin-ajax.php' ),
 					'nonce'    => wp_create_nonce( 'psm_dfr_nonce' ),
-					'plugins'  => array_values( $plugins ),
+					'plugins'  => $js_plugins,
+					'i18n'     => array(
+						'select_reason'    => __( 'Please select a reason.', 'supportcandy' ),
+						'note_required'    => __( 'Please tell us a little more (at least 10 characters).', 'supportcandy' ),
+						'note_placeholder' => __( 'Additional details (optional)', 'supportcandy' ),
+					),
 				)
 			),
 			'before'
@@ -123,7 +138,7 @@ class PSM_DFR_Admin {
 					</button>
 
 				</div>
-				<div class="psm-dfr-privacy-note"><?php esc_html_e( "We do not collect any personal data when you submit this form. It's your feedback that we value.", 'supportcandy' ); ?></div>
+				<div class="psm-dfr-privacy-note"><?php esc_html_e( 'Along with your answer we send anonymous stats (plugin, WordPress and PHP versions, days since install, setup wizard completion). No personal data is collected.', 'supportcandy' ); ?></div>
 			</div>
 		</div>
 		<?php

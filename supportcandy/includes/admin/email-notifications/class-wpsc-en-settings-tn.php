@@ -40,6 +40,10 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 			add_action( 'wp_ajax_wpsc_en_get_edit_ticket_notification', array( __CLASS__, 'get_edit_ticket_notification' ) );
 			add_action( 'wp_ajax_wpsc_en_set_edit_ticket_notification', array( __CLASS__, 'set_edit_ticket_notification' ) );
 
+			// preview and test send.
+			add_action( 'wp_ajax_wpsc_en_preview_ticket_notification', array( __CLASS__, 'preview_ticket_notification' ) );
+			add_action( 'wp_ajax_wpsc_en_send_test_ticket_notification', array( __CLASS__, 'send_test_ticket_notification' ) );
+
 			// delete.
 			add_action( 'wp_ajax_wpsc_en_delete_ticket_notification', array( __CLASS__, 'delete_ticket_notification' ) );
 
@@ -85,17 +89,9 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 			$unique_id       = uniqid( 'wpsc_' );?>
 			<div class="wpsc-setting-header">
 				<h2><?php esc_attr_e( 'Ticket Notifications', 'supportcandy' ); ?></h2>
+				<?php WPSC_Functions::docs_button( 'https://supportcandy.net/docs/ticket-notifications/' ); ?>
 			</div>
 			<div class="wpsc-setting-section-body">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/ticket-notifications/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<table class="ticket-notification-list wpsc-setting-tbl">
 					<thead>
 						<tr>
@@ -114,7 +110,7 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 								}
 								?>
 								<tr>
-									<td><?php echo esc_attr( $et['title'] ); ?></td>
+									<td><span class="wpsc-link" onclick="wpsc_en_get_edit_ticket_notification(<?php echo esc_attr( $index ); ?>, '<?php echo esc_attr( wp_create_nonce( 'wpsc_en_get_edit_ticket_notification' ) ); ?>')"><?php echo esc_attr( $et['title'] ); ?></span></td>
 									<td><?php echo esc_attr( WPSC_Triggers::$triggers[ $et['event'] ] ); ?></td>
 									<td><?php echo esc_attr( $et['is_enable'] ) == 1 ? esc_attr__( 'Enabled', 'supportcandy' ) : esc_attr__( 'Disabled', 'supportcandy' ); ?></td>
 									<td>
@@ -129,6 +125,7 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 											<?php
 										}
 										?>
+										<span class="wpsc-link" onclick="wpsc_en_preview_ticket_notification('<?php echo esc_attr( wp_create_nonce( 'wpsc_en_preview_ticket_notification' ) ); ?>', <?php echo esc_attr( $index ); ?>)"><?php esc_attr_e( 'Preview', 'supportcandy' ); ?></span> |
 										<span class="wpsc-link" onclick="wpsc_en_get_edit_ticket_notification(<?php echo esc_attr( $index ); ?>, '<?php echo esc_attr( wp_create_nonce( 'wpsc_en_get_edit_ticket_notification' ) ); ?>')"><?php esc_attr_e( 'Edit', 'supportcandy' ); ?></span> |
 										<span class="wpsc-link" onclick="wpsc_en_get_clone_ticket_notification(<?php echo esc_attr( $index ); ?>, '<?php echo esc_attr( wp_create_nonce( 'wpsc_en_get_clone_ticket_notification' ) ); ?>')"><?php esc_attr_e( 'Clone', 'supportcandy' ); ?></span> |
 										<span class="wpsc-link" onclick="wpsc_en_delete_ticket_notification(<?php echo esc_attr( $index ); ?>, '<?php echo esc_attr( wp_create_nonce( 'wpsc_en_delete_ticket_notification' ) ); ?>')"><?php esc_attr_e( 'Delete', 'supportcandy' ); ?></span>
@@ -207,9 +204,10 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 							<span class="required-char">*</span>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Name of this notification, shown only in the list.', 'supportcandy' ); ?></p>
 					<input id="title" type="text" name="title" autocomplete="off">
 				</div>
-				<?php WPSC_Triggers::print( 'event', 'wpsc_en_triggers', '', true ); ?>
+				<?php WPSC_Triggers::print( 'event', 'wpsc_en_triggers', '', true, '', false, __( 'Event that sends this email.', 'supportcandy' ) ); ?>
 				<?php do_action( 'wpsc_get_add_ticket_notification' ); ?>
 				<input type="hidden" name="action" value="wpsc_en_set_add_ticket_notification">
 				<input type="hidden" name="_ajax_nonce" value="<?php echo esc_attr( wp_create_nonce( 'wpsc_en_set_add_ticket_notification' ) ); ?>">
@@ -340,6 +338,14 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 			}
 			?>
 
+			<div style="display: flex; justify-content: flex-end; margin-bottom: 10px;">
+				<button 
+					class="wpsc-button small secondary"
+					onclick="wpsc_en_preview_ticket_notification('<?php echo esc_attr( wp_create_nonce( 'wpsc_en_preview_ticket_notification' ) ); ?>');">
+					<?php esc_attr_e( 'Preview', 'supportcandy' ); ?>
+				</button>
+			</div>
+
 			<form action="#" onsubmit="return false;" class="wpsc-frm-edit-en">
 
 				<div class="wpsc-input-group">
@@ -349,12 +355,13 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 							<span class="required-char">*</span>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Name of this notification, shown only in the list.', 'supportcandy' ); ?></p>
 					<input type="text" name="title" value="<?php echo esc_attr( $et['title'] ); ?>" autocomplete="off">
 				</div>
 
-				<?php WPSC_Triggers::print( 'event', 'wpsc_en_triggers', $et['event'], true, '', true ); ?>
+				<?php WPSC_Triggers::print( 'event', 'wpsc_en_triggers', $et['event'], true, '', true, __( 'Event that sends this email. It cannot be changed after the notification is created.', 'supportcandy' ) ); ?>
 
-				<?php WPSC_Ticket_Conditions::print( 'conditions', 'wpsc_en_conditions', $et['conditions'] ); ?>
+				<?php WPSC_Ticket_Conditions::print( 'conditions', 'wpsc_en_conditions', $et['conditions'], false, '', true, __( 'Send only when the ticket matches these conditions. Leave empty to send every time.', 'supportcandy' ) ); ?>
 
 				<div class="wpsc-input-group">
 					<div class="label-container">
@@ -363,6 +370,7 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 							<span class="required-char">*</span>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Email subject. Macros like {{ticket_id}} work here; see Insert Macro below the body.', 'supportcandy' ); ?></p>
 					<?php
 					$en_tn_subject = $et['subject'] ? WPSC_Translations::get( 'wpsc-en-tn-subject-' . $template_id, stripslashes( $et['subject'] ) ) : stripslashes( $et['subject'] );
 					?>
@@ -376,17 +384,31 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 							<span class="required-char">*</span>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Email content. Use Insert Macro to add ticket details.', 'supportcandy' ); ?></p>
+					<?php
+					$en_tn_body = $et['body']['text'] ? WPSC_Translations::get( 'wpsc-en-tn-body-' . $template_id, stripslashes( $et['body']['text'] ) ) : stripslashes( $et['body']['text'] );
+
+					// visual editor removes html, head, body and style tags. open such templates in text editor.
+					$is_full_html = preg_match( '/<(html|head|body|style)[\s>]/i', $en_tn_body );
+					$editor       = $is_full_html ? 'text' : $et['body']['editor'];
+					?>
 					<div class="textarea-container ">
 						<div class = "wpsc_tinymce_editor_btns">
 							<div class="inner-container">
-								<button class="visual wpsc-switch-editor <?php echo esc_attr( $et['body']['editor'] ) == 'html' ? 'active' : ''; ?>" type="button" onclick="wpsc_get_tinymce(this, 'wpsc-en-body','wpsc_en_body');"><?php esc_attr_e( 'Visual', 'supportcandy' ); ?></button>
-								<button class="text wpsc-switch-editor <?php echo esc_attr( $et['body']['editor'] ) == 'text' ? 'active' : ''; ?>" type="button" onclick="wpsc_get_textarea(this, 'wpsc-en-body')"><?php esc_attr_e( 'Text', 'supportcandy' ); ?></button>
+								<button class="visual wpsc-switch-editor <?php echo $editor == 'html' ? 'active' : ''; ?>" type="button" onclick="wpsc_get_tinymce(this, 'wpsc-en-body','wpsc_en_body');"><?php esc_attr_e( 'Visual', 'supportcandy' ); ?></button>
+								<button class="text wpsc-switch-editor <?php echo $editor == 'text' ? 'active' : ''; ?>" type="button" onclick="wpsc_get_textarea(this, 'wpsc-en-body')"><?php esc_attr_e( 'Text', 'supportcandy' ); ?></button>
 							</div>
 						</div>
-						<?php
-						$en_tn_body = $et['body']['text'] ? WPSC_Translations::get( 'wpsc-en-tn-body-' . $template_id, stripslashes( $et['body']['text'] ) ) : stripslashes( $et['body']['text'] );
-						?>
 						<textarea id="wpsc-en-body" name="body" class="wpsc_textarea"><?php echo esc_attr( $en_tn_body ); ?></textarea>
+						<?php
+						if ( $is_full_html ) :
+							?>
+							<div class="wpsc-setting-warning">
+								<?php esc_attr_e( 'This template contains full HTML (html, head, body or style tags), so it is opened in the Text editor. The Visual editor would remove these tags and break the design.', 'supportcandy' ); ?>
+							</div>
+							<?php
+						endif;
+						?>
 						<div class="wpsc-it-editor-action-container">
 							<div class="actions">
 								<div class="wpsc-editor-actions">
@@ -397,7 +419,7 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 					</div>
 					<script>
 						<?php
-						if ( $et['body']['editor'] == 'html' ) :
+						if ( $editor == 'html' ) :
 							?>
 							jQuery('.wpsc-switch-editor.visual').trigger('click');
 							<?php
@@ -405,6 +427,12 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 						?>
 
 						function wpsc_get_tinymce(el, selector, body_id){
+							if (
+								/<(html|head|body|style)[\s>]/i.test(jQuery('#'+selector).val()) &&
+								!confirm('<?php echo esc_js( __( 'The Visual editor will remove html, head, body and style tags from this template and may break its design. Continue?', 'supportcandy' ) ); ?>')
+							) {
+								return;
+							}
 							jQuery(el).parent().find('.text').removeClass('active');
 							jQuery(el).addClass('active');
 							tinymce.remove('#'+selector);
@@ -447,6 +475,7 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 							<span class="required-char">*</span>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Main recipients of the email. Everyone can see these addresses.', 'supportcandy' ); ?></p>
 					<?php echo esc_attr( self::print_recipient_options( $et, 'to' ) ); ?>
 				</div>
 
@@ -454,6 +483,7 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 					<div class="label-container">
 						<label for="">CC</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Copy of the email for people who should stay informed. All recipients can see CC addresses.', 'supportcandy' ); ?></p>
 					<?php echo esc_attr( self::print_recipient_options( $et, 'cc' ) ); ?>
 				</div>
 
@@ -461,13 +491,14 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 					<div class="label-container">
 						<label for="">BCC</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Hidden copy of the email. Other recipients cannot see BCC addresses.', 'supportcandy' ); ?></p>
 					<?php echo esc_attr( self::print_recipient_options( $et, 'bcc' ) ); ?>
 				</div>
 
 				<?php do_action( 'wpsc_get_edit_ticket_notification', $et ); ?>
 				<input type="hidden" name="action" value="wpsc_en_set_edit_ticket_notification">
 				<input type="hidden" name="template_id" value="<?php echo esc_attr( $template_id ); ?>">
-				<input type="hidden" id="editor" name="editor" value="<?php echo esc_attr( $et['body']['editor'] ); ?>">
+				<input type="hidden" id="editor" name="editor" value="<?php echo esc_attr( $editor ); ?>">
 				<input type="hidden" name="_ajax_nonce" value="<?php echo esc_attr( wp_create_nonce( 'wpsc_en_set_edit_ticket_notification' ) ); ?>">
 
 			</form>
@@ -477,6 +508,11 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 					class="wpsc-button normal primary"
 					onclick="wpsc_en_set_edit_ticket_notification();">
 					<?php esc_attr_e( 'Submit', 'supportcandy' ); ?>
+				</button>
+				<button 
+					class="wpsc-button normal secondary"
+					onclick="wpsc_en_preview_ticket_notification('<?php echo esc_attr( wp_create_nonce( 'wpsc_en_preview_ticket_notification' ) ); ?>');">
+					<?php esc_attr_e( 'Preview', 'supportcandy' ); ?>
 				</button>
 				<button 
 					class="wpsc-button normal secondary"
@@ -597,9 +633,186 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 		}
 
 		/**
+		 * Print preview button for an email template. See wpsc_en_preview_email() in admin.js for $args.
+		 *
+		 * @param array  $args - preview args.
+		 * @param string $type - "button" or "link".
+		 * @return void
+		 */
+		public static function print_preview_button( $args, $type = 'button' ) {
+
+			$onclick = 'wpsc_en_preview_email(\'' . wp_create_nonce( 'wpsc_en_preview_ticket_notification' ) . '\', ' . wp_json_encode( $args ) . ');';
+			if ( $type == 'link' ) {
+				?>
+				<a href="#" onclick="<?php echo esc_attr( $onclick ); ?> return false;"><?php esc_attr_e( 'Preview', 'supportcandy' ); ?></a>
+				<?php
+			} else {
+				?>
+				<button class="wpsc-button normal secondary margin-right" onclick="<?php echo esc_attr( $onclick ); ?>"><?php esc_attr_e( 'Preview', 'supportcandy' ); ?></button>
+				<?php
+			}
+		}
+
+		/**
+		 * Render subject and body of an email with sample values. Used by preview and test send of all email templates.
+		 *
+		 * Request params:
+		 * source + template_id - render a saved template. "ticket-notification" is handled here, other sources by "wpsc_en_preview_saved_template" filter.
+		 * subject + body       - render unsaved subject and body from an edit screen.
+		 * context              - "ticket" (default) replaces ticket macros, any other context replaces values given by "wpsc_en_preview_sample_values" filter.
+		 * no_alias             - do not prefix ticket alias to subject (ticket context only).
+		 *
+		 * @return array - subject and body.
+		 */
+		private static function render_template_request() {
+
+			if ( ! WPSC_Functions::is_site_admin() ) {
+				wp_send_json_error( __( 'Unauthorized access!', 'supportcandy' ), 401 );
+			}
+
+			$template_id = isset( $_POST['template_id'] ) ? intval( $_POST['template_id'] ) : 0; //phpcs:ignore
+			$source      = isset( $_POST['source'] ) ? sanitize_key( wp_unslash( $_POST['source'] ) ) : ''; //phpcs:ignore
+			$context     = isset( $_POST['context'] ) ? sanitize_key( wp_unslash( $_POST['context'] ) ) : 'ticket'; //phpcs:ignore
+			$no_alias    = ! empty( $_POST['no_alias'] ); //phpcs:ignore
+
+			if ( $template_id && ( ! $source || $source == 'ticket-notification' ) ) {
+				$email_templates = get_option( 'wpsc-email-templates', array() );
+				if ( ! isset( $email_templates[ $template_id ] ) ) {
+					wp_send_json_error( 'Bad request', 400 );
+				}
+				$et      = $email_templates[ $template_id ];
+				$subject = WPSC_Translations::get( 'wpsc-en-tn-subject-' . $template_id, stripslashes( $et['subject'] ) );
+				$body    = WPSC_Translations::get( 'wpsc-en-tn-body-' . $template_id, stripslashes( $et['body']['text'] ) );
+			} elseif ( $source ) {
+				// saved template of an add-on. return array( 'subject' => '', 'body' => '' ).
+				$template = apply_filters( 'wpsc_en_preview_saved_template', null, $source, $template_id );
+				if ( ! is_array( $template ) ) {
+					wp_send_json_error( 'Bad request', 400 );
+				}
+				$subject = $template['subject'];
+				$body    = $template['body'];
+			} else {
+				$subject = isset( $_POST['subject'] ) ? sanitize_text_field( wp_unslash( $_POST['subject'] ) ) : ''; //phpcs:ignore
+				// not filtered so that full html templates (head, style) render as they will be emailed; preview shows it in a sandboxed iframe.
+				$body = isset( $_POST['body'] ) ? wp_unslash( $_POST['body'] ) : ''; //phpcs:ignore
+			}
+			if ( ! $subject || ! $body ) {
+				wp_send_json_error( 'Bad request', 400 );
+			}
+
+			if ( $context != 'ticket' ) {
+				$values = apply_filters( 'wpsc_en_preview_sample_values', array(), $context );
+				return array(
+					'subject' => str_replace( array_keys( $values ), array_values( $values ), $subject ),
+					'body'    => str_replace( array_keys( $values ), array_values( $values ), $body ),
+				);
+			}
+
+			return array(
+				'subject' => ( $no_alias ? '' : '[' . WPSC_Macros::replace_sample( '{{alias}}' ) . '] ' ) . WPSC_Macros::replace_sample( $subject ),
+				'body'    => WPSC_Macros::replace_sample( $body ),
+			);
+		}
+
+		/**
+		 * Preview ticket notification
+		 *
+		 * @return void
+		 */
+		public static function preview_ticket_notification() {
+
+			if ( check_ajax_referer( 'wpsc_en_preview_ticket_notification', '_ajax_nonce', false ) != 1 ) {
+				wp_send_json_error( 'Unauthorized request!', 401 );
+			}
+
+			$rendered = self::render_template_request();
+
+			ob_start();
+			?>
+			<div style="width: 100%;">
+				<p><strong><?php esc_attr_e( 'Subject', 'supportcandy' ); ?>:</strong> <?php echo esc_html( $rendered['subject'] ); ?></p>
+				<?php
+				// sandboxed iframe: template css can not affect admin page and admin css can not affect the template. scripts are not allowed.
+				?>
+				<iframe
+					class="wpsc-en-preview-frame"
+					sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+					srcdoc="<?php echo esc_attr( '<base target="_blank">' . $rendered['body'] ); ?>"
+					style="width: 100%; height: 250px; border: 1px solid #ddd; background: #fff;"
+					onload="this.style.height = (this.contentDocument.documentElement.scrollHeight + 5) + 'px';"></iframe>
+			</div>
+			<?php
+			$body = ob_get_clean();
+
+			ob_start();
+			?>
+			<input
+				type="email"
+				class="wpsc-en-test-email"
+				value="<?php echo esc_attr( wp_get_current_user()->user_email ); ?>"
+				placeholder="<?php esc_attr_e( 'Send test email to', 'supportcandy' ); ?>"
+				title="<?php esc_attr_e( 'Send test email to', 'supportcandy' ); ?>"
+				style="width: 220px; margin-inline-end: 5px;">
+			<button class="wpsc-button small primary" onclick="wpsc_en_send_test_ticket_notification('<?php echo esc_attr( wp_create_nonce( 'wpsc_en_send_test_ticket_notification' ) ); ?>');"><?php esc_attr_e( 'Send test', 'supportcandy' ); ?></button>
+			<button class="wpsc-button small secondary" onclick="wpsc_close_modal();"><?php esc_attr_e( 'Close', 'supportcandy' ); ?></button>
+			<?php
+			$footer = ob_get_clean();
+
+			wp_send_json(
+				array(
+					'title'  => esc_attr__( 'Preview - (This preview uses sample values)', 'supportcandy' ),
+					'body'   => $body,
+					'footer' => $footer,
+				)
+			);
+		}
+
+		/**
+		 * Send test email of the ticket notification to the given email address
+		 *
+		 * @return void
+		 */
+		public static function send_test_ticket_notification() {
+
+			if ( check_ajax_referer( 'wpsc_en_send_test_ticket_notification', '_ajax_nonce', false ) != 1 ) {
+				wp_send_json_error( 'Unauthorized request!', 401 );
+			}
+
+			$rendered = self::render_template_request();
+			$to       = isset( $_POST['to'] ) ? sanitize_email( wp_unslash( $_POST['to'] ) ) : '';
+			if ( ! is_email( $to ) ) {
+				wp_send_json_error( __( 'Please enter a valid email address.', 'supportcandy' ), 400 );
+			}
+
+			$en_general = get_option( 'wpsc-en-general' );
+			$en         = new WPSC_Email_Notifications();
+			$en->from_name  = $en_general['from-name'] ? $en_general['from-name'] : '';
+			$en->from_email = $en_general['from-email'] ? $en_general['from-email'] : '';
+			$en->reply_to   = $en_general['reply-to'] ? $en_general['reply-to'] : $en->from_email;
+			$en->subject    = $rendered['subject'];
+			$en->body       = $rendered['body'];
+			$en->to         = array( $to );
+
+			// capture the mailer error so that admin knows why it failed.
+			$mail_error = '';
+			add_action(
+				'wp_mail_failed',
+				function ( $error ) use ( &$mail_error ) {
+					$mail_error = $error->get_error_message();
+				}
+			);
+
+			if ( ! $en->send() ) {
+				$message = __( 'Unable to send the test email. Check your email settings.', 'supportcandy' );
+				wp_send_json_error( $mail_error ? $message . ' ' . $mail_error : $message, 500 );
+			}
+			wp_send_json_success( $to );
+		}
+
+		/**
 		 * Print recipient options for "to", "cc" and "bcc"
 		 *
-		 * @param array  $et -email templete.
+		 * @param array  $et -email template.
 		 * @param string $type - one of "to", "cc" and "bcc".
 		 * @return void
 		 */
@@ -634,6 +847,7 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 			<div style="border: none;box-shadow: 0 0 3px 0 #a4b0be;border-radius: 5px;padding: 15px 15px 0 15px; background-color:#eee;">
 				<div class="wpsc-input-group">
 					<div class="label-container"><label for=""><?php esc_attr_e( 'General Recipients', 'supportcandy' ); ?></label></div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'People linked to the ticket, such as the customer or assignee.', 'supportcandy' ); ?></p>
 					<select class="<?php echo esc_attr( $unique_id ); ?>" name="<?php echo esc_attr( $type ); ?>[general-recipients][]" multiple>
 						<?php
 						foreach ( $gereral_recipients as $key => $label ) {
@@ -647,6 +861,7 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container"><label for=""><?php esc_attr_e( 'Agent Roles', 'supportcandy' ); ?></label></div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'All active agents with the selected roles.', 'supportcandy' ); ?></p>
 					<select class="<?php echo esc_attr( $unique_id ); ?>" name="<?php echo esc_attr( $type ); ?>[agent-roles][]" multiple>
 						<?php
 						foreach ( $agent_roles as $key => $role ) {
@@ -660,6 +875,7 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container"><label for=""><?php esc_attr_e( 'Custom Email Addresses (one per line)', 'supportcandy' ); ?></label></div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Any other email addresses.', 'supportcandy' ); ?></p>
 					<textarea name="<?php echo esc_attr( $type ); ?>[custom]"><?php echo esc_attr( $etc ); ?></textarea>
 				</div>
 			</div>
@@ -843,9 +1059,10 @@ if ( ! class_exists( 'WPSC_EN_Settings_TN' ) ) :
 							<span class="required-char">*</span>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Name of this notification, shown only in the list.', 'supportcandy' ); ?></p>
 					<input type="text" name="title" value="<?php echo esc_attr( $et['title'] ); ?>" autocomplete="off">
 				</div>
-				<?php WPSC_Triggers::print( 'event', 'wpsc_en_triggers', $et['event'], true, '', false ); ?>
+				<?php WPSC_Triggers::print( 'event', 'wpsc_en_triggers', $et['event'], true, '', false, __( 'Event that sends this email.', 'supportcandy' ) ); ?>
 				<?php do_action( 'wpsc_get_clone_ticket_notification' ); ?>
 				<input type="hidden" name="template_id" value="<?php echo esc_attr( $template_id ); ?>">
 				<input type="hidden" name="action" value="wpsc_en_set_clone_ticket_notification">

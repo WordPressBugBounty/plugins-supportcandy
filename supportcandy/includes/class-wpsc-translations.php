@@ -29,7 +29,7 @@ if ( ! class_exists( 'WPSC_Translations' ) ) :
 				return;
 			}
 
-			// depricated but being used by other rival plugins like polylang, translatepress, etc.
+			// deprecated but being used by other rival plugins like polylang, translatepress, etc.
 			if ( function_exists( 'icl_register_string' ) ) {
 				foreach ( $strings as $name => $str ) {
 					icl_register_string( 'SupportCandy', $name, $str );

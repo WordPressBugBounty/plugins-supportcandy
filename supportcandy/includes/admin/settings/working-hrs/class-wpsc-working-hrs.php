@@ -50,21 +50,25 @@ if ( ! class_exists( 'WPSC_Working_Hrs' ) ) :
 						'slug'     => 'working_hrs',
 						'label'    => esc_attr__( 'Working Hours', 'supportcandy' ),
 						'callback' => 'wpsc_get_working_hrs',
+						'docs'     => 'https://supportcandy.net/docs/working-hours/',
 					),
 					'holidays'    => array(
 						'slug'     => 'holidays',
 						'label'    => esc_attr__( 'Holidays', 'supportcandy' ),
 						'callback' => 'wpsc_get_holidays',
+						'docs'     => 'https://supportcandy.net/docs/working-hours/',
 					),
 					'exceptions'  => array(
 						'slug'     => 'exceptions',
 						'label'    => esc_attr__( 'Exceptions', 'supportcandy' ),
 						'callback' => 'wpsc_get_wh_exceptions',
+						'docs'     => 'https://supportcandy.net/docs/working-hours/',
 					),
 					'settings'    => array(
 						'slug'     => 'settings',
 						'label'    => esc_attr__( 'Settings', 'supportcandy' ),
 						'callback' => 'wpsc_get_wh_settings',
+						'docs'     => 'https://supportcandy.net/docs/working-hours/',
 					),
 				)
 			);
@@ -91,7 +95,7 @@ if ( ! class_exists( 'WPSC_Working_Hrs' ) ) :
 		}
 
 		/**
-		 * General setion body layout
+		 * General section body layout
 		 *
 		 * @return void
 		 */
@@ -108,11 +112,13 @@ if ( ! class_exists( 'WPSC_Working_Hrs' ) ) :
 					?>
 					<button 
 						class="<?php echo esc_attr( $key ) . ' ' . esc_attr( $active ); ?>"
+						data-docs="<?php echo isset( $tab['docs'] ) ? esc_url( $tab['docs'] ) : ''; ?>"
 						onclick="<?php echo esc_attr( $tab['callback'] ) . '();'; ?>">
 						<?php echo esc_attr( $tab['label'] ); ?>
 						</button>
 					<?php
 				}
+				WPSC_Functions::docs_button();
 				?>
 			</div>
 			<div class="wpsc-setting-section-body"></div>

@@ -1,4 +1,64 @@
 /**
+ * Set agent workspace url. Adds a history entry when moving to a different
+ * screen so that browser back/forward works, otherwise replaces current one.
+ */
+function wpsc_tickets_set_url(url) {
+  url = new URL(url, window.location.href).toString();
+  if (supportcandy.is_tickets_popstate || url === window.location.href) {
+    window.history.replaceState({}, null, url);
+  } else {
+    window.history.pushState({}, null, url);
+  }
+  supportcandy.tickets_url = url;
+}
+
+/**
+ * Point setting tab container docs button to the clicked tab's documentation.
+ */
+jQuery(document).on("click", ".wpsc-setting-tab-container button", function () {
+  var docs = jQuery(this).data("docs");
+  var btn = jQuery(this).siblings(".wpsc-docs-btn");
+  if (docs) {
+    btn.attr("href", docs).show();
+  } else {
+    btn.hide();
+  }
+});
+
+/**
+ * Restore agent workspace screen on browser back/forward.
+ */
+jQuery(window).on("popstate", function () {
+  if (typeof supportcandy.section_callbacks === "undefined") {
+    return;
+  }
+
+  if (wpsc_is_description_text()) {
+    if (!confirm(supportcandy.translations.warning_message)) {
+      // stay on current screen, restore its url.
+      window.history.pushState({}, null, supportcandy.tickets_url);
+      return;
+    }
+    wpsc_clear_saved_draft_reply(jQuery("#wpsc-current-ticket").val());
+  }
+
+  var params = new URL(window.location.href).searchParams;
+  var section = params.get("section");
+  var id = params.get("id");
+  var callback =
+    supportcandy.section_callbacks[section] ||
+    supportcandy.section_callbacks["ticket-list"];
+
+  supportcandy.is_tickets_popstate = true;
+  if (section === "ticket-list" && id) {
+    wpsc_get_individual_ticket(id);
+  } else if (typeof window[callback] === "function") {
+    window[callback]();
+  }
+  supportcandy.is_tickets_popstate = false;
+});
+
+/**
  * Get ticket list
  */
 function wpsc_get_ticket_list(is_humbargar = false) {
@@ -35,7 +95,7 @@ function wpsc_get_ticket_list(is_humbargar = false) {
 
   wpsc_update_live_agents();
 
-  // set flag to differenciate between ticket list and individual ticket.
+  // set flag to differentiate between ticket list and individual ticket.
   supportcandy.ticketListIsIndividual = false;
 
   jQuery(".wpsc-tickets-nav, .wpsc-humbargar-menu-item").removeClass("active");
@@ -46,11 +106,7 @@ function wpsc_get_ticket_list(is_humbargar = false) {
     supportcandy.humbargar_titles.ticket_list
   );
 
-  window.history.replaceState(
-    {},
-    null,
-    "admin.php?page=wpsc-tickets&section=ticket-list"
-  );
+  wpsc_tickets_set_url("admin.php?page=wpsc-tickets&section=ticket-list");
   jQuery(".wpsc-body").html(supportcandy.loader_html);
 
   wpsc_scroll_top();
@@ -77,6 +133,8 @@ function wpsc_get_ticket_list(is_humbargar = false) {
  * Get individual ticket
  */
 function wpsc_get_individual_ticket(id) {
+  supportcandy.current_section = "ticket-list";
+
   jQuery(".wpsc-tickets-nav, .wpsc-humbargar-menu-item").removeClass("active");
   jQuery(
     ".wpsc-tickets-nav.ticket-list, .wpsc-humbargar-menu-item.ticket-list"
@@ -85,16 +143,14 @@ function wpsc_get_individual_ticket(id) {
     supportcandy.humbargar_titles.ticket_list
   );
 
-  window.history.replaceState(
-    {},
-    null,
+  wpsc_tickets_set_url(
     "admin.php?page=wpsc-tickets&section=ticket-list&id=" + id
   );
   jQuery(".wpsc-body").html(supportcandy.loader_html);
 
   wpsc_scroll_top();
 
-  // set flag to differenciate between ticket list and individual ticket.
+  // set flag to differentiate between ticket list and individual ticket.
   supportcandy.ticketListIsIndividual = true;
 
   var data = {
@@ -142,7 +198,7 @@ function wpsc_get_ticket_form(is_humbargar = false) {
   search_params.set("section", "new-ticket");
   search_params.delete("id");
   url.search = search_params.toString();
-  window.history.replaceState({}, null, url.toString());
+  wpsc_tickets_set_url(url.toString());
   jQuery(".wpsc-body").html(supportcandy.loader_html);
 
   wpsc_scroll_top();
@@ -180,11 +236,7 @@ function wpsc_get_user_profile(is_humbargar = false) {
 
 	wpsc_update_live_agents();
 
-  window.history.replaceState(
-    {},
-    null,
-    "admin.php?page=wpsc-tickets&section=my-profile"
-  );
+  wpsc_tickets_set_url("admin.php?page=wpsc-tickets&section=my-profile");
   jQuery(".wpsc-body").html(supportcandy.loader_html);
 
   wpsc_scroll_top();
@@ -216,11 +268,7 @@ function wpsc_get_agent_profile(is_humbargar = false) {
 
 	wpsc_update_live_agents();
 
-  window.history.replaceState(
-    {},
-    null,
-    "admin.php?page=wpsc-tickets&section=agent-profile"
-  );
+  wpsc_tickets_set_url("admin.php?page=wpsc-tickets&section=agent-profile");
   jQuery(".wpsc-body").html(supportcandy.loader_html);
 
   wpsc_scroll_top();
@@ -251,11 +299,7 @@ function wpsc_get_agent_dashboard(is_humbargar = false) {
   ).addClass("active");
   jQuery(".wpsc-humbargar-title").html(supportcandy.humbargar_titles.dashboard);
 
-  window.history.replaceState(
-    {},
-    null,
-    "admin.php?page=wpsc-tickets&section=dashboard"
-  );
+  wpsc_tickets_set_url("admin.php?page=wpsc-tickets&section=dashboard");
   jQuery(".wpsc-body").html(supportcandy.loader_html);
 
   wpsc_scroll_top();
@@ -1147,7 +1191,7 @@ function wpsc_reset_wh_settings(el, nonce) {
 }
 
 /**
- * Get appearence settings
+ * Get appearance settings
  */
 function wpsc_get_appearence_settings(is_humbargar = false) {
   if (is_humbargar) {
@@ -1193,7 +1237,7 @@ function wpsc_get_appearence_settings(is_humbargar = false) {
 }
 
 /**
- * Get general appearence settings
+ * Get general appearance settings
  */
 function wpsc_get_ap_general() {
   supportcandy.current_tab = "general";
@@ -1221,7 +1265,7 @@ function wpsc_get_ap_general() {
 }
 
 /**
- * Set general appearence settings
+ * Set general appearance settings
  */
 function wpsc_set_ap_general(el) {
   var form = jQuery(".wpsc-frm-ap-general")[0];
@@ -1241,7 +1285,7 @@ function wpsc_set_ap_general(el) {
 }
 
 /**
- * Reset appearence general settings
+ * Reset appearance general settings
  */
 function wpsc_reset_ap_general(el, nonce) {
   jQuery(el).text(supportcandy.translations.please_wait);
@@ -1252,7 +1296,7 @@ function wpsc_reset_ap_general(el, nonce) {
 }
 
 /**
- * Get appearence ticket list settings
+ * Get appearance ticket list settings
  */
 function wpsc_get_ap_ticket_list() {
   supportcandy.current_tab = "ticket-list";
@@ -1280,7 +1324,7 @@ function wpsc_get_ap_ticket_list() {
 }
 
 /**
- * Set appearence ticket list settings
+ * Set appearance ticket list settings
  */
 function wpsc_set_ap_ticket_list(el) {
   var form = jQuery(".wpsc-frm-ap-tl")[0];
@@ -1300,7 +1344,7 @@ function wpsc_set_ap_ticket_list(el) {
 }
 
 /**
- * Reset appearence ticket list settings
+ * Reset appearance ticket list settings
  */
 function wpsc_reset_ap_ticket_list(el, nonce) {
   jQuery(el).text(supportcandy.translations.please_wait);
@@ -1311,7 +1355,7 @@ function wpsc_reset_ap_ticket_list(el, nonce) {
 }
 
 /**
- * Get appearence individual ticket settings
+ * Get appearance individual ticket settings
  */
 function wpsc_get_ap_individual_ticket() {
   supportcandy.current_tab = "individual-ticket";
@@ -1339,7 +1383,7 @@ function wpsc_get_ap_individual_ticket() {
 }
 
 /**
- * Set appearence individual ticket settings
+ * Set appearance individual ticket settings
  */
 function wpsc_set_ap_individual_ticket(el) {
   var form = jQuery(".wpsc-frm-ap-it")[0];
@@ -1359,7 +1403,7 @@ function wpsc_set_ap_individual_ticket(el) {
 }
 
 /**
- * Reset appearence individual ticket settings
+ * Reset appearance individual ticket settings
  */
 function wpsc_reset_ap_individual_ticket(el, nonce) {
   jQuery(el).text(supportcandy.translations.please_wait);
@@ -1370,7 +1414,7 @@ function wpsc_reset_ap_individual_ticket(el, nonce) {
 }
 
 /**
- * Get appearence modal popup settigns
+ * Get appearance modal popup settings
  */
 function wpsc_get_ap_modal_popup() {
   supportcandy.current_tab = "modal-popup";
@@ -1398,7 +1442,7 @@ function wpsc_get_ap_modal_popup() {
 }
 
 /**
- * Set appearence modal settings
+ * Set appearance modal settings
  */
 function wpsc_set_ap_modal_popup(el) {
   var form = jQuery(".wpsc-frm-ap-modal")[0];
@@ -1418,7 +1462,7 @@ function wpsc_set_ap_modal_popup(el) {
 }
 
 /**
- * Reset appearence modal settings
+ * Reset appearance modal settings
  */
 function wpsc_reset_ap_modal_popup(el, nonce) {
   jQuery(el).text(supportcandy.translations.please_wait);
@@ -1865,7 +1909,7 @@ function wpsc_get_tff(is_humbargar = false) {
   window.history.replaceState(
     {},
     null,
-    "admin.php?page=wpsc-ticket-form&section=ticket-form-fields"
+    "admin.php?page=wpsc-custom-fields&section=ticket-form-fields"
   );
   jQuery(".wpsc-setting-body").html(supportcandy.loader_html);
 
@@ -1991,7 +2035,7 @@ function wpsc_get_ticket_fields(is_humbargar = false) {
   window.history.replaceState(
     {},
     null,
-    "admin.php?page=wpsc-ticket-form&section=ticket-fields"
+    "admin.php?page=wpsc-custom-fields&section=ticket-fields"
   );
   jQuery(".wpsc-setting-body").html(supportcandy.loader_html);
 
@@ -2023,7 +2067,7 @@ function wpsc_get_customer_fields(is_humbargar = false) {
   window.history.replaceState(
     {},
     null,
-    "admin.php?page=wpsc-ticket-form&section=customer-fields"
+    "admin.php?page=wpsc-custom-fields&section=customer-fields"
   );
   jQuery(".wpsc-setting-body").html(supportcandy.loader_html);
 
@@ -2055,7 +2099,7 @@ function wpsc_get_agent_only_fields(is_humbargar = false) {
   window.history.replaceState(
     {},
     null,
-    "admin.php?page=wpsc-ticket-form&section=agent-only-fields"
+    "admin.php?page=wpsc-custom-fields&section=agent-only-fields"
   );
   jQuery(".wpsc-setting-body").html(supportcandy.loader_html);
 
@@ -2495,7 +2539,7 @@ function wpsc_set_add_atl_default_filter(el) {
 }
 
 /**
- * Get edit agent defualt filter
+ * Get edit agent default filter
  */
 function wpsc_get_edit_atl_default_filter(slug, nonce) {
   wpsc_show_modal();
@@ -2728,7 +2772,7 @@ function wpsc_set_add_ctl_default_filter(el) {
 }
 
 /**
- * Get edit customer defualt filter
+ * Get edit customer default filter
  */
 function wpsc_get_edit_ctl_default_filter(slug, nonce) {
   wpsc_show_modal();
@@ -3332,6 +3376,118 @@ function wpsc_en_set_edit_ticket_notification() {
 }
 
 /**
+ * Preview ticket notification with sample values
+ *
+ * @param {string} nonce
+ * @param {INT} template_id - preview the saved template (list page). Omit to preview the edit screen form.
+ */
+function wpsc_en_preview_ticket_notification(nonce, template_id = 0) {
+  wpsc_en_preview_email(
+    nonce,
+    template_id
+      ? { source: "ticket-notification", template_id }
+      : { form: ".wpsc-frm-edit-en" }
+  );
+}
+
+/**
+ * Preview any email template with sample values. Used by ticket notifications, OTP emails and add-on templates.
+ *
+ * @param {string} nonce - nonce of wpsc_en_preview_ticket_notification.
+ * @param {Object} args
+ *   source, template_id - preview a saved template (list pages).
+ *   form    - form selector to read the "subject" input from (edit screens).
+ *   subject - fixed subject, for templates without a subject field.
+ *   body_id - id of the body textarea / tinymce editor (default "wpsc-en-body").
+ *   context - "ticket" (default) for ticket macros, otherwise context of sample values (e.g. "user-reg-otp").
+ *   no_alias - do not prefix ticket alias to the subject.
+ */
+function wpsc_en_preview_email(nonce, args) {
+  var data = { context: args.context || "ticket" };
+  if (args.no_alias) {
+    data.no_alias = 1;
+  }
+
+  if (args.source) {
+    data.source = args.source;
+    data.template_id = args.template_id;
+  } else {
+    var body_id = args.body_id || "wpsc-en-body";
+    var editor =
+      typeof tinyMCE != "undefined" &&
+      tinyMCE.get(body_id) &&
+      !tinyMCE.get(body_id).isHidden()
+        ? tinyMCE.get(body_id)
+        : null;
+    var body = editor
+      ? editor.getContent().trim()
+      : (jQuery("#" + body_id).val() || "").trim();
+    var subject =
+      args.subject !== undefined
+        ? args.subject
+        : (jQuery(args.form + ' input[name="subject"]').val() || "").trim();
+    if (!subject || !body) {
+      alert(supportcandy.translations.req_fields_missing);
+      return;
+    }
+    data.subject = subject;
+    data.body = body;
+  }
+
+  window.wpsc_en_preview_data = data;
+  wpsc_show_modal();
+  jQuery.post(
+    supportcandy.ajax_url,
+    Object.assign({}, data, {
+      action: "wpsc_en_preview_ticket_notification",
+      _ajax_nonce: nonce,
+    }),
+    function (response) {
+      jQuery(".wpsc-modal-header").text(response.title);
+      jQuery(".wpsc-modal-body").html(response.body);
+      jQuery(".wpsc-modal-footer").html(response.footer);
+      wpsc_show_modal_inner_container();
+    }
+  ).fail(function () {
+    wpsc_close_modal();
+    alert("Unable to render preview!");
+  });
+}
+
+/**
+ * Send rendered notification to the email entered in the preview footer
+ *
+ * @param {string} nonce
+ */
+function wpsc_en_send_test_ticket_notification(nonce) {
+  var to = jQuery(".wpsc-en-test-email").val().trim();
+  if (!to) {
+    alert(supportcandy.translations.req_fields_missing);
+    return;
+  }
+  var data = Object.assign({}, window.wpsc_en_preview_data, {
+    action: "wpsc_en_send_test_ticket_notification",
+    to,
+    _ajax_nonce: nonce,
+  });
+  jQuery(".wpsc-modal-footer button").attr("disabled", true);
+  jQuery
+    .post(supportcandy.ajax_url, data, function (res) {
+      alert("Test email sent to " + res.data);
+    })
+    .fail(function (xhr) {
+      alert(
+        xhr.responseJSON && xhr.responseJSON.data
+          ? xhr.responseJSON.data
+          : "Unable to send the test email."
+      );
+    })
+    .always(function () {
+      jQuery(".wpsc-modal-footer button").attr("disabled", false);
+    });
+}
+
+/**
  * Get clone ticket notification
  *
  * @param {INT} template_id
@@ -3925,6 +4081,7 @@ function wpsc_set_ms_recaptcha(el) {
   var form = jQuery(".wpsc-frm-ms-recaptcha")[0];
   var dataform = new FormData(form);
   jQuery(".wpsc-modal-footer button").attr("disabled", true);
+  var btnText = jQuery(el).text();
   jQuery(el).text(supportcandy.translations.please_wait);
   jQuery
     .ajax({
@@ -3935,6 +4092,23 @@ function wpsc_set_ms_recaptcha(el) {
       contentType: false,
     })
     .done(function (res) {
+      if (res && res.success === false && res.data && res.data.field) {
+        // Refused: show the message next to the field and keep the form as is.
+        jQuery(".wpsc-frm-ms-recaptcha .wpsc-field-error").remove();
+        jQuery('.wpsc-frm-ms-recaptcha [name="' + res.data.field + '"]')
+          .closest(".wpsc-input-group")
+          .append(
+            jQuery('<div class="wpsc-field-error wpsc-setting-warning"></div>').text(
+              res.data.message
+            )
+          );
+        jQuery(".wpsc-modal-footer button, .setting-footer-actions button").attr("disabled", false);
+        jQuery(el).text(btnText);
+        return;
+      }
+      if (res && res.success && res.data && res.data.warning) {
+        alert(res.data.warning);
+      }
       wpsc_get_ms_recaptcha();
     });
 }
@@ -4487,6 +4661,16 @@ function wpsc_get_tw_additional_recipients() {
  */
 function wpsc_set_ms_advanced(el) {
   var form = jQuery(".wpsc-frm-ms-advanced")[0];
+  // Public mode lets every customer see all tickets: confirm when switching it on.
+  var publicMode = jQuery("#wpsc-public-mode");
+  if (
+    publicMode.length &&
+    publicMode.data("initial") == 0 &&
+    publicMode.val() == 1 &&
+    !confirm(publicMode.data("confirm"))
+  ) {
+    return;
+  }
   var dataform = new FormData(form);
   jQuery(".wpsc-modal-footer button").attr("disabled", true);
   jQuery(el).text(supportcandy.translations.please_wait);
@@ -4501,6 +4685,24 @@ function wpsc_set_ms_advanced(el) {
     .done(function (res) {
       wpsc_get_ms_advanced();
     });
+}
+
+/**
+ * Show/hide fields that depend on another field of the same form.
+ * Markup: data-depends-on="<field name>" data-depends-value="<value>".
+ * Fields are only hidden (never disabled), so their values are still submitted.
+ */
+function wpsc_init_dependent_fields(form) {
+  form = jQuery(form);
+  form.find("[data-depends-on]").each(function () {
+    var dependent = jQuery(this);
+    var parent = form.find('[name="' + dependent.data("depends-on") + '"]');
+    var toggle = function () {
+      dependent.toggle(String(parent.val()) === String(dependent.data("depends-value")));
+    };
+    parent.on("change", toggle);
+    toggle();
+  });
 }
 
 /**
@@ -5431,7 +5633,7 @@ function wpsc_set_edit_customer_tl_item(el) {
 }
 
 /**
- * Get edit coustomer ticket filter items
+ * Get edit customer ticket filter items
  */
 function wpsc_get_edit_ctl_filter_item(slug, _ajax_nonce) {
   wpsc_show_modal();
@@ -5447,7 +5649,7 @@ function wpsc_get_edit_ctl_filter_item(slug, _ajax_nonce) {
 }
 
 /**
- * Set edit coustomer ticket filter items
+ * Set edit customer ticket filter items
  */
 function wpsc_set_edit_ctl_filter_item(el) {
   jQuery(".wpsc-modal-footer button").attr("disabled", true);
@@ -5647,7 +5849,7 @@ function wpsc_it_get_edit_ticket_tags(ticket_id, nonce) {
 }
 
 /**
- * Get appearence settings
+ * Get appearance settings
  */
 function wpsc_get_ticket_tags_settings(is_humbargar = false) {
   if (is_humbargar) {
@@ -5693,7 +5895,7 @@ function wpsc_get_ticket_tags_settings(is_humbargar = false) {
 }
 
 /**
- * Get general appearence settings
+ * Get general appearance settings
  */
 function wpsc_ticket_tags_get_general_settings() {
   supportcandy.current_tab = "general";
@@ -6122,7 +6324,7 @@ function wpsc_toggle_all_dashboard_widgets(el, nonce) {
 }
 
 /**
- * Edit bashboard widget
+ * Edit dashboard widget
  */
 function wpsc_get_edit_dashboard_card_widget(type, slug, nonce) {
   wpsc_show_modal();
@@ -6143,7 +6345,7 @@ function wpsc_get_edit_dashboard_card_widget(type, slug, nonce) {
 }
 
 /**
- * Set edit bashboard widget
+ * Set edit dashboard widget
  */
 function wpsc_set_edit_dashboard_card_widget(el) {
   var form = jQuery(".wpsc-frm-edit-dashboard-cards-widgets")[0];
@@ -6172,7 +6374,7 @@ function wpsc_set_edit_dashboard_card_widget(el) {
 }
 
 /**
- * Get appearence dashboard
+ * Get appearance dashboard
  */
 function wpsc_get_ap_dashboard() {
   supportcandy.current_tab = "dashboard";
@@ -6200,7 +6402,7 @@ function wpsc_get_ap_dashboard() {
 }
 
 /**
- * Set appearence dashboard
+ * Set appearance dashboard
  */
 function wpsc_set_ap_dashboard(el) {
   var form = jQuery(".wpsc-frm-ap-dash")[0];
@@ -6220,7 +6422,7 @@ function wpsc_set_ap_dashboard(el) {
 }
 
 /**
- * Reset appearence dashboard
+ * Reset appearance dashboard
  */
 function wpsc_reset_ap_dashboard(el, nonce) {
   jQuery(el).text(supportcandy.translations.please_wait);
@@ -6287,7 +6489,7 @@ function wpsc_get_archive_ticket_list(is_humbargar = false) {
     return;
   }
 
-  // set flag to differenciate between ticket list and individual ticket.
+  // set flag to differentiate between ticket list and individual ticket.
   supportcandy.ticketListIsIndividual = false;
 
   jQuery(".wpsc-tickets-nav, .wpsc-humbargar-menu-item").removeClass("active");
@@ -6340,7 +6542,7 @@ function wpsc_get_individual_archive_ticket(id) {
 
   wpsc_scroll_top();
 
-  // set flag to differenciate between ticket list and individual ticket.
+  // set flag to differentiate between ticket list and individual ticket.
   supportcandy.ticketListIsIndividual = true;
 
   var data = {
@@ -6351,4 +6553,59 @@ function wpsc_get_individual_archive_ticket(id) {
     jQuery(".wpsc-body").html(response);
     wpsc_reset_responsive_style();
   });
+}
+
+/**
+ * Mark or unmark a filter item as quick filter
+ *
+ * @param {Element} el - checkbox
+ * @param {string} view - agent or customer
+ * @param {string} slug - field slug
+ * @param {string} nonce - nonce
+ */
+function wpsc_set_quick_filter_item(el, view, slug, nonce) {
+  var checkbox = jQuery(el);
+  checkbox.prop("disabled", true);
+  jQuery
+    .post(supportcandy.ajax_url, {
+      action: "wpsc_set_quick_filter_item",
+      _ajax_nonce: nonce,
+      view: view,
+      slug: slug,
+      enabled: el.checked ? 1 : 0,
+    })
+    .fail(function () {
+      checkbox.prop("checked", !el.checked);
+    })
+    .always(function () {
+      checkbox.prop("disabled", false);
+    });
+}
+
+/**
+ * Copy a read-only value (shortcode, redirect URI, etc.) to clipboard.
+ * Used by WPSC_Functions::copy_button().
+ */
+function wpsc_copy_value(el) {
+  var btn = jQuery(el);
+  var value = btn.data("copy");
+  var done = function () {
+    btn.addClass("copied").attr("title", btn.data("copied"));
+    setTimeout(function () {
+      btn.removeClass("copied").attr("title", btn.attr("aria-label"));
+    }, 1500);
+  };
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(value).then(done);
+    return;
+  }
+
+  // fallback for non-https sites.
+  var temp = jQuery("<textarea>");
+  jQuery("body").append(temp);
+  temp.val(value).select();
+  document.execCommand("copy");
+  temp.remove();
+  done();
 }

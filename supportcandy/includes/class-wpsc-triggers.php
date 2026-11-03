@@ -58,9 +58,10 @@ if ( ! class_exists( 'WPSC_Triggers' ) ) :
 		 * @param boolean $is_required - set whether or not to print required character.
 		 * @param string  $label - form element label.
 		 * @param boolean $is_disabled - sometimes triggers can not be changed in an edit form e.g. ticket notifications. So, we just show disabled dropdown with pre-set value.
+		 * @param string  $desc - short description printed below the label.
 		 * @return void
 		 */
-		public static function print( $name, $hook, $value = '', $is_required = false, $label = '', $is_disabled = false ) {
+		public static function print( $name, $hook, $value = '', $is_required = false, $label = '', $is_disabled = false, $desc = '' ) {
 
 			$label = $label ? $label : __( 'Trigger', 'supportcandy' );
 			$triggers = apply_filters( $hook, self::$triggers );
@@ -78,6 +79,9 @@ if ( ! class_exists( 'WPSC_Triggers' ) ) :
 						?>
 					</label>
 				</div>
+				<?php if ( $desc ) : ?>
+					<p class="wpsc-input-desc"><?php echo esc_html( $desc ); ?></p>
+				<?php endif; ?>
 				<select name="<?php echo esc_html( $name ); ?>" <?php echo $is_disabled ? 'disabled' : ''; ?>>
 					<?php
 					foreach ( $triggers as $key => $val ) {

@@ -21,7 +21,6 @@ if ( ! class_exists( 'WPSC_ACB_Admin' ) ) :
 			}
 
 			add_action( 'wpsc_js_backend', array( __CLASS__, 'backend_scripts' ), 1 );
-			add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_frontend_scripts' ), 1 );
 
 			add_action( 'wpsc_css_backend', array( __CLASS__, 'backend_styles' ) );
 		}

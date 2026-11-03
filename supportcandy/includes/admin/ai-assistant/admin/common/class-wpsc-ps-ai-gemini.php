@@ -9,6 +9,24 @@ if ( ! class_exists( 'WPSC_PS_AI_Gemini' ) ) :
 	final class WPSC_PS_AI_Gemini {
 
 		/**
+		 * Model tiers, lowest to highest cost. The low tier is the default model, and the
+		 * mid/pro tiers are what resolve_retry_model() escalates to on a retry.
+		 * Chosen from the models that every Gemini API user can call and that support the
+		 * File Search tool - the Gemini 2.5 family is only available to projects that used it
+		 * before, so a new user's key cannot reach it. Models stored before these tiers (the 2.5
+		 * family) keep working for users that had access - see thinking_config().
+		 */
+		const MODEL_LOW = 'gemini-3.5-flash-lite';
+		const MODEL_MID = 'gemini-3.6-flash';
+		const MODEL_PRO = 'gemini-4-argon';
+
+		/**
+		 * Placeholder accepted in place of a real thought signature. Gemini 3 and later reject a
+		 * replayed functionCall that has none, and a tool call we recovered from text has no real one.
+		 */
+		const DUMMY_THOUGHT_SIGNATURE = 'skip_thought_signature_validator';
+
+		/**
 		 * Mark a training file as failed with an error message
 		 *
 		 * @param string $api_key API key for authentication.
@@ -89,10 +107,92 @@ if ( ! class_exists( 'WPSC_PS_AI_Gemini' ) ) :
 				case 1:
 					return $model;
 				case 2:
-					return 'gemini-2.5-flash';
+					return self::MODEL_MID;
 				default:
-					return 'gemini-2.5-pro';
+					return self::MODEL_PRO;
 			}
+		}
+
+		/**
+		 * Thinking settings that keep a model from spending its output budget on reasoning.
+		 *
+		 * Thinking tokens are drawn from maxOutputTokens, so a model left on its default can use
+		 * the whole budget and return an empty reply. The way to limit it differs by family, and
+		 * a value one family accepts is rejected by another (a 400 error), so this is the only
+		 * place that decides it:
+		 * - Gemini 2.5: thinkingBudget. Flash/Flash-Lite accept 0 (off), Pro needs at least 128.
+		 * - Gemini 3 and later: thinkingLevel; thinkingBudget 0 is rejected by Flash-Lite. The
+		 *   low and mid tiers accept 'minimal'. 'low' is the lowest level accepted by every
+		 *   other model (Gemini 4 Argon, 3.8 Flash and Pro reject 'minimal').
+		 *
+		 * @param string $model Model name.
+		 * @return array|null thinkingConfig value, or null to leave the model's default.
+		 */
+		public static function thinking_config( string $model ) {
+
+			$model = strtolower( $model );
+
+			if ( 0 === strpos( $model, 'gemini-2.5-' ) ) {
+				return array( 'thinkingBudget' => false !== strpos( $model, 'pro' ) ? 128 : 0 );
+			}
+
+			if ( in_array( $model, array( self::MODEL_LOW, self::MODEL_MID ), true ) ) {
+				return array( 'thinkingLevel' => 'minimal' );
+			}
+
+			if ( 0 === strpos( $model, 'gemini-3' ) || 0 === strpos( $model, 'gemini-4' ) ) {
+				return array( 'thinkingLevel' => 'low' );
+			}
+
+			return null;
+		}
+
+		/**
+		 * Build the generationConfig for a request, with the thinking limit for the model and
+		 * extra output tokens for models that cannot turn thinking fully off (their reasoning
+		 * is drawn from the same budget, so the reply would otherwise be cut short).
+		 *
+		 * @param string $model      Model name used for this attempt.
+		 * @param int    $max_tokens Tokens wanted for the reply itself.
+		 * @param array  $extra      Other generationConfig keys (temperature, responseMimeType...).
+		 * @return array
+		 */
+		public static function generation_config( string $model, int $max_tokens, array $extra = array() ): array {
+
+			$config   = $extra;
+			$thinking = self::thinking_config( $model );
+			$headroom = 0;
+
+			if ( $thinking ) {
+				$config['thinkingConfig'] = $thinking;
+				if ( isset( $thinking['thinkingBudget'] ) ) {
+					$headroom = (int) $thinking['thinkingBudget'];
+				} elseif ( 'minimal' !== ( $thinking['thinkingLevel'] ?? '' ) ) {
+					$headroom = 512;
+				}
+			}
+
+			$config['maxOutputTokens'] = $max_tokens + $headroom;
+			return $config;
+		}
+
+		/**
+		 * Concatenate the reply text of a generateContent response. A reply can be split across
+		 * parts (a part may carry only a thought signature, and thought summaries are separate
+		 * parts), so reading just the first part can miss it.
+		 *
+		 * @param mixed $body Decoded response body.
+		 * @return string
+		 */
+		public static function extract_text( $body ): string {
+
+			$text = '';
+			foreach ( $body['candidates'][0]['content']['parts'] ?? array() as $part ) {
+				if ( isset( $part['text'] ) && is_string( $part['text'] ) && empty( $part['thought'] ) ) {
+					$text .= $part['text'];
+				}
+			}
+			return trim( $text );
 		}
 
 		/**

@@ -101,27 +101,31 @@ if ( ! class_exists( 'WPSC_ITW_Change_Status' ) ) :
 					: stripslashes( $settings['title'] );
 
 			$open_ticket_class = $is_archive ? 'WPSC_Individual_Archive_Ticket' : 'WPSC_Individual_Ticket';
+
+			// inline edit options. Empty array means respective field is not editable.
+			$inline = $show_edit ? self::get_inline_options( $ticket ) : array();
 			?>
-			<div class="wpsc-it-widget wpsc-itw-ticket-status">
+			<div class="wpsc-it-widget wpsc-itw-ticket-status" <?php echo $inline ? 'data-ticket-id="' . esc_attr( $ticket->id ) . '" data-nonce="' . esc_attr( wp_create_nonce( 'wpsc_it_set_edit_ticket_status' ) ) . '"' : ''; ?>>
 				<div class="wpsc-widget-header">
 					<h2><?php echo esc_attr( $title ); ?></h2>
-					<?php
-					if ( $show_edit ) :
-						?>
-						<span onclick="wpsc_it_get_edit_ticket_status(<?php echo esc_attr( $ticket->id ); ?>, '<?php echo esc_attr( wp_create_nonce( 'wpsc_it_get_edit_ticket_status' ) ); ?>' )"><?php WPSC_Icons::get( 'edit' ); ?></span>
-						<?php
-					endif;
-					?>
 					<span class="wpsc-itw-toggle" data-widget="wpsc-itw-ticket-status"><?php WPSC_Icons::get( 'chevron-up' ); ?></span>
 				</div>
 				<div class="wpsc-widget-body">
 					<div class="info-list-item">
 						<div class="info-label"><?php echo esc_attr( $status->name ); ?>:</div>
-						<div class="info-val"><?php $status->type::print_widget_ticket_field_val( $category, $ticket ); ?></div>
+						<div class="info-val">
+							<?php
+							self::print_inline_trigger( 'status', $inline, $status, $ticket );
+							?>
+						</div>
 					</div>
 					<div class="info-list-item">
 						<div class="info-label"><?php echo esc_attr( $category->name ); ?>:</div>
-						<div class="info-val"><?php $category->type::print_widget_ticket_field_val( $category, $ticket ); ?></div>
+						<div class="info-val">
+							<?php
+							self::print_inline_trigger( 'category', $inline, $category, $ticket );
+							?>
+						</div>
 					</div>
 					<?php
 					if (
@@ -131,7 +135,11 @@ if ( ! class_exists( 'WPSC_ITW_Change_Status' ) ) :
 						?>
 						<div class="info-list-item">
 							<div class="info-label"><?php echo esc_attr( $priority->name ); ?>:</div>
-							<div class="info-val"><?php $priority->type::print_widget_ticket_field_val( $priority, $ticket ); ?></div>
+							<div class="info-val">
+								<?php
+								self::print_inline_trigger( 'priority', $inline, $priority, $ticket );
+								?>
+							</div>
 						</div>
 						<?php
 					endif;
@@ -140,6 +148,131 @@ if ( ! class_exists( 'WPSC_ITW_Change_Status' ) ) :
 				</div>
 			</div>
 			<?php
+		}
+
+		/**
+		 * Print field value. If field is inline editable, value is printed as popover trigger.
+		 *
+		 * @param string            $field - status|category|priority.
+		 * @param array             $inline - inline options returned by get_inline_options.
+		 * @param WPSC_Custom_Field $cf - custom field object.
+		 * @param WPSC_Ticket       $ticket - ticket object.
+		 * @return void
+		 */
+		private static function print_inline_trigger( $field, $inline, $cf, $ticket ) {
+
+			if ( ! isset( $inline[ $field ] ) ) {
+				$cf->type::print_widget_ticket_field_val( $cf, $ticket );
+				return;
+			}
+
+			// current value as a button with chevron (colored same as the badge).
+			$obj   = $ticket->{$field};
+			$name  = $obj->id ? $obj->name : esc_attr__( 'None', 'supportcandy' );
+			$style = ( $obj->id && 'category' !== $field )
+				? 'background-color:' . $obj->bg_color . ';color:' . $obj->color . ';'
+				: '';
+			?>
+			<div
+				class="wpsc-ie-trigger wpsc-ie-btn"
+				style="<?php echo esc_attr( $style ); ?>"
+				role="button"
+				tabindex="0"
+				aria-haspopup="listbox"
+				aria-expanded="false"
+				data-field="<?php echo esc_attr( $field ); ?>"
+				data-current="<?php echo esc_attr( $inline[ $field ]['current'] ); ?>"
+				data-options="<?php echo esc_attr( wp_json_encode( $inline[ $field ]['options'] ) ); ?>"
+				data-i18n="<?php echo esc_attr( wp_json_encode( self::get_inline_i18n() ) ); ?>"
+				onclick="wpsc_ie_open_select(this)"
+				onkeydown="wpsc_ie_trigger_keydown(event, this)">
+				<span class="wpsc-ie-btn-label"><?php echo esc_attr( $name ); ?></span>
+				<span class="wpsc-ie-chevron"><?php WPSC_Icons::get( 'chevron-down' ); ?></span>
+			</div>
+			<?php
+		}
+
+		/**
+		 * Strings used by inline edit popover
+		 *
+		 * @return array
+		 */
+		private static function get_inline_i18n() {
+
+			return array(
+				'search'    => __( 'Search...', 'supportcandy' ),
+				'noResults' => __( 'No results found', 'supportcandy' ),
+				'more'      => __( 'Type to search for more', 'supportcandy' ),
+			);
+		}
+
+		/**
+		 * Get options for inline editing of status, category and priority.
+		 * Applies same restrictions as the edit modal does (closed status restrictions).
+		 *
+		 * @param WPSC_Ticket $ticket - ticket object.
+		 * @return array
+		 */
+		private static function get_inline_options( $ticket ) {
+
+			$current_user = WPSC_Current_User::$current_user;
+			$gs           = get_option( 'wpsc-gs-general' );
+			$tl_advanced  = get_option( 'wpsc-tl-ms-advanced' );
+			$close_flag   = in_array( $current_user->agent->role, $gs['allow-close-ticket'] ) ? true : false;
+
+			$is_closed = fn( $id ) => $id == $gs['close-ticket-status'] || in_array( $id, $tl_advanced['closed-ticket-statuses'] );
+
+			$result = array();
+
+			// status.
+			if ( $close_flag || ! $is_closed( $ticket->status->id ) ) {
+				$options = array();
+				foreach ( WPSC_Status::find( array( 'items_per_page' => 0 ) )['results'] as $status ) {
+					if ( ! $close_flag && $is_closed( $status->id ) ) {
+						continue;
+					}
+					$options[] = array(
+						'id'       => (int) $status->id,
+						'name'     => $status->name,
+						'color'    => $status->color,
+						'bg_color' => $status->bg_color,
+					);
+				}
+				$result['status'] = array(
+					'current' => (int) $ticket->status->id,
+					'options' => $options,
+				);
+			}
+
+			// category.
+			$options = array();
+			foreach ( WPSC_Category::find( array( 'items_per_page' => 0 ) )['results'] as $category ) {
+				$options[] = array(
+					'id'   => (int) $category->id,
+					'name' => $category->name,
+				);
+			}
+			$result['category'] = array(
+				'current' => (int) $ticket->category->id,
+				'options' => $options,
+			);
+
+			// priority.
+			$options = array();
+			foreach ( WPSC_Priority::find( array( 'items_per_page' => 0 ) )['results'] as $priority ) {
+				$options[] = array(
+					'id'       => (int) $priority->id,
+					'name'     => $priority->name,
+					'color'    => $priority->color,
+					'bg_color' => $priority->bg_color,
+				);
+			}
+			$result['priority'] = array(
+				'current' => (int) $ticket->priority->id,
+				'options' => $options,
+			);
+
+			return $result;
 		}
 
 		/**
@@ -371,12 +504,14 @@ if ( ! class_exists( 'WPSC_ITW_Change_Status' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Title', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Heading shown on the widget in the ticket page.', 'supportcandy' ); ?></p>
 					<input name="label" type="text" value="<?php echo esc_attr( $change_status['title'] ); ?>" autocomplete="off">
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Shows or hides this widget on the ticket page.', 'supportcandy' ); ?></p>
 					<select name="is_enable">
 						<option <?php selected( $change_status['is_enable'], '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $change_status['is_enable'], '0' ); ?>  value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -386,6 +521,7 @@ if ( ! class_exists( 'WPSC_ITW_Change_Status' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allowed for customer', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Lets customers see this widget on their own tickets.', 'supportcandy' ); ?></p>
 					<select id="allow-customer" name="allow-customer">
 						<option <?php selected( $change_status['allow-customer'], '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $change_status['allow-customer'], '0' ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -395,6 +531,7 @@ if ( ! class_exists( 'WPSC_ITW_Change_Status' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allowed agent roles', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Agents with these roles can see this widget.', 'supportcandy' ); ?></p>
 					<select  multiple id="wpsc-select-agents" name="agents[]" placeholder="search agent...">
 						<?php
 						foreach ( $roles as $key => $role ) :
@@ -416,6 +553,7 @@ if ( ! class_exists( 'WPSC_ITW_Change_Status' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Show priority to customer', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Shows the ticket priority in this widget when a customer views the ticket.', 'supportcandy' ); ?></p>
 					<select id="show-priority-to-customer" name="show-priority-to-customer">
 						<option <?php selected( $change_status['show-priority-to-customer'], '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $change_status['show-priority-to-customer'], '0' ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>

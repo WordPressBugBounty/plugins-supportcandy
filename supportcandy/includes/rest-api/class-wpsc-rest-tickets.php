@@ -46,10 +46,12 @@ if ( ! class_exists( 'WPSC_REST_Tickets' ) ) :
 						'per_page' => array(
 							'default'           => 20,
 							'validate_callback' => array( 'WPSC_REST_API', 'validate_integer_value' ),
+							'sanitize_callback' => array( 'WPSC_REST_API', 'sanitize_per_page' ),
 						),
 						'page'     => array(
 							'default'           => 1,
 							'validate_callback' => array( 'WPSC_REST_API', 'validate_integer_value' ),
+							'sanitize_callback' => array( 'WPSC_REST_API', 'sanitize_page' ),
 						),
 						'filter'   => array(
 							'default'           => 'all',
@@ -138,10 +140,12 @@ if ( ! class_exists( 'WPSC_REST_Tickets' ) ) :
 						'per_page' => array(
 							'default'           => 20,
 							'validate_callback' => array( 'WPSC_REST_API', 'validate_integer_value' ),
+							'sanitize_callback' => array( 'WPSC_REST_API', 'sanitize_per_page' ),
 						),
 						'page'     => array(
 							'default'           => 1,
 							'validate_callback' => array( 'WPSC_REST_API', 'validate_integer_value' ),
+							'sanitize_callback' => array( 'WPSC_REST_API', 'sanitize_page' ),
 						),
 						'order'    => array(
 							'default'           => 'DESC',
@@ -176,6 +180,9 @@ if ( ! class_exists( 'WPSC_REST_Tickets' ) ) :
 						),
 						'body'        => array(
 							'required'          => true,
+							'validate_callback' => function ( $param, $request, $key ) {
+								return is_string( $param );
+							},
 							'sanitize_callback' => function ( $param, $request, $key ) {
 								$is_html = $param != wp_strip_all_tags( $param ) ? true : false;
 								return $is_html ? wp_kses_post( $param ) : str_replace( PHP_EOL, '<br />', $param );
@@ -189,6 +196,9 @@ if ( ! class_exists( 'WPSC_REST_Tickets' ) ) :
 						),
 						'attachments' => array(
 							'default'           => array(),
+							'validate_callback' => function ( $param, $request, $key ) {
+								return ! is_array( $param ) || empty( $param );
+							},
 							'sanitize_callback' => function ( $param, $request, $key ) {
 								return array_unique(
 									array_filter(
@@ -347,7 +357,7 @@ if ( ! class_exists( 'WPSC_REST_Tickets' ) ) :
 				'saved'   => array(),
 			);
 
-			// default filtes.
+			// default filters.
 			foreach ( $current_user_filters['default'] as $index => $filter ) {
 
 				if ( is_numeric( $index ) ) {

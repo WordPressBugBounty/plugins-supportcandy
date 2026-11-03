@@ -148,7 +148,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 		public static $has_macro = true;
 
 		/**
-		 * Set whether fields of this custom field type is applicalbe for search on ticket list page.
+		 * Set whether fields of this custom field type is applicable for search on ticket list page.
 		 *
 		 * @var boolean
 		 */
@@ -236,7 +236,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 		 *
 		 * @param string            $operator - condition operator on which operands should be returned.
 		 * @param WPSC_Custom_Field $cf - custom field object.
-		 * @param array             $filter - Exising functions (if any).
+		 * @param array             $filter - Existing functions (if any).
 		 * @return void
 		 */
 		public static function get_operands( $operator, $cf, $filter = array() ) {
@@ -269,7 +269,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 		 *
 		 * @param array             $condition - condition data.
 		 * @param WPSC_Custom_Field $cf - custom field object.
-		 * @param mixed             $checkboxes - value to comapre.
+		 * @param mixed             $checkboxes - value to compare.
 		 * @return boolean
 		 */
 		public static function is_valid( $condition, $cf, $checkboxes ) {
@@ -551,7 +551,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 		 *
 		 * @param array   $data - Array of values to to stored in ticket in an insert function.
 		 * @param array   $custom_fields - Array containing all applicable custom fields indexed by unique custom field types.
-		 * @param boolean $is_my_profile - Whether it or not it is created from my-profile. This function is used by create ticket as well as my-profile. Due to customer fields handling is done same way, this flag gives apportunity to identify where it being called.
+		 * @param boolean $is_my_profile - Whether it or not it is created from my-profile. This function is used by create ticket as well as my-profile. Due to customer fields handling is done same way, this flag gives opportunity to identify where it being called.
 		 * @return array
 		 */
 		public static function set_create_ticket_data( $data, $custom_fields, $is_my_profile ) {
@@ -706,7 +706,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 		/**
 		 * Add ticket search compatibility for fields of this custom field type.
 		 *
-		 * @param array  $sql - Array of sql peices that can be joined later.
+		 * @param array  $sql - Array of sql pieces that can be joined later.
 		 * @param array  $filter - User filter.
 		 * @param array  $custom_fields - Custom fields array applicable for search.
 		 * @param string $search - search string.
@@ -1195,6 +1195,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Extra info', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Help text shown with the field in the ticket form.', 'supportcandy' ); ?></p>
 					<input name="extra_info" type="text" autocomplete="off" />
 				</div>
 				<?php
@@ -1208,6 +1209,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 						<span class="required-char">*</span>
 					</label>
 				</div>
+				<p class="wpsc-input-desc"><?php esc_attr_e( 'Choices available to pick from.', 'supportcandy' ); ?></p>
 				<div class="wpsc-options-container ui-sortable"></div>
 				<script>jQuery(".wpsc-options-container").sortable({ handle: '.wpsc-sort-handle' });</script>
 				<button class="wpsc-button small secondary" onclick="wpsc_get_add_new_option();">
@@ -1224,6 +1226,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 							<?php esc_attr_e( 'Default value', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Value saved when nothing is entered.', 'supportcandy' ); ?></p>
 					<select name="default-val-option-multi[]" id="wpsc-default-val-option-multi" multiple="multiple"></select>
 				</div>
 				<?php
@@ -1237,6 +1240,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 							<?php esc_attr_e( 'Auto-fill in ticket form', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Pre-fills the ticket form with the default value.', 'supportcandy' ); ?></p>
 					<select name="is_auto_fill">
 						<option value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
 						<option value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
@@ -1253,6 +1257,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 							<?php esc_attr_e( 'Ticket list width (pixels)', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Column width when this field is shown in the ticket list.', 'supportcandy' ); ?></p>
 					<input type="number" name="tl_width" autocomplete="off">
 				</div>
 				<?php
@@ -1266,6 +1271,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 							<?php esc_attr_e( 'Has personal info', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Treats the value as personal data for GDPR export and erasure.', 'supportcandy' ); ?></p>
 					<select name="is_personal_info">
 						<option value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
 						<option value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
@@ -1282,6 +1288,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 							<?php esc_attr_e( 'Allow in my profile?', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Lets customers see and edit this field in their profile.', 'supportcandy' ); ?></p>
 					<select name="allow_my_profile">
 						<option value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
 						<option value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
@@ -1298,6 +1305,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 							<?php esc_attr_e( 'Allow in ticket form?', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Lets customers fill this field in the create ticket form.', 'supportcandy' ); ?></p>
 					<select name="allow_ticket_form">
 						<option value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
 						<option value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
@@ -1322,6 +1330,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Extra info', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Help text shown with the field in the ticket form.', 'supportcandy' ); ?></p>
 					<input name="extra_info" type="text" value="<?php echo esc_attr( $cf->extra_info ); ?>" autocomplete="off" />
 				</div>
 				<?php
@@ -1335,6 +1344,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 						<span class="required-char">*</span>
 					</label>
 				</div>
+				<p class="wpsc-input-desc"><?php esc_attr_e( 'Choices available to pick from.', 'supportcandy' ); ?></p>
 				<div class="wpsc-options-container ui-sortable">
 				<?php
 					$options = $cf->get_options();
@@ -1381,6 +1391,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 							<?php esc_attr_e( 'Default value', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Value saved when nothing is entered.', 'supportcandy' ); ?></p>
 					<select name="default-val-option-multi[]" id="wpsc-default-val-option-multi" multiple="multiple">
 					<?php
 						$multi_dopt = $cf->default_value ? $cf->default_value : array();
@@ -1408,6 +1419,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 							<?php esc_attr_e( 'Auto-fill in ticket form', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Pre-fills the ticket form with the default value.', 'supportcandy' ); ?></p>
 					<select name="is_auto_fill">
 						<option <?php selected( $cf->is_auto_fill, '0' ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
 						<option <?php selected( $cf->is_auto_fill, '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
@@ -1424,6 +1436,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 							<?php esc_attr_e( 'Ticket list width (pixels)', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Column width when this field is shown in the ticket list.', 'supportcandy' ); ?></p>
 					<input type="number" name="tl_width" value="<?php echo esc_attr( intval( $cf->tl_width ) ); ?>" autocomplete="off">
 				</div>
 				<?php
@@ -1437,6 +1450,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 							<?php esc_attr_e( 'Has personal info', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Treats the value as personal data for GDPR export and erasure.', 'supportcandy' ); ?></p>
 					<select name="is_personal_info">
 						<option <?php selected( $cf->is_personal_info, '0' ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
 						<option <?php selected( $cf->is_personal_info, '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
@@ -1453,6 +1467,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 							<?php esc_attr_e( 'Allow in my profile?', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Lets customers see and edit this field in their profile.', 'supportcandy' ); ?></p>
 					<select name="allow_my_profile">
 						<option <?php selected( $cf->allow_my_profile, '0' ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
 						<option <?php selected( $cf->allow_my_profile, '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
@@ -1469,6 +1484,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 							<?php esc_attr_e( 'Allow in ticket form?', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Lets customers fill this field in the create ticket form.', 'supportcandy' ); ?></p>
 					<select name="allow_ticket_form">
 						<option <?php selected( $cf->allow_ticket_form, '0' ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
 						<option <?php selected( $cf->allow_ticket_form, '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>

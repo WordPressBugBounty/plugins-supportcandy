@@ -95,7 +95,7 @@ if ( ! class_exists( 'WPSC_Appearence_Settings' ) ) :
 		}
 
 		/**
-		 * General setion body layout
+		 * General section body layout
 		 *
 		 * @return void
 		 */
@@ -112,11 +112,13 @@ if ( ! class_exists( 'WPSC_Appearence_Settings' ) ) :
 					?>
 					<button 
 						class="<?php echo esc_attr( $key ) . ' ' . esc_attr( $active ); ?>"
+						data-docs="<?php echo isset( $tab['docs'] ) ? esc_url( $tab['docs'] ) : ''; ?>"
 						onclick="<?php echo esc_attr( $tab['callback'] ) . '();'; ?>">
 						<?php echo esc_attr( $tab['label'] ); ?>
 						</button>
 					<?php
 				endforeach;
+				WPSC_Functions::docs_button();
 				?>
 			</div>
 			<div class="wpsc-setting-section-body"></div>

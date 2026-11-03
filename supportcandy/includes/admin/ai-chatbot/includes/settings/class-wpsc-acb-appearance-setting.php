@@ -129,53 +129,40 @@ if ( ! class_exists( 'WPSC_ACB_Appearance_Setting' ) ) :
 			$settings = self::get_appearance_settings();
 			?>
 			<form action="#" onsubmit="return false;" class="wpsc-frm-acb-appearance-general">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/ai-chatbot-appearance/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Chatbot launcher background color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Background color of the chatbot launcher button and of the chat window header.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" type="text" name="background-color" value="<?php echo esc_attr( $settings['background-color'] ); ?>">
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Chatbot launcher icon color', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Color of the launcher icon and of the text and buttons in the chat window header.', 'supportcandy' ); ?></p>
 					<input class="wpsc-color-picker" type="text" name="icon-color" value="<?php echo esc_attr( $settings['icon-color'] ); ?>">
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for="wpsc-acb-header-text"><?php esc_attr_e( 'Chatbot header text', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Title shown at the top of the chat window, next to the chatbot icon. To translate it, use WPML > String Translation (context: wpsc-ai-chatbot).', 'supportcandy' ); ?></p>
 					<input type="text" id="wpsc-acb-header-text" name="header-text" value="<?php echo esc_attr( $settings['header-text'] ); ?>" maxlength="60">
-					<span class="extra-info">
-						<?php esc_attr_e( 'Shown in the chat window header, e.g. "AI Chatbot". To translate this for other languages, use WPML > String Translation (context: wpsc-ai-chatbot).', 'supportcandy' ); ?>
-					</span>
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for="wpsc-acb-greeting-text"><?php esc_attr_e( 'Chatbot greeting message', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'First message from the assistant when a chat starts, also used in the greeting bubble. To translate it, use WPML > String Translation (context: wpsc-ai-chatbot).', 'supportcandy' ); ?></p>
 					<textarea id="wpsc-acb-greeting-text" name="greeting-text" rows="3" maxlength="500"><?php echo esc_textarea( $settings['greeting-text'] ); ?></textarea>
-					<span class="extra-info">
-						<?php esc_attr_e( 'The assistant\'s first message, shown when a chat starts and in the greeting bubble. To translate this for other languages, use WPML > String Translation (context: wpsc-ai-chatbot).', 'supportcandy' ); ?>
-					</span>
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for="wpsc-acb-warning-text"><?php esc_attr_e( 'Chatbot warning message', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Short notice shown above the message box, e.g. "AI can make mistakes." Leave empty to hide it; translate it with WPML > String Translation (context: wpsc-ai-chatbot).', 'supportcandy' ); ?></p>
 					<input type="text" id="wpsc-acb-warning-text" name="warning-text" value="<?php echo esc_attr( $settings['warning-text'] ); ?>" maxlength="150">
-					<span class="extra-info">
-						<?php esc_attr_e( 'Small disclaimer shown above the message box, e.g. "AI can make mistakes. Check important info." To translate this for other languages, use WPML > String Translation (context: wpsc-ai-chatbot).', 'supportcandy' ); ?>
-					</span>
 				</div>
 
 				<input type="hidden" name="action" value="wpsc_set_acb_appearance_setting">

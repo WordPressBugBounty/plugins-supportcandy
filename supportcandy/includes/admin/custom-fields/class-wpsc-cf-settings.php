@@ -91,7 +91,7 @@ if ( ! class_exists( 'WPSC_CF_Settings' ) ) :
 		 */
 		public static function load_sections() {
 
-			self::$is_current_page = isset( $_REQUEST['page'] ) && wp_unslash( $_REQUEST['page'] ) === 'wpsc-ticket-form' ? true : false; //phpcs:ignore
+			self::$is_current_page = isset( $_REQUEST['page'] ) && wp_unslash( $_REQUEST['page'] ) === 'wpsc-custom-fields' ? true : false; //phpcs:ignore
 
 			if ( ! self::$is_current_page ) {
 				return;
@@ -327,6 +327,7 @@ if ( ! class_exists( 'WPSC_CF_Settings' ) ) :
 							<span class="required-char">*</span>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Name of the field shown to agents and customers.', 'supportcandy' ); ?></p>
 					<input name="label" type="text" autocomplete="off"/>
 				</div>
 
@@ -336,6 +337,7 @@ if ( ! class_exists( 'WPSC_CF_Settings' ) ) :
 							<?php esc_attr_e( 'Load after', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'The field after which this field appears.', 'supportcandy' ); ?></p>
 					<select name="load-after" class="load-after">
 						<option value="__TOP__">-- <?php esc_attr_e( 'TOP', 'supportcandy' ); ?> --</option>
 						<?php
@@ -360,6 +362,7 @@ if ( ! class_exists( 'WPSC_CF_Settings' ) ) :
 							<span class="required-char">*</span>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Kind of input, such as text, dropdown or date. It cannot be changed later.', 'supportcandy' ); ?></p>
 					<select id="wpsc-select-ticket-field" name="type">
 						<option value=""></option>
 						<?php
@@ -379,7 +382,7 @@ if ( ! class_exists( 'WPSC_CF_Settings' ) ) :
 							var curEl = jQuery(this);
 							var cft = curEl.val();
 							if (!cft) return;
-							// get custome field properties.
+							// get custom field properties.
 							jQuery(this).prop('disabled', true);
 							var form = jQuery('.frm-add-new-custom-field');
 							form.append(supportcandy.loader_html);
@@ -449,6 +452,53 @@ if ( ! class_exists( 'WPSC_CF_Settings' ) ) :
 			<div class="cft-properties">
 				<?php
 				WPSC_Custom_Field::$cf_types[ $cft ]['class']::get_add_new_custom_field_properties( self::$fields[ $field ] );
+				if (
+					WPSC_Custom_Field::$cf_types[ $cft ]['class']::$is_ctf &&
+					in_array( $field, self::$allowed_modules['ticket-form'] )
+				) :
+					?>
+					<div class="wpsc-add-to-tff">
+						<?php if ( $field != 'customer' ) : ?>
+						<div data-type="single-select" data-required="false" class="wpsc-input-group">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Add to ticket form?', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Shows this field in the create ticket form.', 'supportcandy' ); ?></p>
+							<select name="add_to_tff">
+								<option value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
+								<option value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
+							</select>
+						</div>
+						<?php endif; ?>
+						<div data-type="single-select" data-required="false" class="wpsc-input-group tff-required">
+							<div class="label-container">
+								<label for=""><?php esc_attr_e( 'Required in ticket form?', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'The ticket cannot be submitted until this field is filled.', 'supportcandy' ); ?></p>
+							<select name="tff_is_required">
+								<option value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
+								<option value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
+							</select>
+						</div>
+					</div>
+					<script>
+						(function () {
+							var wrap = jQuery('.cft-properties .wpsc-add-to-tff');
+							var addSel = wrap.find('select[name=add_to_tff]');
+							var isCustomer = !addSel.length;
+							var allow = jQuery('.cft-properties select[name=allow_ticket_form]');
+							function refresh() {
+								var customerOff = allow.length && allow.val() != '1';
+								wrap.toggle(!customerOff);
+								wrap.find('.tff-required').toggle(isCustomer || addSel.val() == '1');
+							}
+							addSel.on('change', refresh);
+							allow.on('change', refresh);
+							refresh();
+						})();
+					</script>
+					<?php
+				endif;
 				?>
 			</div>
 			<?php
@@ -518,7 +568,16 @@ if ( ! class_exists( 'WPSC_CF_Settings' ) ) :
 				}
 			}
 
-			wp_die();
+			// add to ticket form.
+			$added = false;
+			// customer fields follow "Allow in ticket form?" setting.
+			$add_to_tff = $field == 'customer' ? (int) $cf->allow_ticket_form : ( isset( $_POST['add_to_tff'] ) ? intval( $_POST['add_to_tff'] ) : 0 );
+			if ( $add_to_tff === 1 ) {
+				$is_required = isset( $_POST['tff_is_required'] ) ? intval( $_POST['tff_is_required'] ) : 0;
+				$added       = WPSC_TFF::add_to_form( $cf, $is_required );
+			}
+
+			wp_send_json( array( 'added_to_tff' => $added ) );
 		}
 
 		/**
@@ -558,6 +617,7 @@ if ( ! class_exists( 'WPSC_CF_Settings' ) ) :
 							<span class="required-char">*</span>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Name of the field shown to agents and customers.', 'supportcandy' ); ?></p>
 					<input name="label" type="text" value="<?php echo esc_attr( $cf->name ); ?>" autocomplete="off"/>
 				</div>
 
@@ -567,6 +627,7 @@ if ( ! class_exists( 'WPSC_CF_Settings' ) ) :
 							<?php esc_attr_e( 'Load after', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'The field after which this field appears.', 'supportcandy' ); ?></p>
 					<select name="load-after" class="load-after">
 						<option value="__TOP__">-- <?php esc_attr_e( 'TOP', 'supportcandy' ); ?> --</option>
 						<?php
@@ -595,6 +656,7 @@ if ( ! class_exists( 'WPSC_CF_Settings' ) ) :
 								<span class="required-char">*</span>
 							</label>
 						</div>
+						<p class="wpsc-input-desc"><?php esc_attr_e( 'The field type cannot be changed after the field is created.', 'supportcandy' ); ?></p>
 						<input disabled type="text" value="<?php echo esc_attr( WPSC_Custom_Field::$cf_types[ $cf->type::$slug ]['label'] ); ?>" autocomplete="off"/>
 					</div>
 					<?php
@@ -696,7 +758,7 @@ if ( ! class_exists( 'WPSC_CF_Settings' ) ) :
 		}
 
 		/**
-		 * Delete custom feild
+		 * Delete custom field
 		 */
 		public static function delete_custom_field() {
 
@@ -807,6 +869,10 @@ if ( ! class_exists( 'WPSC_CF_Settings' ) ) :
 		 * @return void
 		 */
 		public static function footer_scripts() {
+
+			if ( ! self::$is_current_page ) {
+				return;
+			}
 			?>
 
 			<script>
@@ -870,6 +936,16 @@ if ( ! class_exists( 'WPSC_CF_Settings' ) ) :
 						processData: false,
 						contentType: false
 					}).done(function (res) {
+						var added = res && res.added_to_tff;
+						if (added) {
+							jQuery(document).one('ajaxComplete', function () {
+								jQuery('.wpsc-setting-body').prepend(
+									'<div class="wpsc-tff-added-notice" style="margin:10px 0;padding:10px;background:#e7f6ec;border-radius:4px;">' +
+									'<?php echo esc_js( __( 'Added to the ticket form.', 'supportcandy' ) ); ?> ' +
+									'<a href="#" onclick="wpsc_get_tff(); return false;"><?php echo esc_js( __( 'Change its position in Ticket Form Fields', 'supportcandy' ) ); ?></a></div>'
+								);
+							});
+						}
 						jQuery('.wpsc-setting-nav.active').trigger('click');
 					});
 				}

@@ -49,19 +49,11 @@ if ( ! class_exists( 'WPSC_TE_Advanced' ) ) :
 			$settings = get_option( 'wpsc-te-advanced', array() );?>
 
 			<form action="#" onsubmit="return false;" class="wpsc-frm-te-advanced">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/rich-text-editor/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'HTML pasting', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'When enabled, formatting such as bold text, links and lists is kept when pasting into the ticket editor. When disabled, pasted content is converted to plain text.', 'supportcandy' ); ?></p>
 					<select id="wpsc-te-hp" name="html-pasting">
 						<option <?php selected( $settings['html-pasting'], 1 ); ?> value="1"><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></option>
 						<option <?php selected( $settings['html-pasting'], 0 ); ?> value="0"><?php esc_attr_e( 'Disable', 'supportcandy' ); ?></option>

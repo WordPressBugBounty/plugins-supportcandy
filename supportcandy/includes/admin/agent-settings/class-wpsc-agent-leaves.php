@@ -39,17 +39,11 @@ if ( ! class_exists( 'WPSC_Agent_Leaves' ) ) :
 
 			$locale = explode( '_', get_locale() );?>
 
-			<div class="wpsc-setting-header"><h2><?php esc_attr_e( 'Leaves', 'supportcandy' ); ?></h2></div>
+			<div class="wpsc-setting-header">
+				<h2><?php esc_attr_e( 'Leaves', 'supportcandy' ); ?></h2>
+				<?php WPSC_Functions::docs_button( 'https://supportcandy.net/docs/working-hours/' ); ?>
+			</div>
 			<div class="wpsc-setting-section-body">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/working-hours/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<div id="wpsc-calendar"></div>
 				<script>
 					var calendarEl = document.getElementById('wpsc-calendar');
@@ -60,6 +54,7 @@ if ( ! class_exists( 'WPSC_Agent_Leaves' ) ) :
 							right: 'dayGridMonth,timeGridWeek,timeGridDay'
 						},
 						selectable: true,
+						aspectRatio: 2.4,
 						locale: '<?php echo esc_attr( $locale[0] ); ?>',
 						select: function(info) {
 
@@ -237,7 +232,7 @@ if ( ! class_exists( 'WPSC_Agent_Leaves' ) ) :
 
 				<div class="wpsc-input-group is-recurring">
 					<div class="label-container">
-						<label for=""><?php esc_attr_e( 'Repeate every year', 'supportcandy' ); ?></label>
+						<label for=""><?php esc_attr_e( 'Repeat every year', 'supportcandy' ); ?></label>
 					</div>
 					<select name="is-recurring">
 						<option value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>

@@ -19,7 +19,11 @@ function wpsc_onboarding_load_step(stepId) {
   jQuery(".wpsc-onboarding-body").html(supportcandy.loader_html);
   wpsc_scroll_top();
 
-  var data = { action: "wpsc_get_onboarding_step", step: stepId };
+  var data = {
+    action: "wpsc_get_onboarding_step",
+    step: stepId,
+    _ajax_nonce: supportcandy.onboarding_step_nonce,
+  };
   jQuery.post(supportcandy.ajax_url, data, function (response) {
     jQuery(".wpsc-onboarding-body").html(response);
     wpsc_reset_responsive_style();
@@ -89,7 +93,7 @@ function wpsc_onboarding_complete_step(stepId, nonce) {
 }
 
 /**
- * Step 1: create the Support/Open Ticket page in one click, then reload the step.
+ * Step 1: create the Support/Ticket Lookup page in one click, then reload the step.
  */
 function wpsc_onboarding_create_page(type, el, nonce) {
   jQuery(el).text(supportcandy.translations.please_wait);
@@ -168,24 +172,7 @@ function wpsc_onboarding_save_ai(el) {
 }
 
 /**
- * Step 3: add a category via the existing save endpoint, then reload the step.
- */
-function wpsc_onboarding_add_category(el, nonce) {
-  var input = jQuery(".wpsc-frm-onboarding-add-category input[name='label']");
-  var label = input.val().trim();
-  if (!label) {
-    return;
-  }
-
-  jQuery(el).prop("disabled", true).text(supportcandy.translations.please_wait);
-  var data = { action: "wpsc_set_add_category", label: label, _ajax_nonce: nonce };
-  jQuery.post(supportcandy.ajax_url, data, function () {
-    wpsc_onboarding_load_step("categories");
-  });
-}
-
-/**
- * Step 7: save From Name / From Email onto the existing email-notifications
+ * Step 3: save From Name / From Email onto the existing email-notifications
  * general settings (merged there server-side, not overwritten - including its
  * From Name / From Email required + valid-email validation), then mark the
  * step complete.

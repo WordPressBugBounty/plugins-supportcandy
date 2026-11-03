@@ -6,7 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! class_exists( 'WPSC_Onboarding_Step_Emails' ) ) :
 
 	/**
-	 * Onboarding step 7: Review Email Notifications.
+	 * Onboarding step 3: Review Email Notifications.
 	 *
 	 * Collects From Name / From Email and merges them into the existing
 	 * 'wpsc-en-general' option (same keys the real Email Notifications > General

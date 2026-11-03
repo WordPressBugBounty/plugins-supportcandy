@@ -28,6 +28,46 @@ if ( ! class_exists( 'WPSC_PS_AI_Functions' ) ) :
 		}
 
 		/**
+		 * Last provider error message (for administrators only).
+		 *
+		 * @var string
+		 */
+		public static $last_provider_error = '';
+
+		/**
+		 * Record a failed provider API response in the server log and keep a readable
+		 * message so it can be shown to administrators (never to agents).
+		 *
+		 * @param string         $provider Provider label.
+		 * @param array|WP_Error $response Response from wp_remote_post.
+		 * @return void
+		 */
+		public static function record_provider_error( $provider, $response ) {
+
+			if ( is_wp_error( $response ) ) {
+				$code   = 0;
+				$detail = $response->get_error_message();
+			} else {
+				$code   = (int) wp_remote_retrieve_response_code( $response );
+				$body   = json_decode( wp_remote_retrieve_body( $response ), true );
+				$detail = is_array( $body ) && ! empty( $body['error']['message'] ) ? $body['error']['message'] : '';
+			}
+
+			if ( in_array( $code, array( 402, 429 ), true ) ) {
+				$message = __( 'AI provider quota or billing limit reached. Please check your provider account.', 'supportcandy' );
+			} elseif ( in_array( $code, array( 401, 403 ), true ) ) {
+				$message = __( 'AI provider rejected the API key. Please check the key and its permissions.', 'supportcandy' );
+			} elseif ( 404 === $code ) {
+				$message = __( 'AI model not found. Please check the model in AI assistant settings.', 'supportcandy' );
+			} else {
+				$message = __( 'AI provider request failed.', 'supportcandy' );
+			}
+
+			self::$last_provider_error = $message;
+			error_log( sprintf( 'SupportCandy AI (%s) error %d: %s', $provider, $code, $detail ) ); // phpcs:ignore
+		}
+
+		/**
 		 * Build the prompt for the AI model by combining the agent's draft reply and recent ticket history,
 		 * while cleaning the content for better AI understanding.
 		 *

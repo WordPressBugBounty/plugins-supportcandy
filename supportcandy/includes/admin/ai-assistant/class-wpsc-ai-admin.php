@@ -32,7 +32,7 @@ if ( ! class_exists( 'WPSC_Ai_Admin' ) ) :
 
 			echo file_get_contents( WPSC_ABSPATH . 'asset/js/ai-assistant/admin.js' ) . PHP_EOL . PHP_EOL; // phpcs:ignore
 			echo file_get_contents( WPSC_ABSPATH . 'asset/js/ai-assistant/ai-training.js' ) . PHP_EOL . PHP_EOL; // phpcs:ignore
-			echo file_get_contents( WPSC_ABSPATH . 'asset/js/ai-assistant/script.js' ) . PHP_EOL . PHP_EOL; // phpcs:ignore
+			// script.js is printed once by WPSC_Ai_Frontend through wpsc_js_frontend, which also runs on admin screens.
 		}
 
 		/**

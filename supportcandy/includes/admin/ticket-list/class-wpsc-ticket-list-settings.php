@@ -132,7 +132,7 @@ if ( ! class_exists( 'WPSC_Ticket_List_Settings' ) ) :
 					</div>
 					<div class="wpsc-settings-page">
 						<div class="wpsc-setting-section-container wpsc-hidden-xs">
-							<h2><?php esc_attr_e( 'Ticket List', 'supportcandy' ); ?></h2>
+							<h2><?php esc_attr_e( 'Ticket List Settings', 'supportcandy' ); ?></h2>
 							<?php
 							foreach ( self::$sections as $key => $section ) :
 

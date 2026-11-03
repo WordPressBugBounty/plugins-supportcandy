@@ -288,13 +288,13 @@ if ( ! class_exists( 'WPSC_Email_Notifications' ) ) :
 			$body       = WPSC_Translations::get( 'wpsc-en-tn-body-' . $this->template_key, stripslashes( $this->template['body']['text'] ) );
 			$this->body = WPSC_Macros::replace( $body, $this->ticket, 'email-notification' );
 
-			// to addreses.
+			// to addresses.
 			$this->set_to_addresses();
 
-			// cc addreses.
+			// cc addresses.
 			$this->set_cc_addresses();
 
-			// bcc addreses.
+			// bcc addresses.
 			$this->set_bcc_addresses();
 
 			if ( ! $this->to ) {

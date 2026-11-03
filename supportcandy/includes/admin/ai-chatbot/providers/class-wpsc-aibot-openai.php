@@ -51,7 +51,7 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 				return $fallback;
 			}
 
-			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : 'gpt-4o-mini';
+			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : WPSC_PS_AI_OpenAI::MODEL_LOW;
 			$max_tokens = ! empty( $ai_settings['max-tokens'] ) && (int) $ai_settings['max-tokens'] > 0 ? (int) $ai_settings['max-tokens'] : 500;
 
 			$store_id = $this->wpsc_provider_store_id( $api_key );
@@ -119,7 +119,6 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 			// 'none' tells the model it must not call a function on this turn -
 			// used to force final synthesis once the agentic loop must stop.
 			$request_body = array(
-				'model'               => $model,
 				'input'               => $input,
 				'text'                => array(
 					'format' => array(
@@ -155,7 +154,6 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 				// executed. Disabling it keeps the model to one call per turn,
 				// matching what the rest of this loop already assumes.
 				'parallel_tool_calls' => false,
-				'max_output_tokens'   => $max_tokens,
 			);
 
 			$max_retries = isset( $tool_context['max_retries'] ) ? max( 1, (int) $tool_context['max_retries'] ) : 3;
@@ -167,8 +165,7 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 					$attempt
 				);
 
-				$attempt_body = $request_body;
-				$attempt_body['model'] = $attempt_model;
+				$attempt_body = array_merge( $request_body, WPSC_PS_AI_OpenAI::request_params( $attempt_model, $max_tokens ) );
 
 				$response = wp_remote_post(
 					'https://api.openai.com/v1/responses',
@@ -397,12 +394,11 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 				);
 			}
 
-			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : 'gpt-4o-mini';
+			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : WPSC_PS_AI_OpenAI::MODEL_LOW;
 			$max_tokens = ! empty( $ai_settings['max-tokens'] ) && (int) $ai_settings['max-tokens'] > 0 ? (int) $ai_settings['max-tokens'] : 100;
 
 			$request_body = array(
-				'model'             => $model,
-				'input'             => array(
+				'input' => array(
 					array(
 						'role'    => 'system',
 						'content' => array(
@@ -422,7 +418,6 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 						),
 					),
 				),
-				'max_output_tokens' => $max_tokens,
 			);
 
 			for ( $attempt = 1; $attempt <= 3; $attempt++ ) {
@@ -432,8 +427,7 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 					$attempt
 				);
 
-				$attempt_body = $request_body;
-				$attempt_body['model'] = $attempt_model;
+				$attempt_body = array_merge( $request_body, WPSC_PS_AI_OpenAI::request_params( $attempt_model, $max_tokens ) );
 
 				$response = wp_remote_post(
 					'https://api.openai.com/v1/responses',
@@ -540,13 +534,12 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 				);
 			}
 
-			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : 'gpt-4o-mini';
+			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : WPSC_PS_AI_OpenAI::MODEL_LOW;
 			$max_tokens = ! empty( $ai_settings['max-tokens'] ) && (int) $ai_settings['max-tokens'] > 0 ? (int) $ai_settings['max-tokens'] : 150;
 			$prompt = $system_prompt . "\n\nConversation:\n\n" . $conversation_text;
 
 			$request_body = array(
-				'model'             => $model,
-				'input'             => array(
+				'input' => array(
 					array(
 						'role'    => 'user',
 						'content' => array(
@@ -557,7 +550,6 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 						),
 					),
 				),
-				'max_output_tokens' => $max_tokens,
 			);
 
 			for ( $attempt = 1; $attempt <= 3; $attempt++ ) {
@@ -567,8 +559,7 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 					$attempt
 				);
 
-				$attempt_body = $request_body;
-				$attempt_body['model'] = $attempt_model;
+				$attempt_body = array_merge( $request_body, WPSC_PS_AI_OpenAI::request_params( $attempt_model, $max_tokens ) );
 
 				$response = wp_remote_post(
 					'https://api.openai.com/v1/responses',
@@ -680,7 +671,7 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 				return $error;
 			}
 
-			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : 'gpt-4o-mini';
+			$model = ! empty( $ai_settings['model'] ) ? sanitize_text_field( $ai_settings['model'] ) : WPSC_PS_AI_OpenAI::MODEL_LOW;
 			$max_tokens = ! empty( $ai_settings['max-tokens'] ) && (int) $ai_settings['max-tokens'] > 0 ? (int) $ai_settings['max-tokens'] : 450;
 			$conversation_history = WPSC_ACB_Chats::get_conversation_history();
 			$input = $this->wpsc_get_api_formatted_chat_messages( $conversation_history, '' );
@@ -712,10 +703,9 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 			}
 
 			$request_body = array(
-				'model'             => $model,
-				'input'             => $input,
-				'tool_choice'       => 'auto',
-				'tools'             => array(
+				'input'       => $input,
+				'tool_choice' => 'auto',
+				'tools'       => array(
 					array(
 						'type'             => 'file_search',
 						'vector_store_ids' => array( sanitize_text_field( (string) $store_id ) ),
@@ -725,7 +715,6 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 						),
 					),
 				),
-				'max_output_tokens' => $max_tokens,
 			);
 
 			for ( $attempt = 1; $attempt <= 3; $attempt++ ) {
@@ -735,8 +724,7 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 					$attempt
 				);
 
-				$attempt_body = $request_body;
-				$attempt_body['model'] = $attempt_model;
+				$attempt_body = array_merge( $request_body, WPSC_PS_AI_OpenAI::request_params( $attempt_model, $max_tokens ) );
 
 				$response = wp_remote_post(
 					'https://api.openai.com/v1/responses',

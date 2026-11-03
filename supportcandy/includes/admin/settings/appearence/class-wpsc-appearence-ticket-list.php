@@ -61,6 +61,7 @@ if ( ! class_exists( 'WPSC_Appearence_Ticket_List' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'List header', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Colors of the column heading row at the top of the ticket list.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
 							<td><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></td>
@@ -77,6 +78,7 @@ if ( ! class_exists( 'WPSC_Appearence_Ticket_List' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'List item (odd)', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Colors of the 1st, 3rd, 5th and other odd rows in the ticket list.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
 							<td><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></td>
@@ -93,6 +95,7 @@ if ( ! class_exists( 'WPSC_Appearence_Ticket_List' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'List item (even)', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Colors of the 2nd, 4th, 6th and other even rows in the ticket list.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
 							<td><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></td>
@@ -109,6 +112,7 @@ if ( ! class_exists( 'WPSC_Appearence_Ticket_List' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'List item (hover)', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Colors of a ticket list row while the mouse pointer is over it.', 'supportcandy' ); ?></p>
 					<table class="wpsc-ap-table">
 						<tr>
 							<td><?php esc_attr_e( 'Background color', 'supportcandy' ); ?></td>
@@ -127,7 +131,6 @@ if ( ! class_exists( 'WPSC_Appearence_Ticket_List' ) ) :
 				<script>jQuery('.wpsc-color-picker').wpColorPicker();</script>
 				<style>
 					.wpsc-ap-table td {padding: 5px;}
-					.wpsc-ap-table table, .wpsc-ap-table td {border: 1px solid #c3c3c3;}
 				</style>
 
 			</form>

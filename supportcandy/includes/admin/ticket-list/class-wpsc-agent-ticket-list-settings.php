@@ -49,6 +49,7 @@ if ( ! class_exists( 'WPSC_Agent_Ticket_List_Settings' ) ) :
 			// Agent ticket list filter items.
 			add_action( 'wp_ajax_wpsc_get_agent_filter_items', array( __CLASS__, 'get_agent_filter_items' ) );
 			add_action( 'wp_ajax_wpsc_sort_agent_filter_items', array( __CLASS__, 'sort_agent_filter_items' ) );
+			add_action( 'wp_ajax_wpsc_set_quick_filter_item', array( __CLASS__, 'set_quick_filter_item' ) );
 			add_action( 'wp_ajax_wpsc_get_add_atl_filter_item', array( __CLASS__, 'get_add_atl_filter_item' ) );
 			add_action( 'wp_ajax_wpsc_set_add_atl_filter_item', array( __CLASS__, 'set_add_atl_filter_item' ) );
 			add_action( 'wp_ajax_wpsc_delete_atl_filter_item', array( __CLASS__, 'delete_atl_filter_item' ) );
@@ -83,16 +84,19 @@ if ( ! class_exists( 'WPSC_Agent_Ticket_List_Settings' ) ) :
 						'slug'     => 'list_items',
 						'label'    => esc_attr__( 'List items', 'supportcandy' ),
 						'callback' => 'wpsc_get_agent_tl_items',
+						'docs'     => 'https://supportcandy.net/docs/ticket-list-items/',
 					),
 					'filter-items'    => array(
 						'slug'     => 'filter_items',
 						'label'    => esc_attr__( 'Filter items', 'supportcandy' ),
 						'callback' => 'wpsc_get_agent_filter_items',
+						'docs'     => 'https://supportcandy.net/docs/ticket-list-filter-items/',
 					),
 					'default-filters' => array(
 						'slug'     => 'default_filters',
 						'label'    => esc_attr__( 'Default filters', 'supportcandy' ),
 						'callback' => 'wpsc_get_atl_default_filters',
+						'docs'     => 'https://supportcandy.net/docs/default-filters/',
 					),
 				)
 			);
@@ -136,11 +140,13 @@ if ( ! class_exists( 'WPSC_Agent_Ticket_List_Settings' ) ) :
 					?>
 					<button 
 						class="<?php echo esc_attr( $key ) . ' ' . esc_attr( $active ); ?>"
+						data-docs="<?php echo isset( $tab['docs'] ) ? esc_url( $tab['docs'] ) : ''; ?>"
 						onclick="<?php echo esc_attr( $tab['callback'] ) . '();'; ?>">
 						<?php echo esc_attr( $tab['label'] ); ?>
 						</button>
 					<?php
 				}
+				WPSC_Functions::docs_button();
 				?>
 			</div>
 			<div class="wpsc-setting-section-body"></div>
@@ -159,15 +165,6 @@ if ( ! class_exists( 'WPSC_Agent_Ticket_List_Settings' ) ) :
 			$list_items = get_option( 'wpsc-atl-list-items', array() );
 			?>
 
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/ticket-list-items/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<table class="wpsc-atl wpsc-setting-tbl">
 				<thead>
 					<tr>
@@ -472,15 +469,6 @@ if ( ! class_exists( 'WPSC_Agent_Ticket_List_Settings' ) ) :
 			$default_filters = get_option( 'wpsc-atl-default-filters', array() );
 			?>
 
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/default-filters/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<div class="wpsc-setting-cards-container ui-sortable">
 				<?php
 				foreach ( $default_filters as $key => $filter ) {
@@ -885,7 +873,7 @@ if ( ! class_exists( 'WPSC_Agent_Ticket_List_Settings' ) ) :
 				);
 				update_option( 'wpsc-atl-default-filters', $atl_filters );
 
-				// add string translations if not numaric.
+				// add string translations if not numeric.
 				WPSC_Translations::add( 'wpsc-atl-' . $slug, $label );
 
 				wp_die();
@@ -1047,22 +1035,15 @@ if ( ! class_exists( 'WPSC_Agent_Ticket_List_Settings' ) ) :
 				wp_send_json_error( __( 'Unauthorized access!', 'supportcandy' ), 401 );
 			}
 			$filter_items = get_option( 'wpsc-atl-filter-items', array() );
+			$quick_filters = WPSC_Ticket_List::get_quick_filter_slugs( true );
 			?>
 
-			<div class="wpsc-dock-container">
-				<?php
-				printf(
-					/* translators: Click here to see the documentation */
-					esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-					'<a href="https://supportcandy.net/docs/ticket-list-filter-items/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-				);
-				?>
-			</div>
 			<table class="wpsc-afl wpsc-setting-tbl">
 				<thead>
 					<tr>
 						<th style="width: 30px;"><?php esc_attr_e( 'Sort', 'supportcandy' ); ?></th>
 						<th><?php esc_attr_e( 'Field', 'supportcandy' ); ?></th>
+						<th><?php esc_attr_e( 'Quick filter', 'supportcandy' ); ?></th>
 						<th><?php esc_attr_e( 'Actions', 'supportcandy' ); ?></th>
 					</tr>
 				</thead>
@@ -1077,6 +1058,16 @@ if ( ! class_exists( 'WPSC_Agent_Ticket_List_Settings' ) ) :
 						<tr data-id="<?php echo esc_attr( $slug ); ?>">
 							<td class="sort-handle"><?php WPSC_Icons::get( 'sort' ); ?></td>
 							<td><?php echo esc_attr( $cf->name ); ?></td>
+							<td>
+								<?php if ( WPSC_Ticket_List::get_quick_filter_key( $slug, true ) ) : ?>
+									<label class="wpsc-dbc-toggle-switch" title="<?php esc_attr_e( 'Show as quick filter above the ticket list', 'supportcandy' ); ?>">
+										<input type="checkbox" <?php checked( in_array( $slug, $quick_filters, true ) ); ?> onchange="wpsc_set_quick_filter_item(this, 'agent', '<?php echo esc_attr( $slug ); ?>', '<?php echo esc_attr( wp_create_nonce( 'wpsc_set_quick_filter_item' ) ); ?>');">
+										<span class="wpsc-dbc-slider"></span>
+									</label>
+								<?php else : ?>
+									&mdash;
+								<?php endif; ?>
+							</td>
 							<td>
 								<a href="javascript:wpsc_get_edit_agent_filter_item('<?php echo esc_attr( $slug ); ?>', '<?php echo esc_attr( wp_create_nonce( 'wpsc_get_edit_agent_filter_item' ) ); ?>');" class="wpsc-link"><?php esc_attr_e( 'Edit', 'supportcandy' ); ?></a> |
 								<a href="javascript:wpsc_delete_atl_filter_item('<?php echo esc_attr( $slug ); ?>', '<?php echo esc_attr( wp_create_nonce( 'wpsc_delete_atl_filter_item' ) ); ?>');" class="wpsc-link"><?php esc_attr_e( 'Delete', 'supportcandy' ); ?></a>
@@ -1160,6 +1151,39 @@ if ( ! class_exists( 'WPSC_Agent_Ticket_List_Settings' ) ) :
 			</script>
 			<?php
 			wp_die();
+		}
+
+		/**
+		 * Mark or unmark a filter item as quick filter (agent and customer views)
+		 *
+		 * @return void
+		 */
+		public static function set_quick_filter_item() {
+
+			if ( check_ajax_referer( 'wpsc_set_quick_filter_item', '_ajax_nonce', false ) != 1 ) {
+				wp_send_json_error( 'Unauthorized request!', 401 );
+			}
+
+			if ( ! WPSC_Functions::is_site_admin() ) {
+				wp_send_json_error( __( 'Unauthorized access!', 'supportcandy' ), 401 );
+			}
+
+			$is_agent = isset( $_POST['view'] ) && sanitize_text_field( wp_unslash( $_POST['view'] ) ) === 'agent';
+			$slug     = isset( $_POST['slug'] ) ? sanitize_text_field( wp_unslash( $_POST['slug'] ) ) : '';
+			$enabled  = isset( $_POST['enabled'] ) && intval( $_POST['enabled'] ) === 1;
+
+			$filter_items = get_option( $is_agent ? 'wpsc-atl-filter-items' : 'wpsc-ctl-filter-items', array() );
+			if ( ! $slug || ! in_array( $slug, $filter_items, true ) || ! WPSC_Ticket_List::get_quick_filter_key( $slug, $is_agent ) ) {
+				wp_send_json_error( __( 'Invalid field!', 'supportcandy' ), 400 );
+			}
+
+			$quick_filters = WPSC_Ticket_List::get_quick_filter_slugs( $is_agent );
+			$quick_filters = array_diff( $quick_filters, array( $slug ) );
+			if ( $enabled ) {
+				$quick_filters[] = $slug;
+			}
+			update_option( $is_agent ? 'wpsc-atl-quick-filters' : 'wpsc-ctl-quick-filters', array_values( $quick_filters ) );
+			wp_send_json_success();
 		}
 
 		/**
@@ -1355,7 +1379,7 @@ if ( ! class_exists( 'WPSC_Agent_Ticket_List_Settings' ) ) :
 		}
 
 		/**
-		 * Remove necessery options if custom field got deleted
+		 * Remove necessary options if custom field got deleted
 		 *
 		 * @param WPSC_CF $cf - custom field object.
 		 * @return void

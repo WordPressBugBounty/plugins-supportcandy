@@ -115,7 +115,7 @@ if ( ! class_exists( 'WPSC_PS_AI_Auto_Draft' ) ) :
 					'customer'     => $current_user->customer->id,
 					'ticket'       => $ticket_id,
 					'provider'     => $ai_settings['provider'] ?? WPSC_PS_AIT_Provider::OPENAI,
-					'model'        => $ai_settings['model'] ?? 'gpt-4o-mini',
+					'model'        => $ai_settings['model'] ?? WPSC_PS_AI_OpenAI::MODEL_LOW,
 					'feature'      => 'reply_polish',
 					'tokens'       => $reply['tokens'],
 					'prompt'       => mb_substr( $context, 0, 500 ),

@@ -46,17 +46,9 @@ if ( ! class_exists( 'WPSC_Ticket_Categories' ) ) :
 
 			<div class="wpsc-setting-header">
 				<h2><?php esc_attr_e( 'Ticket Categories', 'supportcandy' ); ?></h2>
+				<?php WPSC_Functions::docs_button( 'https://supportcandy.net/docs/ticket-categories/' ); ?>
 			</div>
 			<div class="wpsc-setting-section-body">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/ticket-categories/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<table class="wpsc-ticket-categories wpsc-setting-tbl">
 					<thead>
 						<tr>
@@ -186,6 +178,7 @@ if ( ! class_exists( 'WPSC_Ticket_Categories' ) ) :
 						<label for=""><?php esc_attr_e( 'Name', 'supportcandy' ); ?></label>
 						<span class="required-char">*</span>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Name of the category shown to agents and customers.', 'supportcandy' ); ?></p>
 					<input name="label" type="text" autocomplete="off">
 				</div>
 
@@ -195,6 +188,7 @@ if ( ! class_exists( 'WPSC_Ticket_Categories' ) ) :
 							<?php esc_attr_e( 'Load after', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'The category after which this one appears in lists and dropdowns.', 'supportcandy' ); ?></p>
 					<select name="load-after" class="load-after">
 						<option value="__TOP__">-- <?php esc_attr_e( 'TOP', 'supportcandy' ); ?> --</option>
 						<?php
@@ -259,7 +253,7 @@ if ( ! class_exists( 'WPSC_Ticket_Categories' ) ) :
 			$data     = array( 'name' => $label );
 			$category = WPSC_Category::insert( $data );
 
-			// set laod order.
+			// set load order.
 			$categories = WPSC_Category::find( array( 'items_per_page' => 0 ) )['results'];
 			$load_after = isset( $_POST['load-after'] ) ? sanitize_text_field( wp_unslash( $_POST['load-after'] ) ) : '__END__';
 
@@ -329,6 +323,7 @@ if ( ! class_exists( 'WPSC_Ticket_Categories' ) ) :
 						<label for=""><?php esc_attr_e( 'Name', 'supportcandy' ); ?></label>
 						<span class="required-char">*</span>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Name of the category shown to agents and customers.', 'supportcandy' ); ?></p>
 					<input name="label" type="text" value="<?php echo esc_attr( $category->name ); ?>" autocomplete="off">
 				</div>
 
@@ -338,6 +333,7 @@ if ( ! class_exists( 'WPSC_Ticket_Categories' ) ) :
 							<?php esc_attr_e( 'Load after', 'supportcandy' ); ?>
 						</label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'The category after which this one appears in lists and dropdowns.', 'supportcandy' ); ?></p>
 					<select name="load-after" class="load-after">
 						<option value="__TOP__">-- <?php esc_attr_e( 'TOP', 'supportcandy' ); ?> --</option>
 						<?php
@@ -419,7 +415,7 @@ if ( ! class_exists( 'WPSC_Ticket_Categories' ) ) :
 			$category->name = $label;
 			$category->save();
 
-			// set laod order.
+			// set load order.
 			$categories = WPSC_Category::find( array( 'items_per_page' => 0 ) )['results'];
 			$load_after = isset( $_POST['load-after'] ) ? sanitize_text_field( wp_unslash( $_POST['load-after'] ) ) : '__END__';
 
@@ -491,6 +487,7 @@ if ( ! class_exists( 'WPSC_Ticket_Categories' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Replace with', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Tickets that use this category are moved to the selected category.', 'supportcandy' ); ?></p>
 					<select name="replace_id">
 						<?php
 						foreach ( $categories as $cat ) {

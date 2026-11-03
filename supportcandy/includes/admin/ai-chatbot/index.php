@@ -6,6 +6,15 @@ foreach ( glob( __DIR__ . '/includes/*.php' ) as $filename ) {
 	include_once $filename;
 }
 
+// Load models and the reaction / status values regardless of status too: they only read and describe
+// stored chat sessions (no chatbot behaviour), and the AI ChatBot reports need them to show past
+// sessions after the chatbot has been turned off.
+foreach ( glob( __DIR__ . '/models/*.php' ) as $filename ) {
+	include_once $filename;
+}
+require_once __DIR__ . '/controller/class-wpsc-acb-reaction.php';
+require_once __DIR__ . '/controller/class-wpsc-acb-status.php';
+
 // Load the rest of the chatbot's functionality only when it's enabled.
 if ( ! empty( $acb_settings['status'] ) && '1' === $acb_settings['status'] ) {
 
@@ -16,11 +25,6 @@ if ( ! empty( $acb_settings['status'] ) && '1' === $acb_settings['status'] ) {
 
 	// Load tools.
 	foreach ( glob( __DIR__ . '/tools/*.php' ) as $filename ) {
-		include_once $filename;
-	}
-
-	// Load models.
-	foreach ( glob( __DIR__ . '/models/*.php' ) as $filename ) {
 		include_once $filename;
 	}
 

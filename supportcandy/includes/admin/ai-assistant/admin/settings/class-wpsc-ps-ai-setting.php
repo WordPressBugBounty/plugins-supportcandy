@@ -95,11 +95,13 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting' ) ) :
 						'slug'     => 'general',
 						'label'    => esc_attr__( 'Connection', 'supportcandy' ),
 						'callback' => 'wpsc_get_aia_general_setting',
+						'docs'     => 'https://supportcandy.net/docs/ai-general-settings/',
 					),
 					'assistant' => array(
 						'slug'     => 'assistant',
 						'label'    => esc_attr__( 'AI Assistant', 'supportcandy' ),
 						'callback' => 'wpsc_get_aia_assistant_setting',
+						'docs'     => 'https://supportcandy.net/docs/how-to-enable-ai-assistant/',
 					),
 				)
 			);
@@ -111,16 +113,19 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting' ) ) :
 							'slug'     => 'website',
 							'label'    => esc_attr__( 'Websites', 'supportcandy' ),
 							'callback' => 'wpsc_get_aia_website_setting',
+							'docs'     => 'https://supportcandy.net/docs/ai-training/',
 						),
 						'file-upload'      => array(
 							'slug'     => 'file_upload',
 							'label'    => esc_attr__( 'File Uploads', 'supportcandy' ),
 							'callback' => 'wpsc_get_aia_file_upload_setting',
+							'docs'     => 'https://supportcandy.net/docs/ai-training/',
 						),
 						'ai-training-data' => array(
 							'slug'     => 'ai_training_data',
 							'label'    => esc_attr__( 'AI Training Data', 'supportcandy' ),
 							'callback' => 'wpsc_get_aia_training_data_setting',
+							'docs'     => 'https://supportcandy.net/docs/ai-training/',
 						),
 						'ai-logs'          => array(
 							'slug'     => 'ai_logs',
@@ -170,11 +175,13 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting' ) ) :
 					?>
 					<button 
 						class="<?php echo esc_attr( $key ) . ' ' . esc_attr( $active ); ?>"
+						data-docs="<?php echo isset( $tab['docs'] ) ? esc_url( $tab['docs'] ) : ''; ?>"
 						onclick="<?php echo esc_attr( $tab['callback'] ) . '();'; ?>">
 						<?php echo esc_attr( $tab['label'] ); ?>
 						</button>
 					<?php
 				endforeach;
+				WPSC_Functions::docs_button();
 				?>
 			</div>
 			<div class="wpsc-setting-section-body"></div>

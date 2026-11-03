@@ -1366,25 +1366,38 @@ if ( ! class_exists( 'WPSC_PS_AIT_Controller' ) ) :
 		 *
 		 * @param string $source The source of the training data to delete (e.g., 'ticket', 'url').
 		 * @param string $doc_source The document source to filter the training data for deletion.
+		 * @param string $provider Limit the deletion to this AI provider's records. Empty (the default)
+		 *                         deletes every provider's, for when the source itself no longer exists
+		 *                         or the post type is no longer trained on.
 		 * @return void
 		 */
-		public static function delete_all_training_data_by_source( $source, $doc_source ) {
+		public static function delete_all_training_data_by_source( $source, $doc_source, $provider = '' ) {
+
+			$meta_query = array(
+				'relation' => 'AND',
+				array(
+					'slug'    => 'source',
+					'compare' => '=',
+					'val'     => $source,
+				),
+				array(
+					'slug'    => 'doc_source',
+					'compare' => '=',
+					'val'     => $doc_source,
+				),
+			);
+
+			if ( '' !== $provider ) {
+				$meta_query[] = array(
+					'slug'    => 'provider',
+					'compare' => '=',
+					'val'     => $provider,
+				);
+			}
 
 			$training_data = WPSC_RAG_Training_File::find(
 				array(
-					'meta_query' => array(
-						'relation' => 'AND',
-						array(
-							'slug'    => 'source',
-							'compare' => '=',
-							'val'     => $source,
-						),
-						array(
-							'slug'    => 'doc_source',
-							'compare' => '=',
-							'val'     => $doc_source,
-						),
-					),
+					'meta_query' => $meta_query,
 				)
 			);
 

@@ -8,6 +8,11 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_General' ) ) :
 	final class WPSC_PS_AI_Setting_General {
 
 		/**
+		 * Option holding, per provider, a fingerprint of the API key its cached store ID was created under.
+		 */
+		const STORE_KEY_HASHES_OPTION = 'wpsc-ps-ai-store-key-hashes';
+
+		/**
 		 * Initialize this class
 		 *
 		 * @return void
@@ -40,26 +45,15 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_General' ) ) :
 
 			?>
 			<form action="#" onsubmit="return false;" class="wpsc-frm-ai-settings">
-				<div class="wpsc-dock-container">
-					<?php
-					printf(
-						/* translators: Click here to see the documentation */
-						esc_attr__( '%s to see the documentation!', 'supportcandy' ),
-						'<a href="https://supportcandy.net/docs/ai-general-settings/" target="_blank">' . esc_attr__( 'Click here', 'supportcandy' ) . '</a>'
-					);
-					?>
-				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for="wpsc-ai-service-provider"><?php esc_attr_e( 'AI Service Provider', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'The AI service used by all AI features, including ticket summaries, reply drafts, polish, AI training and the AI chatbot. When you change it, the connection is tested again on save.', 'supportcandy' ); ?></p>
 					<select id="wpsc-ai-service-provider" name="wpsc-ai-service-provider">
 						<option value="openai" <?php selected( $ai_settings['provider'], 'openai' ); ?>><?php esc_html_e( 'OpenAI', 'supportcandy' ); ?></option>
 						<option value="google-gemini" <?php selected( $ai_settings['provider'], 'google-gemini' ); ?>><?php esc_html_e( 'Google Gemini', 'supportcandy' ); ?></option>
 					</select>
-					<span class="extra-info">
-						<?php esc_attr_e( 'Select your preferred AI service provider.', 'supportcandy' ); ?>
-					</span>
 				</div>
 
 				<div class="wpsc-input-group">
@@ -67,20 +61,16 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_General' ) ) :
 						<label for="wpsc-ai-api-key"><?php esc_attr_e( 'API Key', 'supportcandy' ); ?></label>
 						<span class="required-indicator">*</span>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Your secret key from the selected provider. On save it is checked against the provider, and the result shows below the form as "Connected!" or "Not Connected!".', 'supportcandy' ); ?></p>
 					<input type="text" id="wpsc-ai-api-key" name="wpsc-ai-api-key" value="<?php echo esc_attr( self::mask_api_key( $ai_settings['api_key'] ?? '' ) ); ?>" placeholder="<?php esc_attr_e( 'Enter your API Key', 'supportcandy' ); ?> "/>
-					<span class="extra-info">
-						<?php esc_attr_e( 'Enter your API key for the selected provider.', 'supportcandy' ); ?>
-					</span>
 				</div>
 				
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for="wpsc-ai-max-tokens"><?php esc_attr_e( 'Max Tokens', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Upper limit on the length of each AI response, sent to the provider with every request. Enter a value between 500 and 16384.', 'supportcandy' ); ?></p>
 					<input type="number" id="wpsc-ai-max-tokens" value="<?php echo esc_attr( $ai_settings['max-tokens'] ); ?>" name="wpsc-ai-max-tokens" placeholder="<?php esc_attr_e( 'Enter the maximum number of tokens', 'supportcandy' ); ?> "/>
-					<span class="extra-info">
-						<?php esc_attr_e( 'Sets the maximum length of AI responses. Higher values allow longer outputs if needed and may increase cost depending on usage.', 'supportcandy' ); ?>
-					</span>
 				</div>
 
 				<input type="hidden" name="action" value="wpsc_set_ai_settings">
@@ -129,16 +119,16 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_General' ) ) :
 
 			if ( 'google-gemini' === $provider ) {
 				return array(
-					'gemini-2.5-flash-lite' => __( 'Gemini 2.5 Flash-Lite (fastest, lowest cost)', 'supportcandy' ),
-					'gemini-2.5-flash'      => __( 'Gemini 2.5 Flash (balanced)', 'supportcandy' ),
-					'gemini-2.5-pro'        => __( 'Gemini 2.5 Pro (most capable)', 'supportcandy' ),
+					WPSC_PS_AI_Gemini::MODEL_LOW => __( 'Gemini 3.5 Flash-Lite (fastest, lowest cost)', 'supportcandy' ),
+					WPSC_PS_AI_Gemini::MODEL_MID => __( 'Gemini 3.6 Flash (balanced)', 'supportcandy' ),
+					WPSC_PS_AI_Gemini::MODEL_PRO => __( 'Gemini 4 Argon (most capable)', 'supportcandy' ),
 				);
 			}
 
 			return array(
-				'gpt-4o-mini'  => __( 'GPT-4o Mini (fastest, lowest cost)', 'supportcandy' ),
-				'gpt-4.1-mini' => __( 'GPT-4.1 Mini (balanced)', 'supportcandy' ),
-				'gpt-4.1'      => __( 'GPT-4.1 (most capable)', 'supportcandy' ),
+				WPSC_PS_AI_OpenAI::MODEL_LOW => __( 'GPT-6 Luna (fastest, lowest cost)', 'supportcandy' ),
+				WPSC_PS_AI_OpenAI::MODEL_MID => __( 'GPT-6.1 Terra (balanced)', 'supportcandy' ),
+				WPSC_PS_AI_OpenAI::MODEL_PRO => __( 'GPT-6.1 Sol (most capable)', 'supportcandy' ),
 			);
 		}
 
@@ -210,11 +200,34 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_General' ) ) :
 			// stores are project-scoped and never re-validated once cached, so a stale
 			// store ID left over from the old key would silently fail every sync/upload
 			// (Website tab shows no records, file uploads fail with no visible error).
-			// Clear both caches here so the next use recreates a store under the key
-			// that's actually being configured now.
-			if ( $is_key_changed ) {
-				self::clear_cached_provider_store_ids();
+			// Only the store of the provider being saved is cleared, and only when that
+			// provider's own key changed - merely switching provider (e.g. temporarily, to
+			// test another one) must keep each provider's store ID so its synced data stays
+			// usable when switching back. The settings hold a single api_key field, so the
+			// key each provider's store was created under is tracked as a per-provider
+			// fingerprint rather than compared against the previously saved key.
+			$key_hashes = get_option( self::STORE_KEY_HASHES_OPTION, array() );
+			$key_hashes = is_array( $key_hashes ) ? $key_hashes : array();
+
+			// Settings saved before fingerprints existed: the outgoing provider's store was
+			// created under the key being replaced, so remember that for when it is switched back to.
+			if ( $old_provider && $existing_api_key && ! isset( $key_hashes[ $old_provider ] ) ) {
+				$key_hashes[ $old_provider ] = wp_hash( $existing_api_key );
 			}
+
+			$new_key_hash = wp_hash( $api_key );
+			if ( isset( $key_hashes[ $service_provider ] ) ) {
+				$provider_key_changed = ! hash_equals( $key_hashes[ $service_provider ], $new_key_hash );
+			} else {
+				// Nothing recorded for this provider - can't prove its cached store belongs to this key.
+				$provider_key_changed = true;
+			}
+
+			if ( $provider_key_changed ) {
+				self::clear_cached_provider_store_id( $service_provider );
+			}
+			$key_hashes[ $service_provider ] = $new_key_hash;
+			update_option( self::STORE_KEY_HASHES_OPTION, $key_hashes, false );
 
 			$test_result = array(
 				'success' => true,
@@ -279,6 +292,7 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_General' ) ) :
 			// store ID, otherwise re-entering a new key later silently reuses a store that may
 			// belong to a different project (see clear_stored_vector_store_id() docblock).
 			self::clear_cached_provider_store_ids();
+			delete_option( self::STORE_KEY_HASHES_OPTION );
 
 			update_option(
 				'wpsc-ps-ai-assistant-settings',
@@ -286,7 +300,7 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_General' ) ) :
 					'status'                   => '0',
 					'provider'                 => 'openai',
 					'api_key'                  => '',
-					'model'                    => 'gpt-4o-mini',
+					'model'                    => WPSC_PS_AI_OpenAI::MODEL_LOW,
 					'max-tokens'               => 500,
 					'auto-delete-ai-logs-time' => 1,
 					'auto-delete-ai-logs-unit' => 'year',
@@ -334,10 +348,26 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_General' ) ) :
 		}
 
 		/**
-		 * Clear both providers' cached vector/file-search store IDs. Called whenever the
-		 * configured API key/provider changes or settings are reset, since a store ID cached
-		 * under a previous key/project is never re-validated on its own (see
-		 * WPSC_PS_AI_OpenAI::clear_stored_vector_store_id() docblock).
+		 * Clear one provider's cached vector/file-search store ID. Called when that
+		 * provider's API key changes, since a store ID cached under a previous key/project
+		 * is never re-validated on its own (see WPSC_PS_AI_OpenAI::clear_stored_vector_store_id()
+		 * docblock).
+		 *
+		 * @param string $provider Provider slug.
+		 * @return void
+		 */
+		private static function clear_cached_provider_store_id( $provider ) {
+
+			if ( 'openai' === $provider ) {
+				WPSC_PS_AI_OpenAI::clear_stored_vector_store_id();
+			} elseif ( 'google-gemini' === $provider ) {
+				WPSC_PS_AI_Gemini::clear_stored_file_search_store_id();
+			}
+		}
+
+		/**
+		 * Clear both providers' cached vector/file-search store IDs. Called when settings
+		 * are reset.
 		 *
 		 * @return void
 		 */

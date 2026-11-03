@@ -133,11 +133,13 @@ if ( ! class_exists( 'WPSC_ACB_Setting' ) ) :
 						'slug'     => 'general',
 						'label'    => esc_attr__( 'General', 'supportcandy' ),
 						'callback' => 'wpsc_get_acb_general_setting',
+						'docs'     => 'https://supportcandy.net/docs/chatbot-general/',
 					),
 					'acb-appearance' => array(
 						'slug'     => 'acb_appearance',
 						'label'    => esc_attr__( 'Appearance', 'supportcandy' ),
 						'callback' => 'wpsc_get_acb_appearance_setting',
+						'docs'     => 'https://supportcandy.net/docs/ai-chatbot-appearance/',
 					),
 				)
 			);
@@ -162,11 +164,13 @@ if ( ! class_exists( 'WPSC_ACB_Setting' ) ) :
 					?>
 					<button 
 						class="<?php echo esc_attr( $key ) . ' ' . esc_attr( $active ); ?>"
+						data-docs="<?php echo isset( $tab['docs'] ) ? esc_url( $tab['docs'] ) : ''; ?>"
 						onclick="<?php echo esc_attr( $tab['callback'] ) . '();'; ?>">
 						<?php echo esc_attr( $tab['label'] ); ?>
 						</button>
 					<?php
 				endforeach;
+				WPSC_Functions::docs_button();
 				?>
 			</div>
 			<div class="wpsc-setting-section-body"></div>

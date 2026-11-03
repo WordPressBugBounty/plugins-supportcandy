@@ -124,21 +124,25 @@ if ( ! class_exists( 'WPSC_Text_Editor' ) ) :
 						'slug'     => 'agent',
 						'label'    => esc_attr__( 'Agent', 'supportcandy' ),
 						'callback' => 'wpsc_get_te_agent',
+						'docs'     => 'https://supportcandy.net/docs/rich-text-editor/',
 					),
 					'registered-user' => array(
 						'slug'     => 'registered_user',
 						'label'    => esc_attr__( 'Registered User', 'supportcandy' ),
 						'callback' => 'wpsc_get_te_registered_user',
+						'docs'     => 'https://supportcandy.net/docs/rich-text-editor/',
 					),
 					'guest-user'      => array(
 						'slug'     => 'guest_user',
 						'label'    => esc_attr__( 'Guest User', 'supportcandy' ),
 						'callback' => 'wpsc_get_te_guest_user',
+						'docs'     => 'https://supportcandy.net/docs/rich-text-editor/',
 					),
 					'advanced'        => array(
 						'slug'     => 'advanced',
 						'label'    => esc_attr__( 'Advanced', 'supportcandy' ),
 						'callback' => 'wpsc_get_te_advanced',
+						'docs'     => 'https://supportcandy.net/docs/rich-text-editor/',
 					),
 				)
 			);
@@ -165,7 +169,7 @@ if ( ! class_exists( 'WPSC_Text_Editor' ) ) :
 		}
 
 		/**
-		 * General setion body layout
+		 * General section body layout
 		 *
 		 * @return void
 		 */
@@ -182,11 +186,13 @@ if ( ! class_exists( 'WPSC_Text_Editor' ) ) :
 					?>
 						<button 
 							class="<?php echo esc_attr( $key ) . ' ' . esc_attr( $active ); ?>"
+							data-docs="<?php echo isset( $tab['docs'] ) ? esc_url( $tab['docs'] ) : ''; ?>"
 							onclick="<?php echo esc_attr( $tab['callback'] ) . '();'; ?>">
 							<?php echo esc_attr( $tab['label'] ); ?>
 							</button>
 							<?php
 					endforeach;
+					WPSC_Functions::docs_button();
 				?>
 			</div>
 			<div class="wpsc-setting-section-body"></div>

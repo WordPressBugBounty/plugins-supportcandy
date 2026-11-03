@@ -106,7 +106,7 @@ if ( ! class_exists( 'WPSC_ITW_Assigned_Agents' ) ) :
 					<?php
 					if ( $show_edit ) :
 						?>
-						<span onclick="wpsc_it_get_edit_assigned_agents(<?php echo esc_attr( $ticket->id ); ?>, '<?php echo esc_attr( wp_create_nonce( 'wpsc_it_get_edit_assigned_agents' ) ); ?>')"><?php WPSC_Icons::get( 'edit' ); ?></span>
+						<span onclick="wpsc_ie_open_assignee_from_header(this)"><?php WPSC_Icons::get( 'edit' ); ?></span>
 						<?php
 					endif;
 					?>
@@ -115,7 +115,95 @@ if ( ! class_exists( 'WPSC_ITW_Assigned_Agents' ) ) :
 				<div class="wpsc-widget-body">
 					<?php
 					$cf = WPSC_Custom_Field::get_cf_by_slug( 'assigned_agent' );
-					$cf->type::print_widget_ticket_field_val( $cf, $ticket );
+					if ( $show_edit ) :
+						$current_agent = WPSC_Current_User::$current_user->agent;
+						$ms_advanced   = get_option( 'wpsc-ms-advanced-settings' );
+						$config        = array(
+							'ticketId'    => (int) $ticket->id,
+							'selfAssign'  => (bool) $ms_advanced['self-assign'],
+							'assigned'    => array_values(
+								array_map(
+									fn( $agent ) => array(
+										'id'   => (int) $agent->id,
+										'name' => $agent->name,
+									),
+									array_filter( $ticket->assigned_agent, fn( $agent ) => $agent->id )
+								)
+							),
+							'me'          => array(
+								'id'   => (int) $current_agent->id,
+								'name' => $current_agent->name,
+							),
+							'saveNonce'   => wp_create_nonce( 'wpsc_it_set_edit_assigned_agents' ),
+							'searchNonce' => wp_create_nonce( 'wpsc_agent_autocomplete_itw_assign' ),
+							'i18n'        => array(
+								'search'   => __( 'Search agent...', 'supportcandy' ),
+								'me'       => __( 'Assign to me', 'supportcandy' ),
+								'isMe'     => __( 'Assigned to me', 'supportcandy' ),
+								'sortBy'   => __( 'Sort by', 'supportcandy' ),
+								'agents'   => __( 'Agents', 'supportcandy' ),
+								'workload' => __( 'Workload', 'supportcandy' ),
+								'name'     => __( 'Name', 'supportcandy' ),
+								'groups'   => __( 'Agent groups', 'supportcandy' ),
+								'done'     => __( 'Submit', 'supportcandy' ),
+								'cancel'   => __( 'Cancel', 'supportcandy' ),
+								'none'     => __( 'None', 'supportcandy' ),
+							),
+						);
+						?>
+						<div class="wpsc-ie-assignee-wrap" data-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>">
+						<div
+							class="wpsc-ie-trigger wpsc-ie-assignee"
+							role="button"
+							tabindex="0"
+							aria-expanded="false"
+							title="<?php esc_attr_e( 'Click to change', 'supportcandy' ); ?>"
+							onclick="wpsc_ie_open_assignee(event, this)"
+							onkeydown="wpsc_ie_trigger_keydown(event, this)">
+							<div class="wpsc-ie-value">
+								<?php
+								if ( $config['assigned'] ) {
+									foreach ( $ticket->assigned_agent as $agent ) {
+										if ( ! $agent->id ) {
+											continue;
+										}
+										?>
+										<div class="user-list-item">
+											<?php WPSC_Functions::print_avatar( $agent->name, ! $agent->is_agentgroup ? $agent->customer->email : '', $agent->is_agentgroup ? $agent->id : $agent->customer->id, 28 ); ?>
+											<div class="ul-body"><div class="ul-label"><?php echo esc_attr( $agent->name ); ?></div></div>
+										</div>
+										<?php
+									}
+								} else {
+									?>
+									<div class="user-list-item wpsc-ie-unassigned">
+										<span class="wpsc-ie-avatar-empty"><?php WPSC_Icons::get( 'user-tie' ); ?></span>
+										<div class="ul-body"><div class="ul-label"><?php esc_attr_e( 'Unassigned', 'supportcandy' ); ?></div></div>
+									</div>
+									<?php
+								}
+								?>
+							</div>
+						</div>
+						<?php
+						if ( $config['selfAssign'] ) :
+							?>
+							<a
+								class="wpsc-link wpsc-ie-assign-me"
+								role="button"
+								tabindex="0"
+								style="<?php echo in_array( $config['me']['id'], array_column( $config['assigned'], 'id' ), true ) ? 'display:none;' : ''; ?>"
+								onclick="wpsc_ie_assign_me(this)"
+								onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();wpsc_ie_assign_me(this);}"><?php esc_attr_e( 'Assign to me', 'supportcandy' ); ?></a>
+							<?php
+						endif;
+						?>
+						<div class="wpsc-ie-assignee-editor wpsc-ie-panel"></div>
+						</div>
+						<?php
+					else :
+						$cf->type::print_widget_ticket_field_val( $cf, $ticket );
+					endif;
 					do_action( 'wpsc_itw_assigned_agents', $ticket )
 					?>
 				</div>
@@ -293,7 +381,7 @@ if ( ! class_exists( 'WPSC_ITW_Assigned_Agents' ) ) :
 			$prev    = $ticket->assigned_agent;
 			$new_ids = isset( $_POST['assignee'] ) ? array_filter( array_map( 'intval', $_POST['assignee'] ) ) : array();
 
-			// Check whether all new agets exists.
+			// Check whether all new agents exists.
 			$new = array();
 			foreach ( $new_ids as $id ) {
 				$agent = new WPSC_Agent( $id );
@@ -344,12 +432,14 @@ if ( ! class_exists( 'WPSC_ITW_Assigned_Agents' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Title', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Heading shown on the widget in the ticket page.', 'supportcandy' ); ?></p>
 					<input name="label" type="text" value="<?php echo esc_attr( $agents['title'] ); ?>" autocomplete="off">
 				</div>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Enable', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Shows or hides this widget on the ticket page.', 'supportcandy' ); ?></p>
 					<select name="is_enable">
 						<option <?php selected( $agents['is_enable'], '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $agents['is_enable'], '0' ); ?>  value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -359,6 +449,7 @@ if ( ! class_exists( 'WPSC_ITW_Assigned_Agents' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allowed for customer', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Lets customers see this widget on their own tickets.', 'supportcandy' ); ?></p>
 					<select id="allow-customer" name="allow-customer">
 						<option <?php selected( $agents['allow-customer'], '1' ); ?> value="1"><?php esc_attr_e( 'Yes', 'supportcandy' ); ?></option>
 						<option <?php selected( $agents['allow-customer'], '0' ); ?> value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
@@ -368,6 +459,7 @@ if ( ! class_exists( 'WPSC_ITW_Assigned_Agents' ) ) :
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allowed agent roles', 'supportcandy' ); ?></label>
 					</div>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Agents with these roles can see this widget.', 'supportcandy' ); ?></p>
 					<select  multiple id="wpsc-select-agents" name="agents[]" placeholder="search agent...">
 						<?php
 						foreach ( $roles as $key => $role ) :
@@ -479,16 +571,17 @@ if ( ! class_exists( 'WPSC_ITW_Assigned_Agents' ) ) :
 			$filters = array();
 
 			$filters['term']       = isset( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : '';
-			$filters['filter_by']  = isset( $_GET['filter_by'] ) ? sanitize_text_field( wp_unslash( $_GET['filter_by'] ) ) : 'all';
+			$filters['filter_by']  = 'all';
 			$filters['sort_by']    = isset( $_GET['sort_by'] ) ? sanitize_text_field( wp_unslash( $_GET['sort_by'] ) ) : 'name';
 			$filters['isMultiple'] = isset( $_GET['isMultiple'] ) ? intval( wp_unslash( $_GET['isMultiple'] ) ) : 0;
 
+			// agents first, then agent groups (if add-on is active).
 			$filters['isAgentgroup'] = 0;
+			$response                = WPSC_Agent::agent_autocomplete( $filters );
 			if ( class_exists( 'WPSC_Agentgroups' ) ) {
-				$filters['isAgentgroup'] = isset( $_GET['isAgentgroup'] ) ? intval( $_GET['isAgentgroup'] ) : null;
+				$filters['isAgentgroup'] = 1;
+				$response                = array_merge( $response, WPSC_Agent::agent_autocomplete( $filters ) );
 			}
-
-			$response = WPSC_Agent::agent_autocomplete( $filters );
 			wp_send_json( $response );
 		}
 	}

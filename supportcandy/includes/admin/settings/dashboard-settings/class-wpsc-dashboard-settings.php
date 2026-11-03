@@ -54,16 +54,19 @@ if ( ! class_exists( 'WPSC_Dashboard_Settings' ) ) :
 						'slug'     => 'dashboard_general',
 						'label'    => esc_attr__( 'General', 'supportcandy' ),
 						'callback' => 'wpsc_get_dashboard_general_settings',
+						'docs'     => 'https://supportcandy.net/docs/dashboard-general-setting/',
 					),
 					'dashboard-cards'   => array(
 						'slug'     => 'dashboard_cards',
 						'label'    => esc_attr__( 'Cards', 'supportcandy' ),
 						'callback' => 'wpsc_get_dashboard_cards_settings',
+						'docs'     => 'https://supportcandy.net/docs/dashboard-cards/',
 					),
 					'dashboard-widgets' => array(
 						'slug'     => 'dashboard_widgets',
 						'label'    => esc_attr__( 'Widgets', 'supportcandy' ),
 						'callback' => 'wpsc_get_dashboard_widgets_settings',
+						'docs'     => 'https://supportcandy.net/docs/dashboard-widgets/',
 					),
 				)
 			);
@@ -89,7 +92,7 @@ if ( ! class_exists( 'WPSC_Dashboard_Settings' ) ) :
 		}
 
 		/**
-		 * General setion body layout
+		 * General section body layout
 		 *
 		 * @return void
 		 */
@@ -106,11 +109,13 @@ if ( ! class_exists( 'WPSC_Dashboard_Settings' ) ) :
 					?>
 					<button 
 						class="<?php echo esc_attr( $key ) . ' ' . esc_attr( $active ); ?>"
+						data-docs="<?php echo isset( $tab['docs'] ) ? esc_url( $tab['docs'] ) : ''; ?>"
 						onclick="<?php echo esc_attr( $tab['callback'] ) . '();'; ?>">
 						<?php echo esc_attr( $tab['label'] ); ?>
 						</button>
 					<?php
 				endforeach;
+				WPSC_Functions::docs_button();
 				?>
 			</div>
 			<div class="wpsc-setting-section-body"></div>
@@ -147,6 +152,9 @@ if ( ! class_exists( 'WPSC_Dashboard_Settings' ) ) :
 			$card = $dashboard_cards[ $slug ];
 			$title = $card['title'];
 			$roles = get_option( 'wpsc-agent-roles', array() );
+
+			// Recent activities widget is restricted to site admins, so agent roles do not apply to it.
+			$is_admin_only = $type == 'wpsc-dashboard-widgets' && $slug == 'recent-activities';
 			ob_start();
 			?>
 
@@ -170,6 +178,7 @@ if ( ! class_exists( 'WPSC_Dashboard_Settings' ) ) :
 						<option <?php selected( $card['is_enable'], '0' ); ?>  value="0"><?php esc_attr_e( 'No', 'supportcandy' ); ?></option>
 					</select>
 				</div>
+				<?php if ( ! $is_admin_only ) : ?>
 				<div class="wpsc-input-group">
 					<div class="label-container">
 						<label for=""><?php esc_attr_e( 'Allowed agent roles', 'supportcandy' ); ?></label>
@@ -191,6 +200,7 @@ if ( ! class_exists( 'WPSC_Dashboard_Settings' ) ) :
 						placeholder: ""
 					});
 				</script>
+				<?php endif; ?>
 
 				<?php
 				if ( method_exists( $card['class'], 'get_edit_dbw_properties' ) ) {
@@ -262,7 +272,9 @@ if ( ! class_exists( 'WPSC_Dashboard_Settings' ) ) :
 			$list = get_option( $type, array() );
 			$list[ $slug ]['title'] = $label;
 			$list[ $slug ]['is_enable'] = $is_enable;
-			$list[ $slug ]['allowed-agent-roles'] = $agents;
+			if ( ! ( $type == 'wpsc-dashboard-widgets' && $slug == 'recent-activities' ) ) {
+				$list[ $slug ]['allowed-agent-roles'] = $agents;
+			}
 			$list[ $slug ]['chart-type'] = $chart_type;
 			update_option( $type, $list );
 

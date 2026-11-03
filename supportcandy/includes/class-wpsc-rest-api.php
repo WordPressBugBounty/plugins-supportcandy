@@ -46,7 +46,7 @@ if ( ! class_exists( 'WPSC_REST_API' ) ) :
 		public static function register_routes() {
 
 			$advanced = get_option( 'wpsc-ms-advanced-settings' );
-			if ( ! $advanced['rest-api'] ) {
+			if ( empty( $advanced['rest-api'] ) ) {
 				return;
 			}
 
@@ -64,6 +64,28 @@ if ( ! class_exists( 'WPSC_REST_API' ) ) :
 		public static function validate_integer_value( $param, $request, $key ) {
 
 			return is_numeric( $param );
+		}
+
+		/**
+		 * Sanitize page number. Minimum 1.
+		 *
+		 * @param mixed $param - param value.
+		 * @return int
+		 */
+		public static function sanitize_page( $param ) {
+
+			return max( 1, (int) $param );
+		}
+
+		/**
+		 * Sanitize items per page. Between 1 and 100.
+		 *
+		 * @param mixed $param - param value.
+		 * @return int
+		 */
+		public static function sanitize_per_page( $param ) {
+
+			return min( 100, max( 1, (int) $param ) );
 		}
 	}
 

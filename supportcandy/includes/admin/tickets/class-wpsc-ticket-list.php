@@ -128,6 +128,7 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 
 			// Get tickets ajax request.
 			add_action( 'wp_ajax_wpsc_get_tickets', array( __CLASS__, 'get_tickets' ) );
+			add_action( 'wp_ajax_wpsc_quick_filter_search', array( __CLASS__, 'quick_filter_search' ) );
 			add_action( 'wp_ajax_nopriv_wpsc_get_tickets', array( __CLASS__, 'get_tickets' ) );
 			add_action( 'wp_ajax_wpsc_get_tl_custom_filter', array( __CLASS__, 'get_tl_custom_filter_ui' ) );
 			add_action( 'wp_ajax_nopriv_wpsc_get_tl_custom_filter', array( __CLASS__, 'get_tl_custom_filter_ui' ) );
@@ -319,6 +320,9 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 			// Current page number.
 			$filters['page_no'] = isset( $filters['page_no'] ) ? intval( $filters['page_no'] ) : 1;
 
+			// Quick filters (only the ones enabled for the current user).
+			$filters = self::sanitize_quick_filters( $filters );
+
 			// Set cookie here so that front-end should have access to filters until here only.
 			setcookie( 'wpsc-tl-filters', wp_json_encode( $filters ), time() + 3600 );
 			self::$cookie_filters = $filters;
@@ -371,6 +375,9 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 				}
 			}
 
+			// Quick filters are always combined (AND) with the selected filter.
+			$meta_query = array_merge( $meta_query, self::get_quick_filters_meta_query( $filters ) );
+
 			$filters['meta_query'] = $meta_query;
 			$filters['is_active']  = self::$is_active;
 			self::$filters         = apply_filters( 'wpsc_ticket_list_filters', $filters );
@@ -380,6 +387,376 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 			self::$total_items   = intval( $response['total_items'] );
 			self::$total_pages   = intval( $response['total_pages'] );
 			self::$has_next_page = $response['has_next_page'];
+		}
+
+		/**
+		 * Get quick filters enabled for the current user. Quick filters are always a subset of filter items
+		 * (Ticket List Settings > Filter Items) and follow their order.
+		 *
+		 * @return array - quick filter keys.
+		 */
+		public static function get_enabled_quick_filters() {
+
+			$is_agent    = WPSC_Current_User::$current_user->is_agent;
+			$items       = get_option( $is_agent ? 'wpsc-atl-filter-items' : 'wpsc-ctl-filter-items', array() );
+			$chosen      = self::get_quick_filter_slugs( $is_agent );
+			$definitions = self::get_quick_filter_definitions();
+
+			$enabled = array();
+			foreach ( $items as $slug ) {
+				$key = self::get_quick_filter_key( $slug, $is_agent );
+				if ( $key && in_array( $slug, $chosen, true ) && isset( $definitions[ $key ] ) ) {
+					$enabled[] = $key;
+				}
+			}
+			return $enabled;
+		}
+
+		/**
+		 * Get field slugs marked as quick filter in filter items settings
+		 *
+		 * @param boolean $is_agent - agent or customer view.
+		 * @return array
+		 */
+		public static function get_quick_filter_slugs( $is_agent = true ) {
+
+			$slugs = get_option( $is_agent ? 'wpsc-atl-quick-filters' : 'wpsc-ctl-quick-filters', null );
+			return is_array( $slugs ) ? $slugs : self::get_default_quick_filters( $is_agent );
+		}
+
+		/**
+		 * Get quick filter key for given field slug. Empty if the field can not be used as quick filter.
+		 *
+		 * @param string  $slug - custom field slug.
+		 * @param boolean $is_agent - agent or customer view.
+		 * @return string
+		 */
+		public static function get_quick_filter_key( $slug, $is_agent = true ) {
+
+			foreach ( self::get_quick_filter_definitions() as $key => $definition ) {
+				if ( $definition['slug'] === $slug ) {
+					return ( $definition['agent_only'] && ! $is_agent ) ? '' : $key;
+				}
+			}
+			return '';
+		}
+
+		/**
+		 * Default quick filters (field slugs)
+		 *
+		 * @param boolean $is_agent - whether defaults are for agent view.
+		 * @return array
+		 */
+		public static function get_default_quick_filters( $is_agent = true ) {
+
+			return $is_agent ? array( 'assigned_agent', 'status', 'priority' ) : array();
+		}
+
+		/**
+		 * Search customers for customer quick filter (paginated)
+		 *
+		 * @param string  $term - search term.
+		 * @param integer $page - page number.
+		 * @return array items => array( id => name ), has_more => boolean.
+		 */
+		public static function search_quick_filter_customers( $term, $page = 1 ) {
+
+			$response = WPSC_Customer::find(
+				array(
+					'items_per_page' => 20,
+					'page_no'        => max( 1, intval( $page ) ),
+					'search'         => $term,
+				)
+			);
+			$items    = array();
+			foreach ( $response['results'] as $customer ) {
+				$items[ $customer->id ] = $customer->name;
+			}
+			return array(
+				'items'    => $items,
+				'has_more' => (bool) $response['has_next_page'],
+			);
+		}
+
+		/**
+		 * Ajax callback to search options of remote quick filters (agents only)
+		 *
+		 * @return void
+		 */
+		public static function quick_filter_search() {
+
+			if ( check_ajax_referer( 'general', '_ajax_nonce', false ) != 1 ) {
+				wp_send_json_error( 'Unauthorized request!', 401 );
+			}
+
+			if ( ! WPSC_Current_User::$current_user->is_agent ) {
+				wp_send_json_error( new WP_Error( '001', 'Unauthorized!' ), 400 );
+			}
+
+			$key         = isset( $_POST['key'] ) ? sanitize_text_field( wp_unslash( $_POST['key'] ) ) : '';
+			$term        = isset( $_POST['term'] ) ? sanitize_text_field( wp_unslash( $_POST['term'] ) ) : '';
+			$page        = isset( $_POST['page'] ) ? intval( $_POST['page'] ) : 1;
+			$definitions = self::get_quick_filter_definitions();
+			if ( ! isset( $definitions[ $key ] ) || empty( $definitions[ $key ]['remote'] ) || ! in_array( $key, self::get_enabled_quick_filters(), true ) ) {
+				wp_send_json_error( new WP_Error( '002', 'Invalid filter!' ), 400 );
+			}
+
+			$result = $definitions[ $key ]['search']( $term, $page );
+			$items  = array();
+			foreach ( $result['items'] as $id => $name ) {
+				$items[] = array(
+					'id'   => $id,
+					'name' => $name,
+				);
+			}
+			wp_send_json(
+				array(
+					'items'    => $items,
+					'has_more' => $result['has_more'],
+				)
+			);
+		}
+
+		/**
+		 * All fields that can be used as quick filters
+		 *
+		 * @return array key => array( label, slug, agent_only, options (callable returning id => name) ).
+		 */
+		public static function get_quick_filter_definitions() {
+
+			static $definitions = null;
+			if ( $definitions !== null ) {
+				return $definitions;
+			}
+
+			$name = function ( $slug, $fallback ) {
+				$cf = WPSC_Custom_Field::get_cf_by_slug( $slug );
+				return $cf ? $cf->name : $fallback;
+			};
+
+			$from_class = function ( $model ) {
+				return function () use ( $model ) {
+					$options = array();
+					foreach ( $model::find( array( 'items_per_page' => 0 ) )['results'] as $item ) {
+						$options[ $item->id ] = $item->name;
+					}
+					return $options;
+				};
+			};
+
+			$definitions = array(
+				'agent'    => array(
+					'label'      => $name( 'assigned_agent', __( 'Agent', 'supportcandy' ) ),
+					'slug'       => 'assigned_agent',
+					'agent_only' => true,
+					'options'    => function () {
+						$options = array( 'unassigned' => __( 'Unassigned', 'supportcandy' ) );
+						$agents  = WPSC_Agent::find(
+							array(
+								'items_per_page' => 0,
+								'meta_query'     => array(
+									'relation' => 'AND',
+									array(
+										'slug'    => 'is_active',
+										'compare' => '=',
+										'val'     => 1,
+									),
+								),
+							)
+						)['results'];
+						foreach ( $agents as $agent ) {
+							$options[ $agent->id ] = $agent->name;
+						}
+						return $options;
+					},
+				),
+				'status'   => array(
+					'label'      => $name( 'status', __( 'Status', 'supportcandy' ) ),
+					'slug'       => 'status',
+					'agent_only' => false,
+					'options'    => $from_class( 'WPSC_Status' ),
+				),
+				'priority' => array(
+					'label'      => $name( 'priority', __( 'Priority', 'supportcandy' ) ),
+					'slug'       => 'priority',
+					'agent_only' => false,
+					'options'    => $from_class( 'WPSC_Priority' ),
+				),
+				'category' => array(
+					'label'      => $name( 'category', __( 'Category', 'supportcandy' ) ),
+					'slug'       => 'category',
+					'agent_only' => false,
+					'options'    => $from_class( 'WPSC_Category' ),
+				),
+			);
+
+			// Customer (remote search as there can be thousands of customers).
+			$definitions['customer'] = array(
+				'label'      => $name( 'customer', __( 'Customer', 'supportcandy' ) ),
+				'slug'       => 'customer',
+				'agent_only' => true,
+				'remote'     => true,
+				'options'    => function () {
+					return self::search_quick_filter_customers( '' )['items'];
+				},
+				'search'     => function ( $term, $page = 1 ) {
+					return self::search_quick_filter_customers( $term, $page );
+				},
+				'resolve'    => function ( $id ) {
+					$customer = new WPSC_Customer( $id );
+					return $customer->id ? $customer->name : '';
+				},
+			);
+
+			// Dropdown, multi select, checkbox and radio button custom fields (ticket, agent only and customer fields).
+			foreach ( WPSC_Custom_Field::$custom_fields as $cf ) {
+				if (
+					! in_array( $cf->field, array( 'ticket', 'agentonly', 'customer' ), true ) ||
+					! class_exists( $cf->type ) ||
+					! in_array( $cf->type::$slug, array( 'cf_single_select', 'cf_multi_select', 'cf_checkbox', 'cf_radio_button' ), true )
+				) {
+					continue;
+				}
+				$definitions[ $cf->slug ] = array(
+					'label'      => $cf->name,
+					'slug'       => $cf->slug,
+					'agent_only' => $cf->field === 'agentonly',
+					'options'    => function () use ( $cf ) {
+						$options = array();
+						foreach ( $cf->get_options() as $option ) {
+							$options[ $option->id ] = $option->name;
+						}
+						return $options;
+					},
+				);
+			}
+
+			return $definitions;
+		}
+
+		/**
+		 * Sanitize quick filter values in given filters. Only enabled quick filters are retained.
+		 *
+		 * @param array $filters - ticket list filters.
+		 * @return array
+		 */
+		public static function sanitize_quick_filters( $filters ) {
+
+			$enabled = self::get_enabled_quick_filters();
+			foreach ( array_keys( self::get_quick_filter_definitions() ) as $key ) {
+				$val = isset( $filters[ 'quick_' . $key ] ) ? $filters[ 'quick_' . $key ] : '';
+				if ( ! in_array( $key, $enabled, true ) ) {
+					$val = '';
+				} elseif ( $key === 'agent' && $val === 'unassigned' ) {
+					$val = 'unassigned';
+				} elseif ( is_numeric( $val ) && intval( $val ) > 0 ) {
+					$val = intval( $val );
+				} else {
+					$val = '';
+				}
+				$filters[ 'quick_' . $key ] = $val;
+			}
+			return $filters;
+		}
+
+		/**
+		 * Get meta query for quick filters applied in given (sanitized) filters
+		 *
+		 * @param array $filters - ticket list filters.
+		 * @return array
+		 */
+		public static function get_quick_filters_meta_query( $filters ) {
+
+			$meta_query = array();
+			foreach ( self::get_quick_filter_definitions() as $key => $definition ) {
+				if ( empty( $filters[ 'quick_' . $key ] ) ) {
+					continue;
+				}
+				$val = $filters[ 'quick_' . $key ];
+				if ( $key === 'agent' ) {
+					$meta_query[] = array(
+						'slug'    => $definition['slug'],
+						'compare' => '=',
+						'val'     => $val === 'unassigned' ? '' : $val,
+					);
+				} else {
+					$meta_query[] = array(
+						'slug'    => $definition['slug'],
+						'compare' => 'IN',
+						'val'     => array( $val ),
+					);
+				}
+			}
+			return $meta_query;
+		}
+
+		/**
+		 * Print quick filters for the toolbar
+		 *
+		 * @param array  $filters - current ticket list filters.
+		 * @param string $type - ticket_list or archive_ticket_list.
+		 * @return void
+		 */
+		public static function print_quick_filters( $filters, $type ) {
+
+			$quick_filters = self::get_enabled_quick_filters();
+			if ( ! $quick_filters ) {
+				return;
+			}
+
+			$definitions  = self::get_quick_filter_definitions();
+			$quick_active = false;
+			?>
+			<div class="wpsc-quick-filters">
+				<?php
+				foreach ( $quick_filters as $key ) :
+					$current      = isset( $filters[ 'quick_' . $key ] ) ? (string) $filters[ 'quick_' . $key ] : '';
+					$quick_active = $quick_active || $current !== '';
+					$is_remote    = ! empty( $definitions[ $key ]['remote'] );
+					$has_more     = false;
+					if ( $is_remote ) {
+						$first    = $definitions[ $key ]['search']( '', 1 );
+						$options  = $first['items'];
+						$has_more = $first['has_more'];
+					} else {
+						$options = $definitions[ $key ]['options']();
+					}
+					if ( $is_remote && $current !== '' && ! isset( $options[ $current ] ) ) {
+						$resolved = $definitions[ $key ]['resolve']( $current );
+						if ( $resolved ) {
+							$options = array( $current => $resolved ) + $options;
+						}
+					}
+					$any_label    = $key === 'agent' ? __( 'Anyone', 'supportcandy' ) : __( 'All', 'supportcandy' );
+					$label        = $definitions[ $key ]['label'];
+					?>
+					<div class="wpsc-qf" data-type="<?php echo esc_attr( $type ); ?>" data-key="<?php echo esc_attr( $key ); ?>" data-remote="<?php echo $is_remote ? 1 : 0; ?>" data-has-more="<?php echo $has_more ? 1 : 0; ?>">
+						<input type="hidden" class="wpsc-quick-filter" data-quick="<?php echo esc_attr( $key ); ?>" data-text="<?php echo esc_attr( $current !== '' && isset( $options[ $current ] ) ? $options[ $current ] : '' ); ?>" value="<?php echo esc_attr( $current ); ?>">
+						<button type="button" class="wpsc-qf-btn<?php echo $current !== '' ? ' active' : ''; ?>" aria-haspopup="listbox" aria-expanded="false" title="<?php echo esc_attr( $label . ( $current !== '' && isset( $options[ $current ] ) ? ': ' . $options[ $current ] : '' ) ); ?>">
+							<span class="qf-label"><?php echo esc_html( $label ); ?></span>
+							<span class="qf-value"><?php echo esc_html( $current !== '' && isset( $options[ $current ] ) ? $options[ $current ] : '' ); ?></span>
+							<svg class="qf-caret" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><polyline points="6 9 12 15 18 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						</button>
+						<div class="wpsc-qf-panel" style="display:none;">
+							<?php if ( $is_remote || count( $options ) > 7 ) : ?>
+								<div class="qf-search-wrap">
+									<svg class="qf-search-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+									<input type="text" class="qf-search" placeholder="<?php esc_attr_e( 'Search...', 'supportcandy' ); ?>" spellcheck="false" autocomplete="off">
+								</div>
+							<?php endif; ?>
+							<ul class="qf-options" role="listbox">
+								<li role="option" data-value="" data-any="1" class="<?php echo $current === '' ? 'selected' : ''; ?>"><?php echo esc_html( $any_label ); ?></li>
+								<?php foreach ( $options as $id => $name ) : ?>
+									<li role="option" data-value="<?php echo esc_attr( $id ); ?>" title="<?php echo esc_attr( $name ); ?>" class="<?php echo (string) $id === $current ? 'selected' : ''; ?>"><?php echo esc_html( $name ); ?></li>
+								<?php endforeach; ?>
+							</ul>
+							<div class="qf-empty" style="display:none;"><?php esc_html_e( 'No results', 'supportcandy' ); ?></div>
+						</div>
+					</div>
+				<?php endforeach; ?>
+				<button class="wpsc-quick-clear" <?php echo $quick_active ? '' : 'style="display:none;"'; ?> onclick="wpsc_tl_quick_filters_clear('<?php echo esc_attr( $type ); ?>');">&#10005; <?php esc_attr_e( 'Clear', 'supportcandy' ); ?></button>
+			</div>
+			<?php
 		}
 
 		/**
@@ -454,8 +831,9 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 
 						</select>
 					</div>
-					<div class="wpsc-filter-item">
-						<label for="wpsc-input-sort-by"><?php esc_attr_e( 'Sort By', 'supportcandy' ); ?></label>
+					
+						<div class="wpsc-filter-item">
+							<label for="wpsc-input-sort-by"><?php esc_attr_e( 'Sort By', 'supportcandy' ); ?></label>
 						<select id="wpsc-input-sort-by" class="wpsc-input-sort-by" name="sort-by">
 							<?php
 							foreach ( $list_items as $slug ) :
@@ -483,6 +861,7 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 						</div>
 					</div>
 				</div>
+				<?php self::print_quick_filters( self::$filters, 'ticket_list' ); ?>
 			</div>
 			<?php
 		}
@@ -549,6 +928,9 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 						?>
 						<button 
 							id="wpsc-bulk-actions-btn"
+							disabled
+							title="<?php esc_attr_e( 'Select at least one ticket to use bulk actions', 'supportcandy' ); ?>"
+							data-disabled-title="<?php esc_attr_e( 'Select at least one ticket to use bulk actions', 'supportcandy' ); ?>"
 							class="wpsc-button small secondary"
 							type="button"
 							data-popover="wpsc-bulk-actions">
@@ -657,12 +1039,14 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 		private static function get_pagination_html() {
 
 			$pagination_str = self::get_pagination_str();
-			$btn_style      = self::$total_items <= self::$more_settings['number-of-tickets'] ? 'display:none;' : '';
+			$is_first_page  = self::$filters['page_no'] <= 1;
+			$is_last_page   = self::$filters['page_no'] >= self::$total_pages;
+			$btn_style      = self::$total_pages <= 1 ? 'display:none;' : '';
 			ob_start();
 			?>
 
 			<span 
-				class="wpsc-pagination-btn wpsc-pagination-first wpsc-link"
+				class="wpsc-pagination-btn wpsc-pagination-first wpsc-link<?php echo $is_first_page ? ' disabled' : ''; ?>"
 				style="<?php echo esc_attr( $btn_style ); ?>"
 				onclick="wpsc_tl_set_page('first', 'ticket_list');">
 				<?php esc_attr_e( 'First Page', 'supportcandy' ); ?>
@@ -671,7 +1055,8 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 			if ( is_rtl() ) {
 				?>
 				<span 
-					class="wpsc-pagination-btn wpsc-pagination-next wpsc-link"
+					class="wpsc-pagination-btn wpsc-pagination-next wpsc-link<?php echo $is_last_page ? ' disabled' : ''; ?>"
+					title="<?php esc_attr_e( 'Next Page', 'supportcandy' ); ?>"
 					style="<?php echo esc_attr( $btn_style ); ?>"
 					onclick="wpsc_tl_set_page('next', 'ticket_list');">
 					<?php WPSC_Icons::get( 'chevron-right' ); ?>
@@ -680,7 +1065,8 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 			} else {
 				?>
 				<span 
-					class="wpsc-pagination-btn wpsc-pagination-prev wpsc-link"
+					class="wpsc-pagination-btn wpsc-pagination-prev wpsc-link<?php echo $is_first_page ? ' disabled' : ''; ?>"
+					title="<?php esc_attr_e( 'Previous Page', 'supportcandy' ); ?>"
 					style="<?php echo esc_attr( $btn_style ); ?>"
 					onclick="wpsc_tl_set_page('prev', 'ticket_list');">
 					<?php WPSC_Icons::get( 'chevron-left' ); ?>
@@ -693,7 +1079,8 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 			if ( is_rtl() ) {
 				?>
 				<span 
-					class="wpsc-pagination-btn wpsc-pagination-prev wpsc-link"
+					class="wpsc-pagination-btn wpsc-pagination-prev wpsc-link<?php echo $is_first_page ? ' disabled' : ''; ?>"
+					title="<?php esc_attr_e( 'Previous Page', 'supportcandy' ); ?>"
 					style="<?php echo esc_attr( $btn_style ); ?>"
 					onclick="wpsc_tl_set_page('prev', 'ticket_list');">
 					<?php WPSC_Icons::get( 'chevron-left' ); ?>
@@ -702,7 +1089,8 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 			} else {
 				?>
 				<span 
-					class="wpsc-pagination-btn wpsc-pagination-next wpsc-link"
+					class="wpsc-pagination-btn wpsc-pagination-next wpsc-link<?php echo $is_last_page ? ' disabled' : ''; ?>"
+					title="<?php esc_attr_e( 'Next Page', 'supportcandy' ); ?>"
 					style="<?php echo esc_attr( $btn_style ); ?>"
 					onclick="wpsc_tl_set_page('next', 'ticket_list');">
 					<?php WPSC_Icons::get( 'chevron-right' ); ?>
@@ -711,7 +1099,7 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 			}
 			?>
 			<span 
-				class="wpsc-pagination-btn wpsc-pagination-last wpsc-link"
+				class="wpsc-pagination-btn wpsc-pagination-last wpsc-link<?php echo $is_last_page ? ' disabled' : ''; ?>"
 				style="<?php echo esc_attr( $btn_style ); ?>"
 				onclick="wpsc_tl_set_page('last', 'ticket_list');">
 				<?php esc_attr_e( 'Last Page', 'supportcandy' ); ?>
@@ -1573,7 +1961,7 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 		}
 
 		/**
-		 * Get change bult ticket status/categoty/priority
+		 * Get change bulk ticket status/category/priority
 		 *
 		 * @return void
 		 */
@@ -1929,7 +2317,7 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 
 				$prev = $ticket->assigned_agent;
 
-				// Check whether all new agets exists.
+				// Check whether all new agents exists.
 				$new = array();
 				foreach ( $new_ids as $id ) {
 					$agent = new WPSC_Agent( $id );
@@ -2332,6 +2720,11 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 		public static function has_ticket_cap( $cap ) {
 
 			$current_user = WPSC_Current_User::$current_user;
+
+			if ( ! $current_user->is_agent || ! $current_user->agent ) {
+				return false;
+			}
+
 			$flag         = false;
 			if (
 				$current_user->agent->has_cap( $cap . '-unassigned' ) ||
