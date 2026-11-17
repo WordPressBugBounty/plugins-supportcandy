@@ -179,6 +179,24 @@ if ( ! class_exists( 'WPSC_GS_File_Attachments' ) ) :
 			?>
 
 			/**
+			 * Make sure reCAPTCHA v3 library is available (not every page prints it), then run callback
+			 */
+			function wpscLoadRecaptchaV3(siteKey, callback) {
+				if (typeof grecaptcha !== 'undefined' && typeof grecaptcha.ready === 'function') {
+					callback();
+					return;
+				}
+				var script = document.getElementById('wpsc-recaptcha-v3');
+				if (!script) {
+					script = document.createElement('script');
+					script.id = 'wpsc-recaptcha-v3';
+					script.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(siteKey);
+					document.head.appendChild(script);
+				}
+				script.addEventListener('load', callback);
+			}
+
+			/**
 			 * Upload given file 
 			 */
 			function wpsc_file_upload(fileAttachment, uniqueId, slug, single = false) {
@@ -223,7 +241,8 @@ if ( ! class_exists( 'WPSC_GS_File_Attachments' ) ) :
 				<?php
 				if ( $recaptcha['captcha-provider'] === 'google-recaptcha' && $recaptcha['recaptcha-version'] == 3 && $recaptcha['recaptcha-site-key'] && $recaptcha['recaptcha-secret-key'] ) {
 					?>
-					grecaptcha.ready(function() {
+					wpscLoadRecaptchaV3('<?php echo esc_attr( $recaptcha['recaptcha-site-key'] ); ?>', function() {
+						grecaptcha.ready(function() {
 						grecaptcha.execute('<?php echo esc_attr( $recaptcha['recaptcha-site-key'] ); ?>', {action: 'file_upload'}).then(function(token) {
 							dataform.append('g-recaptcha-response', token);
 							jQuery.ajax({
@@ -269,6 +288,7 @@ if ( ! class_exists( 'WPSC_GS_File_Attachments' ) ) :
 									}
 								}
 							});
+						});
 						});
 					});
 					<?php

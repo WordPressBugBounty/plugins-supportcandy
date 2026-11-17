@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: SupportCandy 3.5.5\n"
+"Project-Id-Version: SupportCandy 3.5.6\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/supportcandy\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-03T06:41:02+00:00\n"
+"POT-Creation-Date: 2026-11-17T05:28:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: supportcandy\n"
@@ -82,8 +82,8 @@ msgstr ""
 #: includes/admin/settings/class-wpsc-ticket-statuses.php:351
 #: includes/admin/settings/miscellaneous-settings/class-wpsc-ms-gdpr.php:489
 #: includes/admin/settings/ticket-tags/class-wpsc-ticket-tags-list.php:51
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1093
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2651
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1098
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2659
 #: includes/admin/tickets/class-wpsc-new-ticket.php:635
 #: includes/admin/tickets/class-wpsc-ticket-list.php:2209
 #: includes/admin/tickets/widgets/class-wpsc-itw-assigned-agents.php:146
@@ -99,8 +99,8 @@ msgstr ""
 
 #: class-wpsc-installation.php:479
 #: includes/admin/customers/class-wpsc-customers.php:391
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1101
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2659
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1106
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2667
 #: includes/admin/tickets/class-wpsc-new-ticket.php:645
 #: includes/admin/tickets/widgets/class-wpsc-itw-raisedby.php:456
 #: includes/admin/tickets/widgets/class-wpsc-itw-raisedby.php:833
@@ -124,8 +124,8 @@ msgstr ""
 #: includes/admin/email-notifications/class-wpsc-en-user-reg-otp.php:63
 #: includes/admin/settings/dashboard-settings/widgets/class-wpsc-dbw-recent-tickets.php:122
 #: includes/admin/settings/miscellaneous-settings/class-wpsc-ms-gdpr.php:582
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2181
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2571
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2189
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2579
 #: includes/custom-field-types/class-wpsc-df-subject.php:212
 msgid "Subject"
 msgstr ""
@@ -213,8 +213,8 @@ msgstr ""
 
 #: class-wpsc-installation.php:647
 #: includes/admin/settings/miscellaneous-settings/class-wpsc-ms-gdpr.php:586
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1114
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2672
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1119
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2680
 #: includes/custom-field-types/class-wpsc-df-ip-address.php:200
 msgid "IP Address"
 msgstr ""
@@ -224,8 +224,8 @@ msgstr ""
 #: includes/admin/ai-assistant/admin/settings/class-wpsc-ps-ai-setting-ai-training-data.php:165
 #: includes/admin/ai-assistant/admin/settings/class-wpsc-ps-ai-setting-ai-training.php:333
 #: includes/admin/ai-assistant/admin/settings/class-wpsc-ps-ai-setting-ai-training.php:389
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1109
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2667
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1114
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2675
 #: includes/custom-field-types/class-wpsc-df-source.php:210
 #: includes/models/class-wpsc-attachment.php:739
 #: includes/models/class-wpsc-attachment.php:912
@@ -234,8 +234,8 @@ msgstr ""
 
 #: class-wpsc-installation.php:676
 #: includes/admin/settings/miscellaneous-settings/class-wpsc-ms-gdpr.php:590
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1119
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2677
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1124
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2685
 #: includes/custom-field-types/class-wpsc-df-browser.php:197
 #: includes/custom-field-types/class-wpsc-df-last-reply-source.php:226
 #: includes/custom-field-types/class-wpsc-df-source.php:226
@@ -244,8 +244,8 @@ msgstr ""
 
 #: class-wpsc-installation.php:690
 #: includes/admin/settings/miscellaneous-settings/class-wpsc-ms-gdpr.php:594
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1124
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2682
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1129
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2690
 msgid "Operating System"
 msgstr ""
 
@@ -655,13 +655,13 @@ msgstr ""
 #: includes/admin/ai-chatbot/includes/settings/class-wpsc-acb-general-setting.php:275
 #: includes/admin/ai-chatbot/includes/settings/class-wpsc-acb-setting.php:157
 #: includes/admin/custom-fields/class-wpsc-aof.php:65
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:312
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:438
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:521
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:597
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:705
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:770
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:801
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:315
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:441
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:524
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:600
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:708
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:773
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:804
 #: includes/admin/custom-fields/class-wpsc-cf.php:66
 #: includes/admin/custom-fields/class-wpsc-tf.php:61
 #: includes/admin/custom-fields/class-wpsc-tff.php:54
@@ -1130,23 +1130,23 @@ msgstr ""
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:1610
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:1615
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:1639
-#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1076
+#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1079
 #: includes/admin/tickets/class-wpsc-current-user-profile.php:177
 #: includes/admin/tickets/class-wpsc-current-user-profile.php:182
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1026
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1069
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1031
 #: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1074
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1078
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1179
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2627
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2632
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2636
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2747
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2751
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2925
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:3016
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:3212
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:3422
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1079
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1083
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1184
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2635
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2640
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2644
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2755
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2759
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2933
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:3024
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:3220
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:3430
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1511
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1630
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1681
@@ -1207,8 +1207,8 @@ msgstr ""
 #: includes/admin/agent-settings/class-wpsc-agent-leaves.php:238
 #: includes/admin/ai-chatbot/includes/settings/class-wpsc-acb-general-setting.php:85
 #: includes/admin/custom-fields/class-wpsc-aof.php:98
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:469
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:479
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:472
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:482
 #: includes/admin/custom-fields/class-wpsc-cf.php:102
 #: includes/admin/custom-fields/class-wpsc-cf.php:103
 #: includes/admin/custom-fields/class-wpsc-cf.php:104
@@ -1238,8 +1238,8 @@ msgstr ""
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:608
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:801
 #: includes/admin/tickets/class-wpsc-current-agent-profile.php:746
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1134
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2692
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1139
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2700
 #: includes/admin/tickets/widgets/class-wpsc-itw-additional-recipients.php:284
 #: includes/admin/tickets/widgets/class-wpsc-itw-additional-recipients.php:294
 #: includes/admin/tickets/widgets/class-wpsc-itw-agentonly-fields.php:321
@@ -1387,8 +1387,8 @@ msgstr ""
 #: includes/admin/agent-settings/class-wpsc-agent-leaves.php:239
 #: includes/admin/ai-chatbot/includes/settings/class-wpsc-acb-general-setting.php:84
 #: includes/admin/custom-fields/class-wpsc-aof.php:98
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:468
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:480
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:471
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:483
 #: includes/admin/custom-fields/class-wpsc-cf.php:102
 #: includes/admin/custom-fields/class-wpsc-cf.php:103
 #: includes/admin/custom-fields/class-wpsc-cf.php:104
@@ -1575,8 +1575,8 @@ msgstr ""
 #: includes/admin/ai-assistant/admin/settings/class-wpsc-ps-ai-setting-general.php:83
 #: includes/admin/ai-chatbot/includes/settings/class-wpsc-acb-appearance-setting.php:176
 #: includes/admin/ai-chatbot/includes/settings/class-wpsc-acb-general-setting.php:163
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:415
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:680
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:418
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:683
 #: includes/admin/custom-fields/class-wpsc-tff.php:308
 #: includes/admin/custom-fields/class-wpsc-tff.php:558
 #: includes/admin/customers/class-wpsc-customers.php:514
@@ -1633,10 +1633,10 @@ msgstr ""
 #: includes/admin/ticket-list/class-wpsc-ticket-list-more-settings.php:677
 #: includes/admin/tickets/class-wpsc-current-agent-profile.php:396
 #: includes/admin/tickets/class-wpsc-current-agent-profile.php:770
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:814
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2196
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2587
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2972
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:822
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2204
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2595
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2980
 #: includes/admin/tickets/class-wpsc-new-ticket.php:215
 #: includes/admin/tickets/class-wpsc-new-ticket.php:659
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1326
@@ -1687,8 +1687,8 @@ msgstr ""
 #: includes/admin/ai-assistant/admin/settings/class-wpsc-ps-ai-setting-ai-training.php:721
 #: includes/admin/ai-chatbot/templates/class-wpsc-chatbot-ticket-form.php:43
 #: includes/admin/ai-chatbot/templates/class-wpsc-chatbot-ticket-modal.php:43
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:419
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:684
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:422
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:687
 #: includes/admin/custom-fields/class-wpsc-tff.php:311
 #: includes/admin/custom-fields/class-wpsc-tff.php:561
 #: includes/admin/customers/class-wpsc-customers.php:517
@@ -1717,11 +1717,11 @@ msgstr ""
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:1214
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:1437
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:1579
-#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1159
+#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1162
 #: includes/admin/tickets/class-wpsc-current-agent-profile.php:773
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2199
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2590
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2973
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2207
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2598
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2981
 #: includes/admin/tickets/class-wpsc-new-ticket.php:662
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1329
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1608
@@ -1814,7 +1814,7 @@ msgstr ""
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:1068
 #: includes/admin/tickets/class-wpsc-archive-ticket-list.php:904
 #: includes/admin/tickets/class-wpsc-current-agent-profile.php:503
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:456
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:463
 #: includes/admin/tickets/class-wpsc-ticket-list.php:885
 #: includes/models/class-wpsc-wh-exception.php:450
 msgid "Edit"
@@ -1848,8 +1848,8 @@ msgstr ""
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:187
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:1069
 #: includes/admin/tickets/class-wpsc-current-agent-profile.php:504
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:369
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:464
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:376
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:471
 #: includes/admin/tickets/class-wpsc-ticket-list.php:892
 #: includes/admin/tickets/class-wpsc-ticket-list.php:2654
 #: includes/models/class-wpsc-wh-exception.php:451
@@ -1897,8 +1897,8 @@ msgstr ""
 
 #: includes/admin/agent-settings/class-wpsc-agent-roles.php:149
 #: includes/admin/agent-settings/class-wpsc-agent-roles.php:570
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:326
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:616
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:329
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:619
 #: includes/admin/ticket-list/class-wpsc-agent-ticket-list-settings.php:550
 #: includes/admin/ticket-list/class-wpsc-agent-ticket-list-settings.php:734
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:547
@@ -2194,6 +2194,41 @@ msgstr ""
 msgid "Support Agents"
 msgstr ""
 
+#: includes/admin/agent-settings/class-wpsc-support-agents.php:177
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:217
+#: includes/admin/email-notifications/class-wpsc-en-settings.php:163
+#: includes/admin/settings/class-wpsc-settings.php:237
+#: includes/admin/ticket-list/class-wpsc-ticket-list-settings.php:192
+#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1045
+#: includes/admin/tickets/class-wpsc-tickets.php:689
+#: includes/frontend/class-wpsc-shortcode-one.php:291
+msgid "Menu"
+msgstr ""
+
+#: includes/admin/agent-settings/class-wpsc-support-agents.php:178
+#: includes/admin/ai-chatbot/includes/settings/class-wpsc-acb-submenu.php:359
+#: includes/admin/ai-chatbot/templates/class-wpsc-chatbot.php:43
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:218
+#: includes/admin/customers/class-wpsc-customers.php:430
+#: includes/admin/customers/class-wpsc-customers.php:656
+#: includes/admin/email-notifications/class-wpsc-en-settings-tn.php:757
+#: includes/admin/email-notifications/class-wpsc-en-settings.php:164
+#: includes/admin/settings/class-wpsc-settings.php:238
+#: includes/admin/ticket-list/class-wpsc-ticket-list-settings.php:193
+#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1046
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1153
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:336
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2714
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:3385
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:3482
+#: includes/admin/tickets/class-wpsc-tickets.php:690
+#: includes/admin/tickets/widgets/class-wpsc-itw-raisedby.php:775
+#: includes/admin/tickets/widgets/class-wpsc-itw-raisedby.php:881
+#: includes/class-wpsc-macros.php:274
+#: includes/frontend/class-wpsc-shortcode-one.php:292
+msgid "Close"
+msgstr ""
+
 #: includes/admin/ai-assistant/admin/ai-training/class-wpsc-ps-ait-controller.php:988
 msgid "Ticket content is empty or invalid."
 msgstr ""
@@ -2308,9 +2343,9 @@ msgstr ""
 #: includes/admin/ai-assistant/admin/ai-training/class-wpsc-ps-ait-training.php:397
 #: includes/admin/ai-assistant/admin/ai-training/class-wpsc-ps-ait-training.php:453
 #: includes/admin/ai-assistant/admin/ai-training/class-wpsc-ps-ait-training.php:480
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2495
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2500
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2505
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2503
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2508
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2513
 msgid "Unauthorized request."
 msgstr ""
 
@@ -3646,22 +3681,6 @@ msgstr ""
 msgid "← Back to Sessions"
 msgstr ""
 
-#: includes/admin/ai-chatbot/includes/settings/class-wpsc-acb-submenu.php:359
-#: includes/admin/ai-chatbot/templates/class-wpsc-chatbot.php:43
-#: includes/admin/customers/class-wpsc-customers.php:430
-#: includes/admin/customers/class-wpsc-customers.php:656
-#: includes/admin/email-notifications/class-wpsc-en-settings-tn.php:757
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1148
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:329
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2706
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:3377
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:3474
-#: includes/admin/tickets/widgets/class-wpsc-itw-raisedby.php:775
-#: includes/admin/tickets/widgets/class-wpsc-itw-raisedby.php:881
-#: includes/class-wpsc-macros.php:274
-msgid "Close"
-msgstr ""
-
 #: includes/admin/ai-chatbot/includes/settings/class-wpsc-acb-submenu.php:360
 msgid "Session Information"
 msgstr ""
@@ -3692,7 +3711,7 @@ msgstr ""
 #: includes/admin/ticket-list/class-wpsc-agent-ticket-list-settings.php:763
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:570
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:760
-#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1109
+#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1112
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1547
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1793
 msgid "Filters"
@@ -3731,8 +3750,8 @@ msgid "Search sessions"
 msgstr ""
 
 #: includes/admin/ai-chatbot/includes/settings/class-wpsc-acb-submenu.php:552
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:237
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:303
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:241
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:310
 #: includes/admin/tickets/class-wpsc-ticket-list.php:963
 msgid "Refresh"
 msgstr ""
@@ -4049,13 +4068,13 @@ msgstr ""
 msgid "Custom Fields"
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:330
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:620
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:333
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:623
 msgid "Name of the field shown to agents and customers."
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:337
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:627
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:340
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:630
 #: includes/admin/custom-fields/class-wpsc-tff.php:278
 #: includes/admin/custom-fields/class-wpsc-tff.php:522
 #: includes/admin/settings/class-wpsc-ticket-categories.php:188
@@ -4071,13 +4090,13 @@ msgstr ""
 msgid "Load after"
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:340
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:630
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:343
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:633
 msgid "The field after which this field appears."
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:342
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:632
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:345
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:635
 #: includes/admin/custom-fields/class-wpsc-tff.php:281
 #: includes/admin/custom-fields/class-wpsc-tff.php:525
 #: includes/admin/settings/class-wpsc-ticket-categories.php:193
@@ -4093,8 +4112,8 @@ msgstr ""
 msgid "TOP"
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:353
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:644
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:356
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:647
 #: includes/admin/custom-fields/class-wpsc-tff.php:293
 #: includes/admin/custom-fields/class-wpsc-tff.php:537
 #: includes/admin/settings/class-wpsc-ticket-categories.php:201
@@ -4110,65 +4129,65 @@ msgstr ""
 msgid "END"
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:361
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:364
 msgid "Select field type"
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:365
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:368
 msgid "Kind of input, such as text, dropdown or date. It cannot be changed later."
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:464
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:467
 msgid "Add to ticket form?"
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:466
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:469
 msgid "Shows this field in the create ticket form."
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:475
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:478
 msgid "Required in ticket form?"
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:477
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:480
 msgid "The ticket cannot be submitted until this field is filled."
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:655
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:658
 msgid "Field Type"
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:659
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:662
 msgid "The field type cannot be changed after the field is created."
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:902
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:980
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:905
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:983
 msgid "Default value exceeds character limit!"
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:916
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:994
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:919
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:997
 msgid "Default value is not in the range!"
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:944
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:947
 msgid "Added to the ticket form."
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:945
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:948
 msgid "Change its position in Ticket Form Fields"
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:1064
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:1067
 msgid "Incorrect number value!"
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:1077
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:1080
 msgid "Incorrect email!"
 msgstr ""
 
-#: includes/admin/custom-fields/class-wpsc-cf-settings.php:1090
+#: includes/admin/custom-fields/class-wpsc-cf-settings.php:1093
 msgid "Incorrect url!"
 msgstr ""
 
@@ -4309,8 +4328,8 @@ msgstr ""
 
 #. translators: %1$s: User Name, %2$s: Field Name
 #: includes/admin/customers/class-wpsc-customers.php:712
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:766
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1471
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:771
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1479
 #: includes/models/class-wpsc-archive-thread.php:666
 #: includes/models/class-wpsc-thread.php:666
 #, php-format
@@ -4319,8 +4338,8 @@ msgstr ""
 
 #. translators: %1$s: Field Name
 #: includes/admin/customers/class-wpsc-customers.php:719
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:775
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1480
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:780
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1488
 #: includes/models/class-wpsc-archive-thread.php:675
 #: includes/models/class-wpsc-thread.php:675
 #, php-format
@@ -4582,7 +4601,7 @@ msgstr ""
 #: includes/admin/email-notifications/class-wpsc-en-settings-tn.php:415
 #: includes/admin/settings/general-settings/class-wpsc-gs-thankyou-page-settings.php:106
 #: includes/admin/settings/general-settings/class-wpsc-gs-thankyou-page-settings.php:148
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:763
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:771
 #: includes/custom-field-types/class-wpsc-df-description.php:404
 msgid "Insert Macro"
 msgstr ""
@@ -4734,10 +4753,6 @@ msgstr ""
 
 #: includes/admin/misc/class-wpsc-addons.php:427
 msgid "Could not activate license"
-msgstr ""
-
-#: includes/admin/misc/class-wpsc-addons.php:481
-msgid "Could not deactivate license. Please try again later or contact support."
 msgstr ""
 
 #: includes/admin/misc/class-wpsc-license.php:31
@@ -5273,8 +5288,8 @@ msgid "Label color"
 msgstr ""
 
 #: includes/admin/settings/appearence/class-wpsc-appearence-indidual-ticket.php:176
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:430
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:831
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:437
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:839
 msgid "Reply & Close"
 msgstr ""
 
@@ -5625,7 +5640,7 @@ msgid "Report"
 msgstr ""
 
 #: includes/admin/settings/dashboard-settings/class-wpsc-dashboard-general-setting.php:147
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:410
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:417
 msgid "Reply"
 msgstr ""
 
@@ -5788,13 +5803,13 @@ msgid "Ticket closed"
 msgstr ""
 
 #: includes/admin/settings/dashboard-settings/widgets/class-wpsc-dbw-ticket-statistics.php:213
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1609
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1627
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1753
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1876
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1883
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1899
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2559
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1617
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1635
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1761
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1884
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1891
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1907
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2567
 #: includes/class-wpsc-current-user.php:515
 #: includes/class-wpsc-current-user.php:731
 #: includes/class-wpsc-current-user.php:767
@@ -5880,12 +5895,12 @@ msgstr ""
 msgid "Download"
 msgstr ""
 
-#: includes/admin/settings/general-settings/class-wpsc-gs-file-attachments.php:193
+#: includes/admin/settings/general-settings/class-wpsc-gs-file-attachments.php:211
 msgid "Attached file type not allowed!"
 msgstr ""
 
 #. translators: %1$s: attachment max file size in MB
-#: includes/admin/settings/general-settings/class-wpsc-gs-file-attachments.php:200
+#: includes/admin/settings/general-settings/class-wpsc-gs-file-attachments.php:218
 #, php-format
 msgid "File size exceeds allowed limit (%1$s MB)!"
 msgstr ""
@@ -6897,7 +6912,7 @@ msgstr ""
 #: includes/admin/ticket-list/class-wpsc-agent-ticket-list-settings.php:746
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:556
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:743
-#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1094
+#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1097
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1529
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1778
 msgid "Parent filter"
@@ -6907,7 +6922,7 @@ msgstr ""
 #: includes/admin/ticket-list/class-wpsc-agent-ticket-list-settings.php:767
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:574
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:764
-#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1113
+#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1116
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1551
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1797
 #: includes/admin/tickets/class-wpsc-ticket-list.php:2205
@@ -6920,7 +6935,7 @@ msgstr ""
 #: includes/admin/ticket-list/class-wpsc-agent-ticket-list-settings.php:786
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:593
 #: includes/admin/ticket-list/class-wpsc-customer-ticket-list-settings.php:783
-#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1137
+#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1140
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1575
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1821
 msgid "Sort order"
@@ -6933,7 +6948,7 @@ msgstr ""
 #: includes/admin/ticket-list/class-wpsc-ticket-list-more-settings.php:250
 #: includes/admin/ticket-list/class-wpsc-ticket-list-more-settings.php:465
 #: includes/admin/tickets/class-wpsc-archive-ticket-list.php:263
-#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1145
+#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1148
 #: includes/admin/tickets/class-wpsc-ticket-list.php:853
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1583
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1829
@@ -6947,7 +6962,7 @@ msgstr ""
 #: includes/admin/ticket-list/class-wpsc-ticket-list-more-settings.php:249
 #: includes/admin/ticket-list/class-wpsc-ticket-list-more-settings.php:464
 #: includes/admin/tickets/class-wpsc-archive-ticket-list.php:264
-#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1146
+#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1149
 #: includes/admin/tickets/class-wpsc-ticket-list.php:854
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1584
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1830
@@ -7139,7 +7154,7 @@ msgid "Sort By"
 msgstr ""
 
 #: includes/admin/tickets/class-wpsc-archive-ticket-list.php:268
-#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1156
+#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1159
 #: includes/admin/tickets/class-wpsc-ticket-list.php:858
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1594
 #: includes/models/class-wpsc-working-hour.php:557
@@ -7207,16 +7222,16 @@ msgid "%1$d-%2$d of %3$d Tickets"
 msgstr ""
 
 #: includes/admin/tickets/class-wpsc-archive-ticket-list.php:822
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:253
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:3468
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:257
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:3476
 #: includes/admin/tickets/class-wpsc-ticket-list.php:2672
 msgid "Delete Permanently"
 msgstr ""
 
 #: includes/admin/tickets/class-wpsc-archive-ticket-list.php:830
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:245
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:361
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:3461
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:249
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:368
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:3469
 #: includes/admin/tickets/class-wpsc-ticket-list.php:2664
 msgid "Restore"
 msgstr ""
@@ -7225,7 +7240,7 @@ msgstr ""
 msgid "Archived Tickets"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1079
+#: includes/admin/tickets/class-wpsc-archive-ticket-list.php:1082
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1514
 #: includes/admin/tickets/class-wpsc-ticket-list.php:1633
 msgid "Custom filter"
@@ -7286,127 +7301,132 @@ msgstr ""
 
 #: includes/admin/tickets/class-wpsc-current-user-profile.php:80
 #: includes/admin/tickets/class-wpsc-tickets.php:651
-#: includes/admin/tickets/class-wpsc-tickets.php:705
+#: includes/admin/tickets/class-wpsc-tickets.php:708
 #: includes/frontend/class-wpsc-shortcode-one.php:118
-#: includes/frontend/class-wpsc-shortcode-one.php:307
+#: includes/frontend/class-wpsc-shortcode-one.php:310
 msgid "Logout"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:264
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:440
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:237
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:304
+msgid "Back to list"
+msgstr ""
+
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:268
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:447
 #: includes/admin/tickets/widgets/class-wpsc-itw-raisedby.php:176
 msgid "Info"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:352
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:559
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:357
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:567
 msgid "Ticket Details"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:410
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1111
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:415
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1119
 msgid "All activities"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:411
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1112
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:416
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1120
 msgid "Conversation"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:419
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:484
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1120
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1189
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:424
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:489
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1128
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1197
 msgid "Load older communications"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:560
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1265
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:565
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1273
 #: includes/class-wpsc-macros.php:315
 #: includes/models/class-wpsc-archive-thread.php:629
 #: includes/models/class-wpsc-thread.php:629
 msgid "reported"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:564
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1269
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:569
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1277
 #: includes/class-wpsc-macros.php:315
 #: includes/models/class-wpsc-archive-thread.php:633
 #: includes/models/class-wpsc-thread.php:633
 msgid "replied"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:568
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1273
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:573
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1281
 #: includes/models/class-wpsc-archive-thread.php:637
 #: includes/models/class-wpsc-thread.php:637
 msgid "added a note"
 msgstr ""
 
 #. translators: %1$s: customer name, %2$s: datetime
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:610
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1315
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:615
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1323
 #, php-format
 msgid "This thread was deleted by %1$s on %2$s."
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:616
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1321
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:621
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1329
 msgid "View thread!"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:628
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1333
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:633
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1341
 msgid "View More ..."
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:637
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1342
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:3307
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:3347
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:3435
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:642
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1350
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:3315
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:3355
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:3443
 msgid "Attachments:"
 msgstr ""
 
 #. translators: %1$s: customer name, %2$s: date time
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:672
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1377
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:677
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1385
 #, php-format
 msgid "Modified by %1$s on %2$s."
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:678
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1383
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:683
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1391
 msgid "View change"
 msgstr ""
 
 #. translators: %1$s: customer name, %2$s: date time
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:686
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1391
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:691
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1399
 #, php-format
 msgid "Deleted by %1$s on %2$s"
 msgstr ""
 
 #. translators: %1$s: customer name, %2$s: date time
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:695
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:1400
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:700
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:1408
 #, php-format
 msgid "Restored by %1$s on %2$s"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1065
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2623
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1070
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2631
 msgid "Thread info"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1083
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1084
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1085
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1086
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2641
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2642
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2643
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2644
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1088
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1089
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1090
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1091
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2649
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2650
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2651
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2652
 #: includes/admin/tickets/widgets/class-wpsc-itw-agentonly-fields.php:139
 #: includes/admin/tickets/widgets/class-wpsc-itw-biographical-info.php:95
 #: includes/admin/tickets/widgets/class-wpsc-itw-ticket-fields.php:157
@@ -7435,101 +7455,101 @@ msgstr ""
 msgid "Not Applicable"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1132
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2690
+#: includes/admin/tickets/class-wpsc-individual-archive-ticket.php:1137
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2698
 msgid "Seen"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:337
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2174
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:344
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2182
 msgid "Duplicate"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:345
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:352
 msgid "Copy URL"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:353
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:360
 #: includes/admin/tickets/class-wpsc-ticket-list.php:2681
 msgid "Archive"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:377
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:384
 msgid "Delete permanently"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:386
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:393
 msgid "Unblock Notifications"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:387
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:394
 msgid "Block Notifications"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:417
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:424
 msgid "Private Note"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:448
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:455
 msgid "Create new ticket from this thread"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:590
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:598
 msgid "You must sign in to submit a reply"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:595
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:621
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:603
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:629
 msgid "Sign in"
 msgstr ""
 
 #. translators: %1$s: Sign in link
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:601
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:609
 #, php-format
 msgid "%1$s using email and password (registered user)"
 msgstr ""
 
 #. translators: %1$s: Sign in link
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:627
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:635
 #, php-format
 msgid "%1$s using email and one time password (guest user)"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:737
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:745
 msgid "CC (comma separated list)"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:742
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:750
 msgid "BCC (comma separated list)"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:758
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2943
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:766
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2951
 #: includes/custom-field-types/class-wpsc-df-description.php:398
 msgid "Attach Files"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:789
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:797
 msgid "SUBMIT AS"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:856
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:864
 msgid "Sending…"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:871
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:879
 msgid "Network error. Please check your connection and try again."
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:873
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:881
 msgid "Your session has expired or you are not authorized. Please reload the page and try again."
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:2564
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:2572
 msgid "Create ticket from thread"
 msgstr ""
 
-#: includes/admin/tickets/class-wpsc-individual-ticket.php:3290
+#: includes/admin/tickets/class-wpsc-individual-ticket.php:3298
 msgid "Thread log"
 msgstr ""
 

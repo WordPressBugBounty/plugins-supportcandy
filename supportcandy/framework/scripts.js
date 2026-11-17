@@ -110,6 +110,41 @@ function wpsc_toggle_humbargar() {
 }
 
 /**
+ * Individual ticket: the back action only makes sense when a ticket list exists
+ * (not on the open-ticket page or a ticket url page), so remove it otherwise.
+ */
+function wpsc_it_init_back_link() {
+  var callbacks = supportcandy.section_callbacks || {};
+  var callback = callbacks[supportcandy.current_section];
+  if (typeof window[callback] !== "function") {
+    jQuery(".wpsc-it-back + .action-devider").remove();
+    jQuery(".wpsc-it-back").remove();
+  }
+}
+
+/**
+ * Go back from an individual ticket to its list
+ */
+function wpsc_it_back_to_list() {
+  var callbacks = supportcandy.section_callbacks || {};
+  var callback = callbacks[supportcandy.current_section];
+  if (typeof window[callback] !== "function") {
+    return;
+  }
+  // prevent the list callback from re-opening the ticket that was opened by url.
+  delete supportcandy.current_ticket_id;
+  delete supportcandy.current_archived_ticket_id;
+  window[callback]();
+}
+
+// Header title doubles as a shortcut back to the list while a ticket is open.
+jQuery(document).on("click", ".wpsc-humbargar-title", function () {
+  if (supportcandy.ticketListIsIndividual && jQuery(".wpsc-it-back").length) {
+    wpsc_it_back_to_list();
+  }
+});
+
+/**
  * Close humbargar menu if open
  */
 function wpsc_close_humbargar() {
@@ -1946,16 +1981,41 @@ jQuery(document).on("keydown", ".wpsc-qf", function (e) {
 });
 
 // Fixed panel does not follow page scroll/resize; close it.
+// Exception: on touch devices focusing the search field opens the on-screen keyboard,
+// which scrolls/resizes the viewport. Reposition instead of closing in that case.
+function wpsc_qf_search_focused() {
+  var a = document.activeElement;
+  return !!(a && jQuery(a).is(".qf-search") && jQuery(a).closest(".wpsc-qf-panel").length);
+}
+function wpsc_qf_reposition_open() {
+  jQuery(".wpsc-qf-panel:visible").each(function () {
+    wpsc_qf_position(jQuery(this).closest(".wpsc-qf"));
+  });
+}
 window.addEventListener(
   "scroll",
   function (e) {
-    if (!jQuery(e.target).closest(".wpsc-qf-panel").length) {
-      wpsc_qf_close();
+    if (jQuery(e.target).closest(".wpsc-qf-panel").length) {
+      return;
     }
+    if (wpsc_qf_search_focused()) {
+      wpsc_qf_reposition_open();
+      return;
+    }
+    wpsc_qf_close();
   },
   true
 );
-jQuery(window).on("resize", wpsc_qf_close);
+var wpsc_qf_width = window.innerWidth;
+jQuery(window).on("resize", function () {
+  var widthChanged = window.innerWidth !== wpsc_qf_width;
+  wpsc_qf_width = window.innerWidth;
+  if (!widthChanged && wpsc_qf_search_focused()) {
+    wpsc_qf_reposition_open();
+    return;
+  }
+  wpsc_qf_close();
+});
 
 jQuery(document).on("mousedown", function (e) {
   if (!jQuery(e.target).closest(".wpsc-qf").length) {
@@ -4272,7 +4332,16 @@ function wpsc_ie_open(trigger) {
       jQuery(t).trigger("focus");
     }
   });
-  jQuery(window).on("resize.wpscIe", wpsc_ie_close);
+  // On touch devices the on-screen keyboard (opened by the search field) fires a
+  // height-only resize; closing then would snap the popover shut. Only close on width change.
+  var ieWidth = window.innerWidth;
+  jQuery(window).on("resize.wpscIe", function () {
+    if (window.innerWidth !== ieWidth) {
+      wpsc_ie_close();
+    } else {
+      wpsc_ie_position();
+    }
+  });
   window.addEventListener(
     "scroll",
     function (e) {

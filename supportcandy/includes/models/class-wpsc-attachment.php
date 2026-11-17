@@ -1308,6 +1308,11 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 			$attach_settings = get_option( 'wpsc-gs-file-attachments' );
 			if ( $attachment->is_image && $attach_settings['image-download-behaviour'] == 'open-browser' ) {
 				header( 'Content-Type: ' . mime_content_type( $file_path ) );
+
+				// Keep the original file name when the browser saves the file (otherwise it falls back to "download").
+				$ascii_name = str_replace( array( '"', '\\', '/' ), '_', preg_replace( '/[^\x20-\x7E]/', '_', $attachment->name ) );
+				header( 'Content-Disposition: inline; filename="' . $ascii_name . '"; filename*=UTF-8\'\'' . rawurlencode( $attachment->name ) );
+				header( 'Content-Length: ' . filesize( $file_path ) );
 				readfile( $file_path ); // phpcs:ignore
 				exit( 0 );
 			}

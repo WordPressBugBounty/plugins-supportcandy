@@ -1041,8 +1041,11 @@ if ( ! class_exists( 'WPSC_Archive_Ticket_List' ) ) :
 			<div class="wpsc-humbargar-overlay" onclick="wpsc_toggle_humbargar();" style="display:none"></div>
 			<div class="wpsc-humbargar-menu" style="display:none">
 				<div class="box-inner">
-					<div class="wpsc-humbargar-close" onclick="wpsc_toggle_humbargar();">
-						<?php WPSC_Icons::get( 'times' ); ?>
+					<div class="wpsc-humbargar-header">
+						<span class="wpsc-humbargar-heading"><?php esc_html_e( 'Menu', 'supportcandy' ); ?></span>
+						<div class="wpsc-humbargar-close" onclick="wpsc_toggle_humbargar();" role="button" aria-label="<?php esc_attr_e( 'Close', 'supportcandy' ); ?>">
+							<?php WPSC_Icons::get( 'close-thin' ); ?>
+						</div>
 					</div>
 					<?php
 					foreach ( self::$sections as $key => $section ) :

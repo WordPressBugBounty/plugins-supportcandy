@@ -1,5 +1,12 @@
 == Changelog ==
 
+= 3.5.6 (November 17, 2026) =
+* Fix: Fixed status dropdown closing on touch devices
+* Fix: Resolved attachment upload issues in replies
+* Fix: Improved UI on smaller screens
+* Fix: Fixed license deactivation on non-200 responses
+* Fix: Corrected attachment filenames in browser opening mode
+
 = 3.5.5 (November 03, 2026) =
 * New: Agent quick filter on the ticket list
 * New: Gutenberg blocks for SupportCandy shortcodes

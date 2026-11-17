@@ -233,6 +233,10 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 
 			// Refresh ticket.
 			$actions = array(
+				'back'    => array(
+					'label'    => esc_attr__( 'Back to list', 'supportcandy' ),
+					'callback' => 'wpsc_it_back_to_list();',
+				),
 				'refresh' => array(
 					'label'    => esc_attr__( 'Refresh', 'supportcandy' ),
 					'callback' => 'wpsc_it_archive_ab_refresh(' . self::$ticket->id . ');',
@@ -323,6 +327,7 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 					<?php echo implode( '<div class="action-devider"></div>', $actions_arr ); // phpcs:ignore?>
 				</div>
 			</div>
+			<script>wpsc_it_init_back_link();</script>
 			<?php
 		}
 

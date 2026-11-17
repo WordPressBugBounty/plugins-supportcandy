@@ -34,3 +34,19 @@
 .wpsc-xs-1 {
 	width: 8.33333333%;
 }
+
+/* Filter bar must not overflow its card (width 100% plus side margins) */
+.wpsc-filter {
+	width: calc(100% - 30px);
+}
+.wpsc-search {
+	max-width: 100%;
+}
+
+/* Back to ticket list action of the individual ticket */
+.wpsc-it-action-container .wpsc-filter-actions .wpsc-it-back {
+	display: inline-flex;
+}
+.wpsc-it-action-container .wpsc-filter-actions .wpsc-it-back + .action-devider {
+	display: block;
+}

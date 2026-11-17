@@ -18,6 +18,7 @@ if ( ! class_exists( 'WPSC_Icons' ) ) :
 			'plus-square'     => 'plus-square-solid.svg',
 			'trash-alt'       => 'trash-alt-solid.svg',
 			'times'           => 'times-solid.svg',
+			'close-thin'      => 'close-thin.svg',
 			'times-circle'    => 'times-circle-solid.svg',
 			'reply'           => 'reply-solid.svg',
 			'notes'           => 'notes.svg',

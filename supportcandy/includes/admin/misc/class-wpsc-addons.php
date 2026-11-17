@@ -445,7 +445,7 @@ if ( ! class_exists( 'WPSC_Addons' ) ) :
 		}
 
 		/**
-		 * Deactivate license. Key is removed locally only when the store confirms (or the license is not active for this site anyway).
+		 * Deactivate license. Store is notified on a best-effort basis; the key is always removed locally regardless of the store response.
 		 *
 		 * @return void
 		 */
@@ -454,34 +454,8 @@ if ( ! class_exists( 'WPSC_Addons' ) ) :
 			WPSC_Ajax::guard( 'wpsc_addon_license' );
 			list( $slug, $key, $addon ) = self::get_request_data();
 
-			$data = self::store_request( 'deactivate_license', $key, $addon['item_id'] );
-			if ( is_wp_error( $data ) ) {
-				wp_send_json(
-					array(
-						'success' => false,
-						'message' => $data->get_error_message(),
-					)
-				);
-			}
-
-			$deactivated = ! empty( $data['success'] ) || ( isset( $data['license'] ) && 'deactivated' === $data['license'] );
-
-			// Store refused. If license is not active on this site anyway, it is safe to forget the key.
-			if ( ! $deactivated ) {
-				$check       = self::store_request( 'check_license', $key, $addon['item_id'] );
-				$deactivated = ! is_wp_error( $check )
-					&& isset( $check['license'] )
-					&& in_array( $check['license'], array( 'inactive', 'site_inactive', 'missing', 'invalid', 'disabled', 'item_name_mismatch' ), true );
-			}
-
-			if ( ! $deactivated ) {
-				wp_send_json(
-					array(
-						'success' => false,
-						'message' => __( 'Could not deactivate license. Please try again later or contact support.', 'supportcandy' ),
-					)
-				);
-			}
+			// Best effort. Result is intentionally ignored (non-200, errors, refusals).
+			self::store_request( 'deactivate_license', $key, $addon['item_id'] );
 
 			$licenses = get_option( 'wpsc-licenses', array() );
 			unset( $licenses[ $slug ] );

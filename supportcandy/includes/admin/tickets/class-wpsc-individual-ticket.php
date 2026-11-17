@@ -298,6 +298,13 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			$ms_advanced = get_option( 'wpsc-ms-advanced-settings' );
 
 			$actions = array();
+
+			// Back to ticket list (small screens only, hidden with css on larger screens).
+			$actions['back'] = array(
+				'label'    => esc_attr__( 'Back to list', 'supportcandy' ),
+				'callback' => 'wpsc_it_back_to_list();',
+			);
+
 			if ( ! self::$is_restricted ) {
 				$actions['refresh'] = array(
 					'label'    => esc_attr__( 'Refresh', 'supportcandy' ),
@@ -523,6 +530,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 					<?php echo implode( '<div class="action-devider"></div>', $actions_arr ); // phpcs:ignore?>
 				</div>
 			</div>
+			<script>wpsc_it_init_back_link();</script>
 			<?php
 		}
 
