@@ -400,7 +400,7 @@ if ( ! class_exists( 'WPSC_Option' ) ) :
 		 * Get where for find method
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_where( $filter ) {
 
@@ -418,7 +418,9 @@ if ( ! class_exists( 'WPSC_Option' ) ) :
 				$search_query = array(
 					'CONVERT(name USING utf8) LIKE \'%' . $search . '%\'',
 				);
-				$search_query = apply_filters( 'psc_option_search_query', $search_query, $filter );
+				// Hook renamed in 3.5.7 (psc_ -> wpsc_ prefix). Callbacks on the old name keep working.
+				$search_query = apply_filters_deprecated( 'psc_option_search_query', array( $search_query, $filter ), '3.5.7', 'wpsc_option_search_query' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Legacy hook name kept for backward compatibility.
+				$search_query = apply_filters( 'wpsc_option_search_query', $search_query, $filter );
 				$where[]      = '( ' . implode( ' OR ', $search_query ) . ' )';
 			}
 

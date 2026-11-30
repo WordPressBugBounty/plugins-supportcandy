@@ -69,7 +69,7 @@ if ( ! class_exists( 'WPSC_PS_AI_Setting_General' ) ) :
 					<div class="label-container">
 						<label for="wpsc-ai-max-tokens"><?php esc_attr_e( 'Max Tokens', 'supportcandy' ); ?></label>
 					</div>
-					<p class="wpsc-input-desc"><?php esc_attr_e( 'Upper limit on the length of each AI response, sent to the provider with every request. Enter a value between 500 and 16384.', 'supportcandy' ); ?></p>
+					<p class="wpsc-input-desc"><?php esc_attr_e( 'Upper limit on the length of each AI response, sent to the provider with every request. Enter a value between 500 and 16384. A value that is too low does not just shorten answers: a response that runs out of room is cut off before it is finished, and the chatbot may then fail to answer or report that it cannot find information it actually has. Long answers such as product lists often need 1000 or more, so raise this if you see failed or incomplete replies.', 'supportcandy' ); ?></p>
 					<input type="number" id="wpsc-ai-max-tokens" value="<?php echo esc_attr( $ai_settings['max-tokens'] ); ?>" name="wpsc-ai-max-tokens" placeholder="<?php esc_attr_e( 'Enter the maximum number of tokens', 'supportcandy' ); ?> "/>
 				</div>
 

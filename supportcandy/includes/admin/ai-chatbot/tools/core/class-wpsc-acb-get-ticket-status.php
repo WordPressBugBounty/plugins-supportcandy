@@ -327,7 +327,7 @@ if ( ! class_exists( 'WPSC_ACB_Get_Ticket_Status' ) ) :
 				'priority'     => (string) $ticket->priority->name,
 				'category'     => (string) $ticket->category->name,
 				'last_updated' => (string) $last_updated,
-				'ticket_url'   => (string) WPSC_Functions::get_ticket_url( $ticket->id, 1 ),
+				'ticket_url'   => (string) WPSC_Functions::get_ticket_url( $ticket->id, 1, $ticket ),
 			);
 		}
 	}

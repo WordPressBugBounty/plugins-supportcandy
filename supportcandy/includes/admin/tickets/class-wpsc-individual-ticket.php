@@ -15,6 +15,13 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 		public static $ticket;
 
 		/**
+		 * Ticket object that load_current_ticket() last loaded and fully access-checked in this request.
+		 *
+		 * @var WPSC_Ticket|null
+		 */
+		private static $loaded_ticket = null;
+
+		/**
 		 * Viewing profile of current user of this ticket
 		 *
 		 * @var string
@@ -234,6 +241,13 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 				wp_send_json_error( new WP_Error( '001', 'Unauthorized!' ), 401 );
 			}
 
+			// Already loaded and access-checked earlier in this request (widgets call this again): reuse it.
+			// Only valid while self::$ticket is still the very object we loaded, so code that swaps in
+			// another ticket still gets a full reload.
+			if ( self::$loaded_ticket && self::$ticket === self::$loaded_ticket && (int) self::$loaded_ticket->id === $id ) {
+				return;
+			}
+
 			$ticket = new WPSC_Ticket( $id );
 			if ( ! $ticket->id ) {
 				$ticket = new WPSC_Archive_Ticket( $id );
@@ -249,13 +263,16 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			self::$ticket = $ticket;
 			self::$is_restricted = WPSC_Ticket_Restrictions_Manager::is_restricted( $ticket );
 
-			// url authentication.
-			$auth_code = isset( $_REQUEST['auth-code'] ) ? sanitize_text_field( $_REQUEST['auth-code'] ) : ''; // phpcs:ignore
-			if ( ! $auth_code ) {
-				$auth_code = isset( $_REQUEST['auth_code'] ) ? sanitize_text_field( $_REQUEST['auth_code'] ) : ''; // phpcs:ignore
-			}
-			if ( $auth_code && $ticket->auth_code && hash_equals( (string) $ticket->auth_code, $auth_code ) ) {
-				self::$url_auth = true;
+			// url authentication. Honour the "Ticket URL authentication" setting: when it is enabled, guests must sign in.
+			$advanced = get_option( 'wpsc-ms-advanced-settings' );
+			if ( empty( $advanced['ticket-url-auth'] ) ) {
+				$auth_code = isset( $_REQUEST['auth-code'] ) ? sanitize_text_field( $_REQUEST['auth-code'] ) : ''; // phpcs:ignore
+				if ( ! $auth_code ) {
+					$auth_code = isset( $_REQUEST['auth_code'] ) ? sanitize_text_field( $_REQUEST['auth_code'] ) : ''; // phpcs:ignore
+				}
+				if ( $auth_code && $ticket->auth_code && hash_equals( (string) $ticket->auth_code, $auth_code ) ) {
+					self::$url_auth = true;
+				}
 			}
 
 			// Set view profile as 'customer' if the user is either a valid logged-in customer or a guest with a valid auth code.
@@ -276,12 +293,26 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			endif;
 
 			// Check if ticket is deleted and whether current user has access to deleted tickets.
-			if ( ! self::$ticket->is_active && ! ( self::$view_profile == 'agent' ) ) {
+			if ( ! self::$ticket->is_active && ! ( self::$view_profile == 'agent' && self::can_access_deleted_tickets() ) ) {
 				?>
 				<div style="align-item:center;" ><h6><?php esc_attr_e( 'Unauthorized access!', 'supportcandy' ); ?></h6></div>
 				<?php
 				wp_die();
 			}
+
+			// Every check passed; remember it so repeated calls in this request can skip the reload.
+			self::$loaded_ticket = $ticket;
+		}
+
+		/**
+		 * Check whether current user is an agent who can access deleted tickets (agent role capability "Deleted ticket access").
+		 *
+		 * @return boolean
+		 */
+		public static function can_access_deleted_tickets() {
+
+			$current_user = WPSC_Current_User::$current_user;
+			return $current_user->is_agent && $current_user->agent && $current_user->agent->has_cap( 'dtt-access' );
 		}
 
 		/**
@@ -857,6 +888,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 				 * Lock submit buttons while reply/note request is in flight
 				 */
 				function wpsc_it_submit_start() {
+					if (wpsc_uploads_pending()) return false;
 					if (jQuery('.wpsc-it-editor-submit').first().prop('disabled')) return false;
 					jQuery('.wpsc-it-reply-error').hide().empty();
 					jQuery('.wpsc-it-editor-submit').each(function () {
@@ -1222,6 +1254,11 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			$current_user = WPSC_Current_User::$current_user;
 			$advanced     = get_option( 'wpsc-ms-advanced-settings', array() );
 
+			// $thread->ticket builds a new WPSC_Ticket (one query) on every read. The page already holds
+			// this ticket, so reuse it when it is the thread's ticket; otherwise fall back to the thread's own.
+			$thread_data = $thread->to_array();
+			$ticket      = ( self::$ticket && (int) $thread_data['ticket'] === (int) self::$ticket->id ) ? self::$ticket : $thread->ticket;
+
 			$now           = new DateTime();
 			$date          = $thread->date_created->setTimezone( wp_timezone() );
 			$time_diff_str = WPSC_Functions::date_interval_highest_unit_ago( $date->diff( $now ) );
@@ -1231,7 +1268,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 
 			if (
 				! is_object( $thread->seen ) &&
-				$current_user->customer == $thread->ticket->customer &&
+				$current_user->customer == $ticket->customer &&
 				in_array( $thread->type, array( 'report', 'reply' ) )
 			) {
 
@@ -1353,7 +1390,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 								?>
 								<div class="wpsc-attachment-item">
 									<?php
-									$download_url = site_url( '/' ) . '?wpsc_attachment=' . $attachment->id . '&auth_code=' . $thread->ticket->auth_code;
+									$download_url = site_url( '/' ) . '?wpsc_attachment=' . $attachment->id . '&auth_code=' . $ticket->auth_code;
 									?>
 									<a class="wpsc-link" href="<?php echo esc_attr( $download_url ); ?>" target="_blank">
 									<span class="wpsc-attachment-name"><?php echo esc_attr( $attachment->name ); ?></span></a>
@@ -2277,6 +2314,9 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			}
 			$data['assigned_agent'] = '';
 			$duplicate = WPSC_Ticket::insert( $data );
+			if ( ! $duplicate ) {
+				wp_send_json_error( WPSC_Ticket::is_random_id_exhausted() ? WPSC_Ticket::get_id_exhausted_message() : __( 'Something went wrong!', 'supportcandy' ), 400 );
+			}
 
 			foreach ( $threads as $thread ) {
 				$attachments = array();
@@ -2561,9 +2601,7 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 				wp_send_json_error( 'Unauthorised request!', 401 );
 			}
 
-			if ( !
-				self::$view_profile == 'agent'
-			) {
+			if ( self::$view_profile != 'agent' ) {
 				wp_send_json_error( __( 'Unauthorized', 'supportcandy' ), 401 );
 			}
 
@@ -2743,7 +2781,8 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			self::load_current_ticket();
 			$current_user = WPSC_Current_User::$current_user;
 
-			if ( self::$view_profile != 'agent' ) {
+			// is_restricted is only known after the ticket is loaded; the thread action is hidden for restricted tickets.
+			if ( self::$is_restricted || self::$view_profile != 'agent' ) {
 				wp_send_json_error( 'Something went wrong!', 401 );
 			}
 
@@ -2770,6 +2809,9 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			}
 
 			$new_ticket = WPSC_Ticket::insert( $data );
+			if ( ! $new_ticket ) {
+				wp_send_json_error( WPSC_Ticket::is_random_id_exhausted() ? WPSC_Ticket::get_id_exhausted_message() : __( 'Something went wrong!', 'supportcandy' ), 400 );
+			}
 
 			// Duplicate thread attachments.
 			$attachments = array();
@@ -2876,11 +2918,11 @@ if ( ! class_exists( 'WPSC_Individual_Ticket' ) ) :
 			$upload_dir = wp_upload_dir();
 			$filepath   = $upload_dir['basedir'] . '/wpsc/' . $today->format( 'Y' );
 			if ( ! file_exists( $filepath ) ) {
-				mkdir( $filepath, 0755, true );
+				wp_mkdir_p( $filepath );
 			}
 			$filepath .= '/' . $today->format( 'm' );
 			if ( ! file_exists( $filepath ) ) {
-				mkdir( $filepath, 0755, true );
+				wp_mkdir_p( $filepath );
 			}
 			$filepath .= '/' . $filename . '.' . $extension;
 

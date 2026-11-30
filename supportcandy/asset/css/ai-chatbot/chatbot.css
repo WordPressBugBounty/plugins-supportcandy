@@ -112,7 +112,7 @@
 	font-size: 14px;
 	line-height: 1.4;
 	color: #111827;
-	text-align: left;
+	text-align: start;
 	cursor: pointer;
 }
 
@@ -380,7 +380,7 @@
 	max-width: 80%;
 	word-break: break-word;
 	overflow-wrap: anywhere;
-	border-bottom-left-radius: 1px;
+	border-end-start-radius: 1px;
 }
 
 /* User Message */
@@ -397,7 +397,7 @@
 	max-width: 80%;
 	word-break: break-word;
 	overflow-wrap: anywhere;
-	border-bottom-right-radius: 1px;
+	border-end-end-radius: 1px;
 }
 
 .wpsc-chatbot__message-meta {
@@ -497,7 +497,7 @@
     align-items: center;
 	justify-content: center;
 	height: auto;
-	padding-left: 5px;
+	padding-inline-start: 5px;
 }
 
 .wpsc-chatbot__powered-by svg {
@@ -756,5 +756,325 @@
 	.wpsc-chatbot__header-btn svg {
 		width: 18px;
 		height: 18px;
+	}
+}
+
+/* Left-side position (Widget position setting). The host element carries
+   data-position="left"; the default (right) needs no overrides. The chat
+   window stays full-width on mobile and in fullscreen mode. */
+:host([data-position="left"]) .wpsc-chatbot-launcher {
+	right: auto;
+	left: var(--wpsc-chatbot-offset-right, 20px);
+}
+
+:host([data-position="left"]) .wpsc-chatbot-tooltip {
+	right: auto;
+	left: var(--wpsc-chatbot-offset-right, 20px);
+	transform-origin: bottom left;
+}
+
+:host([data-position="left"]) .wpsc-chatbot-tooltip::after {
+	right: auto;
+	left: 24px;
+}
+
+@media (min-width: 769px) {
+	:host([data-position="left"]) .wpsc-chatbot:not(.wpsc-chatbot--fullscreen) {
+		right: auto;
+		left: var(--wpsc-chatbot-offset-right, 20px);
+		transform-origin: bottom left;
+	}
+}
+
+@media (max-width: 768px) {
+	:host([data-position="left"]) .wpsc-chatbot-launcher,
+	:host([data-position="left"]) .wpsc-chatbot-tooltip {
+		left: var(--wpsc-chatbot-offset-right, 16px);
+	}
+}
+
+/* RTL support. The host element carries dir="rtl" when the site language is
+   right-to-left (see render_chatbot_root()), so text and flex rows mirror
+   automatically; the rules below only cover what does not. Screen position
+   (Widget position setting) stays physical: left means the left of the screen. */
+:host([dir="rtl"]) .wpsc-chatbot__send svg {
+	transform: scaleX(-1);
+}
+
+/* Modal */
+.wpsc-chatbot__modal {
+	position: fixed;
+	inset: 0;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	z-index: 10000001;
+	pointer-events: none;
+}
+
+.wpsc-chatbot__modal--active {
+	display: flex;
+	pointer-events: auto;
+}
+
+.wpsc-chatbot__modal-backdrop {
+	position: absolute;
+	inset: 0;
+	background: rgba(0, 0, 0, .5);
+}
+
+.wpsc-chatbot__modal-dialog {
+	position: relative;
+	width: calc(100% - 40px);
+	max-width: 360px;
+	padding: 24px 24px 10px 24px;
+	background: #fff;
+	border-radius: 12px;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, .15);
+	text-align: center;
+	z-index: 1;
+}
+
+.wpsc-chatbot__modal-cancel {
+	position: absolute;
+	top: 12px;
+	inset-inline-end: 12px;
+	width: 32px;
+	height: 32px;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	cursor: pointer;
+	font-size: 18px;
+	line-height: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.wpsc-chatbot__modal-cancel {
+	color: #DCDCDC;
+}
+
+.wpsc-chatbot__modal-cancel:hover {
+	background: #f5f5f5;
+	color: #A0A0A0;
+	cursor: pointer;
+}
+
+.wpsc-chatbot__modal-title {
+	font-size: 18px;
+	font-weight: 600;
+	margin: 20px 0px 5px 0px;
+}
+
+.wpsc-chatbot__modal-content {
+	font-size: 14px;
+	line-height: 1.6;
+	color: #666;
+	margin-bottom: 24px;
+}
+
+.wpsc-chatbot__modal-footer-ask-me-later {
+	font-size: 10px;
+	line-height: 1.6;
+	color: #DCDCDC;
+	margin-top: 14px;
+	display: block;
+	width: 100%;
+	text-align: end;
+	transform-origin: right center;
+	transition: color .2s ease, transform .2s ease;
+}
+
+:host([dir="rtl"]) .wpsc-chatbot__modal-footer-ask-me-later {
+	transform-origin: left center;
+}
+
+.wpsc-chatbot__modal-footer-ask-me-later:hover {
+	color: #A0A0A0;
+	transform: scale(1.02);
+	cursor: pointer;
+}
+
+.wpsc-chatbot__modal-reactions {
+	display: flex;
+	justify-content: center;
+	gap: 20px;
+}
+
+.wpsc-chatbot__modal-reaction {
+	width: 60px;
+	height: 60px;
+	border: 1px solid #e5e7eb;
+	border-radius: 50%;
+	background: #fff;
+	cursor: pointer;
+	font-size: 28px;
+	transition: all .2s ease;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.wpsc-chatbot__modal-reaction:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, .1);
+}
+
+.wpsc-chatbot__modal-reaction--positive:hover {
+	border-color: #22c55e;
+}
+
+.wpsc-chatbot__modal-reaction--negative:hover {
+	border-color: #ef4444;
+}
+
+.wpsc-chatbot__modal-reaction--negative--selected {
+	border-color: #ef4444;
+	background: #fee2e2;
+
+}
+
+@media (max-width: 768px) {
+
+	.wpsc-chatbot__modal-dialog {
+		width: calc(100% - 30px);
+		max-width: 340px;
+		padding: 20px;
+	}
+
+	.wpsc-chatbot__modal-reaction {
+		width: 54px;
+		height: 54px;
+		font-size: 24px;
+	}
+}
+
+/* Ticket Form */
+.wpsc-chatbot__ticket-form-wrapper {
+	max-width: 100%;
+}
+
+.wpsc-chatbot__ticket-form {
+	display: block;
+	align-self: flex-start;
+	font-size: 14px;
+	margin: 5px 0;
+	padding: 8px 12px;
+	background: #fff;
+	border-radius: 1rem;
+	box-shadow: 0 .25rem 6px rgba(0, 0, 0, .25);
+	max-width: 80%;
+	word-break: break-word;
+	overflow-wrap: break-word;
+	border-end-start-radius: 1px;
+}
+
+.wpsc-chatbot__input-group--hidden {
+	display: none;
+}
+
+/* Message */
+.wpsc-chatbot__ticket-modal .wpsc-chatbot__ticket-message {
+	margin: 10px 0px;
+	font-size: 13px;
+	line-height: 1.5;
+	color: #555;
+	border-top: #555 1px solid;
+}
+
+.wpsc-chatbot__ticket-message strong {
+	display: block;
+	margin-bottom: 6px;
+	font-size: 14px;
+	color: #111;
+}
+
+.wpsc-chatbot__ticket-message p {
+	margin-top: 10px;
+}
+
+/* Fields */
+.wpsc-chatbot__field {
+	margin-bottom: 12px;
+}
+
+.wpsc-chatbot__field label {
+	display: block;
+	margin-bottom: 5px;
+	font-size: 12px;
+	font-weight: 600;
+	color: #333;
+}
+
+.wpsc-chatbot__field input {
+	width: 100%;
+	height: 40px;
+	padding: 10px 12px;
+	border: 1px solid #ddd;
+	border-radius: 0.5rem;
+	font-size: 12px;
+	box-sizing: border-box;
+	outline: none;
+	background: #fff;
+}
+
+.wpsc-chatbot__field input:focus {
+	border-color: #2271b1;
+}
+
+/* Button */
+.wpsc-chatbot__ticket-submit {
+	padding: 10px 12px;
+	border: 0;
+	border-radius: 0.5rem;
+	background: #2271b1;
+	color: #fff;
+	font-size: 14px;
+	cursor: pointer;
+	transition: background .2s ease;
+}
+
+.wpsc-chatbot__ticket-submit:hover {
+	background: #135e96;
+}
+
+.wpsc-chatbot__ticket-submit:disabled {
+	opacity: .6;
+	cursor: not-allowed;
+}
+
+.wpsc-chatbot__ticket-form-cancel, 
+.wpsc-chatbot__ticket-cancel {
+	padding: 10px 12px;
+	border: 0;
+	border-radius: 0.5rem;
+	background: #e5e5e5;
+	color: #333;
+	font-size: 14px;
+	cursor: pointer;
+	transition: background .2s ease;
+}
+
+.wpsc-chatbot__ticket-form-cancel:hover,
+.wpsc-chatbot__ticket-cancel:hover {
+	background: #d4d4d4;
+}
+
+.wpsc-chatbot__ticket-form-cancel:disabled,
+.wpsc-chatbot__ticket-cancel:disabled {
+	opacity: .6;
+	cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+
+	.wpsc-chatbot__ticket-form {
+		padding: 12px;
+	}
+
+	.wpsc-chatbot__field input {
+		font-size: 16px;
 	}
 }

@@ -575,6 +575,12 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 							continue;
 						}
 
+						// Email in the ticket form is not verified. Do not change the saved profile of an existing customer unless the requester is verified.
+						if ( ! $is_my_profile && ! WPSC_DF_Customer::can_update_profile( $data['customer'] ) ) {
+							WPSC_DF_Customer::hold_profile_value( $cf, $value );
+							continue;
+						}
+
 						$customer     = new WPSC_Customer( $data['customer'] );
 						$existing_val = array_map( fn( $option )=>$option->id, $customer->{$cf->slug} );
 
@@ -590,7 +596,7 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 								array(
 									'type'         => 'customer',
 									'ref_id'       => $customer->id,
-									'modified_by'  => WPSC_Current_User::$current_user->customer->id,
+									'modified_by'  => WPSC_Current_User::$current_user->customer ? WPSC_Current_User::$current_user->customer->id : $customer->id,
 									'body'         => wp_json_encode(
 										array(
 											'slug' => $cf->slug,
@@ -1692,7 +1698,9 @@ if ( ! class_exists( 'WPSC_CF_Checkbox' ) ) :
 		 */
 		public static function print_activity( $cf, $recent_logs, $body, $view ) {
 
-			$url = WPSC_Functions::get_ticket_url( $recent_logs->ticket->id, $view );
+			$log_ticket = $recent_logs->ticket;
+
+			$url = WPSC_Functions::get_ticket_url( $log_ticket->id, $view, $log_ticket );
 			$checkbox_values = explode( '|', $body->new );
 			$checkbox_val_names = array();
 			foreach ( $checkbox_values as $new_val_id ) {

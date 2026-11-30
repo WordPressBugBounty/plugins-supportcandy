@@ -301,6 +301,13 @@ if ( ! class_exists( 'WPSC_Thread' ) ) :
 			global $wpdb;
 			$current_date = ( new DateTime() )->format( 'Y-m-d H:i:s' );
 
+			// Harden html thread bodies (customer/agent authored content) regardless
+			// of which code path created them. 'log' type bodies are JSON and must
+			// not be touched here.
+			if ( isset( $data['body'], $data['type'] ) && in_array( $data['type'], array( 'report', 'reply', 'note' ), true ) ) {
+				$data['body'] = self::sanitize_body( $data['body'] );
+			}
+
 			// Set date_created and date_updated.
 			if ( ! isset( $data['date_created'] ) ) {
 				$data['date_created'] = $current_date;
@@ -318,6 +325,57 @@ if ( ! class_exists( 'WPSC_Thread' ) ) :
 
 			$thread = new WPSC_Thread( $wpdb->insert_id );
 			return $thread;
+		}
+
+		/**
+		 * Harden a user-submitted (customer/agent authored) thread body before it is stored.
+		 *
+		 * Every thread body is already re-sanitized with wp_kses_post() at render time, but
+		 * wp_kses_post() allows the `class` attribute and, since WP 5.0, any `data-*`
+		 * attribute on every tag. Front-end widgets in framework/scripts.js (e.g. the
+		 * ".wpsc-qf" quick filter popover) are bound purely by class name and read their
+		 * configuration via jQuery's automatic data-* attribute promotion, so a thread body
+		 * carrying those can impersonate, or smuggle markup into, such a widget once an
+		 * agent interacts with it. Strip both here so no stored thread body can carry them,
+		 * regardless of which code path created it.
+		 *
+		 * @param string $body - thread body, already run through wp_kses_post() by the caller.
+		 * @return string
+		 */
+		private static function sanitize_body( $body ) {
+
+			if ( ! is_string( $body ) || '' === $body ) {
+				return $body;
+			}
+
+			// Re-run through wp_kses with the data-* wildcard removed from every tag so no
+			// data-* attribute of any name can survive.
+			$allowed_html = wp_kses_allowed_html( 'post' );
+			foreach ( $allowed_html as $tag => $attrs ) {
+				if ( is_array( $attrs ) ) {
+					unset( $allowed_html[ $tag ]['data-*'] );
+				}
+			}
+			$body = wp_kses( $body, $allowed_html );
+
+			// Strip the plugin's own "wpsc-*" css classes from user-authored content so it
+			// can never be made to look like, or interact with, a SupportCandy UI widget
+			// that is bound purely by class name.
+			$body = preg_replace_callback(
+				'/\sclass\s*=\s*"([^"]*)"/i',
+				function ( $matches ) {
+					$classes = array_filter(
+						preg_split( '/\s+/', trim( $matches[1] ) ),
+						function ( $css_class ) {
+							return '' !== $css_class && 0 !== strpos( $css_class, 'wpsc-' );
+						}
+					);
+					return $classes ? ' class="' . esc_attr( implode( ' ', $classes ) ) . '"' : '';
+				},
+				$body
+			);
+
+			return $body;
 		}
 
 		/**
@@ -426,7 +484,7 @@ if ( ! class_exists( 'WPSC_Thread' ) ) :
 		 * Get where for find method
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_where( $filter ) {
 

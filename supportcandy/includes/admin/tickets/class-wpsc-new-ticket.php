@@ -242,6 +242,7 @@ if ( ! class_exists( 'WPSC_New_Ticket' ) ) :
 						return;
 					}
 					
+					if (wpsc_uploads_pending()) return;
 					if (!wpsc_validate_ticket_form()) return;
 
 					wpsc_clear_hidden_fields();
@@ -306,8 +307,20 @@ if ( ! class_exists( 'WPSC_New_Ticket' ) ) :
 						processData: false,
 						contentType: false,
 						error: function (response) {
-							alert(response.responseJSON.data[0].message);
-							if (is_tinymce) {
+							var msg = supportcandy.translations.something_wrong;
+							var json = response && response.responseJSON;
+							if (json && json.data) {
+								if (Array.isArray(json.data) && json.data[0] && json.data[0].message) {
+									msg = json.data[0].message;
+								} else if (typeof json.data === 'string') {
+									msg = json.data;
+								}
+							}
+							if (response && response.status === 0) {
+								msg = '<?php echo esc_js( __( 'Network error. Please check your connection and try again.', 'supportcandy' ) ); ?>';
+							}
+							alert(msg);
+							if (is_tinymce && tinyMCE.get('description')) {
 								tinyMCE.get('description').setContent('');
 							}
 							wpsc_get_ticket_form();
@@ -497,6 +510,9 @@ if ( ! class_exists( 'WPSC_New_Ticket' ) ) :
 			$ticket = WPSC_Ticket::insert( $data );
 
 			if ( ! $ticket ) {
+				if ( WPSC_Ticket::is_random_id_exhausted() ) {
+					wp_send_json_error( new WP_Error( '002', WPSC_Ticket::get_id_exhausted_message() ), 400 );
+				}
 				wp_send_json_error( new WP_Error( '001', 'Something went wrong!' ), 500 );
 			}
 
@@ -521,6 +537,12 @@ if ( ! class_exists( 'WPSC_New_Ticket' ) ) :
 			$signature = $current_user->is_agent && ( $current_user->customer->email == $ticket->customer->email || $advanced['raised-by-user'] == 'agent' ) ? $current_user->agent->get_signature() : '';
 			if ( $signature ) {
 				$description .= '<br>' . $signature;
+			}
+
+			// Profile details that were not saved to an existing customer because the requester is unverified.
+			$held_profile_html = WPSC_DF_Customer::get_held_profile_values_html();
+			if ( $held_profile_html ) {
+				$description .= $held_profile_html;
 			}
 
 			// add ticket auth url to tinymce attachments.

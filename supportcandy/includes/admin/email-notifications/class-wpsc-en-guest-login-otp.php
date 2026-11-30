@@ -286,7 +286,7 @@ if ( ! class_exists( 'WPSC_EN_Guest_Login_OTP' ) ) :
 		 */
 		public static function replace_macros( $str, $otp ) {
 
-			$data = json_decode( $otp->data );
+			$data = json_decode( (string) $otp->data );
 			$customer = WPSC_Customer::get_by_email( $otp->email );
 
 			// get all macros within string so that will replace only matched.

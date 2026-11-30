@@ -439,7 +439,7 @@ if ( ! class_exists( 'WPSC_Shortcode_Three' ) ) :
 			// Clear rate limiting on success.
 			delete_transient( $attempt_key );
 
-			$data               = json_decode( $otp->data, true );
+			$data               = json_decode( (string) $otp->data, true );
 			$data['auth_token'] = WPSC_Functions::get_random_string( 100 );
 			$data['auth_type']  = 'open-ticket';
 			$otp->data          = wp_json_encode( $data );

@@ -303,7 +303,9 @@ if ( ! class_exists( 'WPSC_Agent_Settings' ) ) :
 				$agent->reset_unresolved_count();
 			}
 
-			do_action( 'after_set_add_agent', $agent );
+			// Hook renamed in 3.5.7 (added wpsc_ prefix). Callbacks on the old name keep working.
+			do_action_deprecated( 'after_set_add_agent', array( $agent ), '3.5.7', 'wpsc_after_set_add_agent' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Legacy hook name kept for backward compatibility.
+			do_action( 'wpsc_after_set_add_agent', $agent );
 
 			wp_die();
 		}

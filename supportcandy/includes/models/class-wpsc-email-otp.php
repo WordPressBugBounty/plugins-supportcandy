@@ -5,6 +5,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( ! class_exists( 'WPSC_Email_OTP' ) ) :
 
+	/**
+	 * Email OTP model.
+	 *
+	 * @property int         $id          Record id.
+	 * @property string      $email       Email address OTP was sent to.
+	 * @property string      $otp         One time password.
+	 * @property DateTime    $date_expiry Expiry date.
+	 * @property string      $data        JSON encoded data of the request.
+	 */
 	final class WPSC_Email_OTP {
 
 		/**
@@ -376,7 +385,7 @@ if ( ! class_exists( 'WPSC_Email_OTP' ) ) :
 		 * Get where for find method
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_where( $filter ) {
 

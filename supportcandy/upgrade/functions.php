@@ -5,6 +5,10 @@
  * @package SupportCandy
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly!
+}
+
 /**
  * Return email notification events mapping
  *
@@ -514,7 +518,7 @@ function wpsc_get_cf_options( $cf_id ) {
  * @param boolean $flag - flag.
  * @return string
  */
-function get_ticket_meta( $ticket_id, $meta_key, $flag = false ) {
+function wpsc_upgrade_get_ticket_meta( $ticket_id, $meta_key, $flag = false ) {
 
 	global $wpdb;
 	if ( $flag ) {
@@ -541,7 +545,7 @@ function get_ticket_meta( $ticket_id, $meta_key, $flag = false ) {
  * @param integer $seconds - seconds.
  * @return string
  */
-function convert_sec_to_date_interval_string( $seconds ) {
+function wpsc_upgrade_convert_sec_to_date_interval_string( $seconds ) {
 
 	$m = floor( ( $seconds % 3600 ) / 60 );
 	$h = floor( ( $seconds % 86400 ) / 3600 );
@@ -579,7 +583,7 @@ function convert_sec_to_date_interval_string( $seconds ) {
  * @param string $prev_conditions - conditions.
  * @return string
  */
-function upgrade_conditions( $prev_conditions ) {
+function wpsc_upgrade_conditions( $prev_conditions ) {
 
 	global $wpdb;
 	if ( ! $prev_conditions ) {

@@ -47,6 +47,53 @@ if ( ! class_exists( 'WPSC_Ticket' ) ) :
 
 			// Get object of this class.
 			add_filter( 'wpsc_load_ref_classes', array( __CLASS__, 'load_ref_class' ) );
+
+			// Warn admin when random ticket id range is nearly full.
+			add_action( 'admin_notices', array( __CLASS__, 'random_id_range_notice' ) );
+		}
+
+		/**
+		 * Admin notice when random ticket id range is nearly full or exhausted
+		 *
+		 * @return void
+		 */
+		public static function random_id_range_notice() {
+
+			if ( ! current_user_can( 'manage_options' ) ) {
+				return;
+			}
+
+			$ad_settings = get_option( 'wpsc-ms-advanced-settings' );
+			if ( ! is_array( $ad_settings ) || $ad_settings['ticket-id-format'] !== 'random' ) {
+				return;
+			}
+
+			$usage = get_transient( 'wpsc_random_id_usage' );
+			if ( ! $usage || ! isset( $usage['length'] ) || $usage['length'] != $ad_settings['random-id-length'] ) {
+				$usage           = self::get_random_id_usage();
+				$usage['length'] = $ad_settings['random-id-length'];
+				set_transient( 'wpsc_random_id_usage', $usage, 10 * MINUTE_IN_SECONDS );
+			}
+
+			// Notify when 90% or more ids are used.
+			if ( $usage['used'] < $usage['total'] * 0.9 ) {
+				return;
+			}
+
+			$link = admin_url( 'admin.php?page=wpsc-settings&section=miscellaneous-settings&tab=advanced' );
+			if ( $usage['free'] <= 0 ) {
+				$class = 'notice-error';
+				$text  = __( 'SupportCandy: all random ticket IDs are used, so new tickets cannot be created. Increase "Random id length" in Settings > Miscellaneous > Advanced to resume ticket creation.', 'supportcandy' );
+			} else {
+				$class = 'notice-warning';
+				/* translators: 1: used ids, 2: total ids */
+				$text = sprintf( __( 'SupportCandy: %1$d of %2$d random ticket IDs are used. When none are left, new tickets cannot be created. Increase "Random id length" in Settings > Miscellaneous > Advanced.', 'supportcandy' ), $usage['used'], $usage['total'] );
+			}
+			?>
+			<div class="notice <?php echo esc_attr( $class ); ?>">
+				<p><?php echo esc_html( $text ); ?> <a href="<?php echo esc_url( $link ); ?>"><?php esc_html_e( 'Open settings', 'supportcandy' ); ?></a></p>
+			</div>
+			<?php
 		}
 
 		/**
@@ -272,12 +319,11 @@ if ( ! class_exists( 'WPSC_Ticket' ) ) :
 			$ad_settings = get_option( 'wpsc-ms-advanced-settings' );
 			if ( ! isset( $data['id'] ) && $ad_settings['ticket-id-format'] === 'random' ) {
 
-				$range = self::get_ticket_id_range();
-				do {
-					$id     = wp_rand( $range['start_range'], $range['end_range'] );
-					$sql    = "select id from {$wpdb->prefix}psmsc_tickets where id=" . $id;
-					$result = $wpdb->get_var( $sql );
-				} while ( $result );
+				$id = self::generate_random_id();
+				if ( ! $id ) {
+					// Random id range is exhausted. Do not create ticket.
+					return false;
+				}
 				$data['id'] = $id;
 			}
 
@@ -427,7 +473,7 @@ if ( ! class_exists( 'WPSC_Ticket' ) ) :
 		 * Get where for find method
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_where( $filter ) {
 
@@ -900,6 +946,99 @@ if ( ! class_exists( 'WPSC_Ticket' ) ) :
 		}
 
 		/**
+		 * Generate unused random id. Never loops endlessly.
+		 * Ids of archived tickets are also treated as used, because archived tickets keep their id and must be restorable.
+		 *
+		 * @return int|boolean id or false if every id in the range is used.
+		 */
+		public static function generate_random_id() {
+
+			global $wpdb;
+
+			$range = self::get_ticket_id_range();
+
+			// A few random attempts first (fast path).
+			for ( $i = 0; $i < 20; $i++ ) {
+				$id   = wp_rand( $range['start_range'], $range['end_range'] );
+				$used = $wpdb->get_var(
+					$wpdb->prepare(
+						"select id from {$wpdb->prefix}psmsc_tickets where id=%d union all select id from {$wpdb->prefix}psmsc_archived_tickets where id=%d limit 1", // phpcs:ignore
+						$id,
+						$id
+					)
+				);
+				if ( ! $used ) {
+					return $id;
+				}
+			}
+
+			// Range is (nearly) full. Pick from the remaining free ids deterministically.
+			$total = $range['end_range'] - $range['start_range'] + 1;
+			$used  = array();
+			foreach ( array( 'psmsc_tickets', 'psmsc_archived_tickets' ) as $table ) {
+				$ids  = $wpdb->get_col( $wpdb->prepare( "select id from {$wpdb->prefix}{$table} where id between %d and %d", $range['start_range'], $range['end_range'] ) ); // phpcs:ignore
+				$used = $used + array_flip( $ids );
+			}
+			if ( count( $used ) >= $total ) {
+				return false;
+			}
+			$offset = wp_rand( 0, $total - 1 );
+			for ( $i = 0; $i < $total; $i++ ) {
+				$id = $range['start_range'] + ( ( $offset + $i ) % $total );
+				if ( ! isset( $used[ $id ] ) ) {
+					return $id;
+				}
+			}
+			return false;
+		}
+
+		/**
+		 * Get usage of random ticket id range (live and archived tickets)
+		 *
+		 * @return array total, used and free ids.
+		 */
+		public static function get_random_id_usage() {
+
+			global $wpdb;
+
+			$range = self::get_ticket_id_range();
+			$total = $range['end_range'] - $range['start_range'] + 1;
+			$used  = 0;
+			foreach ( array( 'psmsc_tickets', 'psmsc_archived_tickets' ) as $table ) {
+				$used += (int) $wpdb->get_var( $wpdb->prepare( "select count(id) from {$wpdb->prefix}{$table} where id between %d and %d", $range['start_range'], $range['end_range'] ) ); // phpcs:ignore
+			}
+			return array(
+				'total' => $total,
+				'used'  => $used,
+				'free'  => max( 0, $total - $used ),
+			);
+		}
+
+		/**
+		 * Check whether random ticket ids are in use and no free id is left
+		 *
+		 * @return boolean
+		 */
+		public static function is_random_id_exhausted() {
+
+			$ad_settings = get_option( 'wpsc-ms-advanced-settings' );
+			if ( $ad_settings['ticket-id-format'] !== 'random' ) {
+				return false;
+			}
+			$usage = self::get_random_id_usage();
+			return $usage['free'] <= 0;
+		}
+
+		/**
+		 * Error message shown when random ids are exhausted
+		 *
+		 * @return string
+		 */
+		public static function get_id_exhausted_message() {
+			return esc_attr__( 'Ticket cannot be created right now because all available ticket IDs are used. Please contact the site administrator.', 'supportcandy' );
+		}
+
+		/**
 		 * Get ticket id range
 		 *
 		 * @return array start id and end id of random number
@@ -907,7 +1046,7 @@ if ( ! class_exists( 'WPSC_Ticket' ) ) :
 		public static function get_ticket_id_range() {
 
 			$ad_settings = get_option( 'wpsc-ms-advanced-settings' );
-			$length      = $ad_settings['random-id-length'];
+			$length      = max( 1, intval( $ad_settings['random-id-length'] ) );
 
 			$start = '1';
 			for ( $i = 1; $i < $length; $i++ ) {

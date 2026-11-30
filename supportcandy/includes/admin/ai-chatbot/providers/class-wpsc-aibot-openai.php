@@ -158,6 +158,10 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 
 			$max_retries = isset( $tool_context['max_retries'] ) ? max( 1, (int) $tool_context['max_retries'] ) : 3;
 
+			// A reply cut off by max_output_tokens is retried with a bigger budget on top of the normal attempts
+			// ($max_retries is 1 inside the agentic tool loop, so it must not be what limits this).
+			$cut_off_retries = 0;
+
 			for ( $attempt = 1; $attempt <= $max_retries; $attempt++ ) {
 
 				$attempt_model = WPSC_PS_AI_OpenAI::resolve_retry_model(
@@ -165,7 +169,7 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 					$attempt
 				);
 
-				$attempt_body = array_merge( $request_body, WPSC_PS_AI_OpenAI::request_params( $attempt_model, $max_tokens ) );
+				$attempt_body = array_merge( $request_body, WPSC_PS_AI_OpenAI::request_params( $attempt_model, WPSC_PS_AI_OpenAI::retry_max_tokens( $max_tokens, 1 + $cut_off_retries ) ) );
 
 				$response = wp_remote_post(
 					'https://api.openai.com/v1/responses',
@@ -187,6 +191,13 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 						sleep( 1 );
 						continue;
 					}
+				}
+
+				// Cut off by max_output_tokens: retry the same model straight away with a bigger budget (see retry_max_tokens()).
+				if ( $cut_off_retries < 2 && WPSC_PS_AI_OpenAI::is_incomplete_response( $response ) ) {
+					++$cut_off_retries;
+					--$attempt;
+					continue;
 				}
 
 				$result = $this->process_chat_response(
@@ -724,7 +735,7 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 					$attempt
 				);
 
-				$attempt_body = array_merge( $request_body, WPSC_PS_AI_OpenAI::request_params( $attempt_model, $max_tokens ) );
+				$attempt_body = array_merge( $request_body, WPSC_PS_AI_OpenAI::request_params( $attempt_model, WPSC_PS_AI_OpenAI::retry_max_tokens( $max_tokens, $attempt ) ) );
 
 				$response = wp_remote_post(
 					'https://api.openai.com/v1/responses',
@@ -746,6 +757,11 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 						sleep( 1 );
 						continue;
 					}
+				}
+
+				// Cut off by max_output_tokens: retry straight away with a bigger budget (see retry_max_tokens()).
+				if ( $attempt < 3 && WPSC_PS_AI_OpenAI::is_incomplete_response( $response ) ) {
+					continue;
 				}
 
 				return $this->process_knowledge_base_response(
@@ -784,6 +800,11 @@ if ( ! class_exists( 'WPSC_PS_AIBOT_OpenAI' ) ) :
 			}
 
 			if ( ! empty( $body['error']['message'] ) ) {
+				return $error;
+			}
+
+			// A reply that was cut off is not a genuine "nothing found": report the knowledge base as unavailable so the model does not tell the customer the information does not exist.
+			if ( ( $body['status'] ?? '' ) === 'incomplete' ) {
 				return $error;
 			}
 

@@ -56,7 +56,20 @@ if ( ! class_exists( 'WPSC_ACB_Search_Knowledge_Base' ) ) :
 			$query = isset( $args['query'] ) ? sanitize_text_field( (string) $args['query'] ) : '';
 			$provider = WPSC_AIBOT_Provider_Factory::get_current_provider( $ai_settings['provider'] );
 			$prompt = self::build_search_prompt();
-			return $provider->search_knowledge_base( $ai_settings, $prompt, $query );
+			$result = $provider->search_knowledge_base( $ai_settings, $prompt, $query );
+
+			// Nothing in the knowledge base: the customer may be reading a page that has the answer. Attach its best
+			// matching passages (a few hundred characters at most) so the model works from them instead of declining.
+			if ( is_array( $result ) && ! empty( $result['success'] ) && isset( $result['found'] ) && ! $result['found'] && class_exists( 'WPSC_ACB_Chats' ) && WPSC_ACB_Chats::$page_post_id > 0 ) {
+				$post = get_post( WPSC_ACB_Chats::$page_post_id );
+				$passages = $post ? WPSC_ACB_Read_Current_Page::find_passages( WPSC_ACB_Chats::$page_facts . ' ' . WPSC_ACB_Chats::get_page_plain_text( $post ), $query, 1200 ) : '';
+				if ( '' !== $passages ) {
+					$result['current_page_text'] = $passages;
+					$result['note'] = 'Nothing in the knowledge base, but this text from the page the customer is viewing is an approved source: answer from it if it answers the question.';
+				}
+			}
+
+			return $result;
 		}
 
 		/**

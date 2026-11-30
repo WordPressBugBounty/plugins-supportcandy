@@ -1861,7 +1861,7 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 			$upload_dir = wp_upload_dir();
 			$filepath   = $upload_dir['basedir'] . '/wpsc';
 			if ( ! file_exists( $filepath ) ) {
-				mkdir( $filepath, 0755, true );
+				wp_mkdir_p( $filepath );
 			}
 
 			// Dashboard cards.
@@ -2088,6 +2088,10 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 					'popup-delay'             => 10,
 					'popup-display-limit'     => 3,
 					'custom-prompt'           => '',
+					'widget-position'         => 'right',
+					'visibility-mode'         => 'all',
+					'visibility-pages'        => array(),
+					'visibility-types'        => array(),
 				)
 			);
 
@@ -2920,6 +2924,10 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 							'popup-delay'             => 10,
 							'popup-display-limit'     => 3,
 							'custom-prompt'           => '',
+							'widget-position'         => 'right',
+							'visibility-mode'         => 'all',
+							'visibility-pages'        => array(),
+							'visibility-types'        => array(),
 						)
 					);
 				}
@@ -3121,6 +3129,24 @@ if ( ! class_exists( 'WPSC_Installation' ) ) :
 				}
 				if ( get_option( 'wpsc-ctl-quick-filters', null ) === null ) {
 					update_option( 'wpsc-ctl-quick-filters', array() );
+				}
+			}
+
+			if ( version_compare( self::$current_version, '3.5.7', '<' ) ) {
+
+				// chatbot widget position and page visibility.
+				$chatbot = get_option( 'wpsc-ps-acb-chatbot-settings' );
+				if ( is_array( $chatbot ) ) {
+					$chatbot = array_merge(
+						array(
+							'widget-position'  => 'right',
+							'visibility-mode'  => 'all',
+							'visibility-pages' => array(),
+							'visibility-types' => array(),
+						),
+						$chatbot
+					);
+					update_option( 'wpsc-ps-acb-chatbot-settings', $chatbot );
 				}
 			}
 

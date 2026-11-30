@@ -184,6 +184,44 @@ if ( ! class_exists( 'WPSC_PS_AI_OpenAI' ) ) :
 		}
 
 		/**
+		 * Output token budget for a given attempt.
+		 *
+		 * A response cut off by max_output_tokens is retried with more room: the stored Max Tokens
+		 * setting is the budget for the first attempt, and later attempts double it each time (capped at
+		 * the setting's own upper limit). The setting itself is never changed.
+		 *
+		 * @param int $max_tokens Configured Max Tokens.
+		 * @param int $attempt    Attempt number, starting at 1.
+		 * @return int
+		 */
+		public static function retry_max_tokens( int $max_tokens, int $attempt ): int {
+
+			if ( $attempt <= 1 ) {
+				return $max_tokens;
+			}
+
+			return (int) min( max( $max_tokens, 16384 ), $max_tokens * ( 2 ** ( $attempt - 1 ) ) );
+		}
+
+		/**
+		 * Whether the API returned a 200 response that was cut off before it finished (status
+		 * "incomplete", e.g. reason "max_output_tokens"). Such a response has no usable answer, so it must
+		 * not be treated as a genuine "nothing found" or as a valid reply.
+		 *
+		 * @param array|WP_Error $response Response from wp_remote_post().
+		 * @return bool
+		 */
+		public static function is_incomplete_response( $response ): bool {
+
+			if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) {
+				return false;
+			}
+
+			$body = json_decode( wp_remote_retrieve_body( $response ), true );
+			return is_array( $body ) && ( $body['status'] ?? '' ) === 'incomplete';
+		}
+
+		/**
 		 * Determine if the response from the API is retryable based on status code or error.
 		 *
 		 * @param array $response The response from the API.

@@ -3,12 +3,12 @@
  * Plugin Name: SupportCandy
  * Plugin URI: https://supportcandy.net/
  * Description: Easy & Powerful support ticket system for WordPress
- * Version: 3.5.6
+ * Version: 3.5.7
  * Author: SupportCandy
  * Author URI: https://wordpress.org/plugins/supportcandy/
  * Requires at least: 5.6
  * Requires PHP: 7.4
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * Text Domain: supportcandy
  * Domain Path: /i18n
  * License: GPLv3 or later
@@ -32,7 +32,7 @@ if ( ! class_exists( 'PSM_Support_Candy' ) ) :
 		 *
 		 * @var string
 		 */
-		public static $version = '3.5.6';
+		public static $version = '3.5.7';
 
 		/**
 		 * Database version
@@ -183,6 +183,7 @@ if ( ! class_exists( 'PSM_Support_Candy' ) ) :
 		private static function define( $name, $value ) {
 
 			if ( ! defined( $name ) ) {
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.VariableConstantNameFound -- Only called with this class's own WPSC_* constant names.
 				define( $name, $value );
 			}
 		}

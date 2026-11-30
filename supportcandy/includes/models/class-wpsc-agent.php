@@ -415,7 +415,7 @@ if ( ! class_exists( 'WPSC_Agent' ) ) :
 		 * Apply joins to the query if search is needed
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_joins( $filter ) {
 
@@ -434,7 +434,7 @@ if ( ! class_exists( 'WPSC_Agent' ) ) :
 		 * Get where for find method
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_where( $filter ) {
 
@@ -478,10 +478,10 @@ if ( ! class_exists( 'WPSC_Agent' ) ) :
 		}
 
 		/**
-		 * Check whether wp user of given id is an agent or not
+		 * Return agent object by wp user id. Empty agent object is returned if user is not an agent.
 		 *
 		 * @param int $user_id - wp user id.
-		 * @return boolean
+		 * @return WPSC_Agent
 		 */
 		public static function get_by_user_id( $user_id ) {
 

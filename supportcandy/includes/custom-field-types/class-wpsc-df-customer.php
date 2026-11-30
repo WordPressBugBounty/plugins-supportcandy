@@ -15,6 +15,20 @@ if ( ! class_exists( 'WPSC_DF_Customer' ) ) :
 		public static $slug = 'df_customer';
 
 		/**
+		 * Ids of customers created during this request
+		 *
+		 * @var array
+		 */
+		private static $new_customer_ids = array();
+
+		/**
+		 * Customer field values that were not saved to an existing profile during this request, indexed by field slug
+		 *
+		 * @var array
+		 */
+		private static $held_profile_values = array();
+
+		/**
 		 * Set whether this custom field type is of type date
 		 *
 		 * @var boolean
@@ -693,6 +707,8 @@ if ( ! class_exists( 'WPSC_DF_Customer' ) ) :
 			$customer = WPSC_Customer::get_by_email( $email );
 			$user = get_user_by( 'email', $email );
 
+			$is_new_identity = ! $customer->id && ! $user;
+
 			if ( ! $user && $advanced['register-user-if-not-exist'] ) {
 
 				$user_id = wp_insert_user(
@@ -721,7 +737,125 @@ if ( ! class_exists( 'WPSC_DF_Customer' ) ) :
 				);
 			}
 
+			// A customer whose email has no WP account and no earlier record is brand new. Nobody else's data can be overwritten.
+			if ( $is_new_identity && $customer && $customer->id ) {
+				self::$new_customer_ids[ $customer->id ] = true;
+			}
+
 			return $customer;
+		}
+
+		/**
+		 * Check whether the current request may change the saved profile of the given customer.
+		 *
+		 * The email address typed in the ticket form is not proof of identity. Profile (customer) custom fields
+		 * submitted with a ticket are saved only when the requester is an agent, is signed in as that customer
+		 * (WP login or guest OTP login), or when the customer record was created by this same request.
+		 *
+		 * @param int $customer_id - customer id resolved from the ticket form email.
+		 * @return boolean
+		 */
+		public static function can_update_profile( $customer_id ) {
+
+			$customer_id = intval( $customer_id );
+			if ( ! $customer_id ) {
+				return false;
+			}
+
+			if ( isset( self::$new_customer_ids[ $customer_id ] ) ) {
+				return true;
+			}
+
+			$current_user = WPSC_Current_User::$current_user;
+			if ( $current_user->is_agent ) {
+				return true;
+			}
+
+			return $current_user->customer && $current_user->customer->id == $customer_id;
+		}
+
+		/**
+		 * Remember a profile field value that was not saved because the requester is unverified.
+		 * The value is later added to the ticket description so that agents do not lose it.
+		 *
+		 * @param WPSC_Custom_Field $cf - customer custom field.
+		 * @param mixed             $value - submitted value.
+		 * @return void
+		 */
+		public static function hold_profile_value( $cf, $value ) {
+
+			$display = self::format_held_value( $cf, $value );
+			if ( $display === '' ) {
+				return;
+			}
+			self::$held_profile_values[ $cf->slug ] = array(
+				'label' => $cf->name,
+				'value' => $display,
+			);
+		}
+
+		/**
+		 * Return the held profile values as an HTML block to be appended to the ticket description.
+		 *
+		 * @return string
+		 */
+		public static function get_held_profile_values_html() {
+
+			if ( ! self::$held_profile_values ) {
+				return '';
+			}
+
+			$html = '<p><strong>' . esc_html__( 'Profile details submitted with this ticket. Not saved to the existing customer profile because the email address is not verified.', 'supportcandy' ) . '</strong></p>';
+			foreach ( self::$held_profile_values as $item ) {
+				$html .= '<p>' . esc_html( $item['label'] ) . ': ' . esc_html( $item['value'] ) . '</p>';
+			}
+			return $html;
+		}
+
+		/**
+		 * Convert a submitted customer field value to plain text.
+		 *
+		 * @param WPSC_Custom_Field $cf - customer custom field.
+		 * @param mixed             $value - submitted value.
+		 * @return string
+		 */
+		private static function format_held_value( $cf, $value ) {
+
+			if ( $value === null || $value === false || $value === '' || $value === array() ) {
+				return '';
+			}
+
+			if ( $value instanceof DateTime ) {
+				return $value->format( $value->format( 'H:i:s' ) === '00:00:00' ? 'Y-m-d' : 'Y-m-d H:i' );
+			}
+
+			$type = $cf->type;
+
+			if ( in_array( $type, array( 'WPSC_CF_File_Attachment_Single', 'WPSC_CF_File_Attachment_Multiple' ), true ) ) {
+				$names = array();
+				foreach ( (array) $value as $id ) {
+					$attachment = new WPSC_Attachment( $id );
+					if ( $attachment->id ) {
+						$names[] = $attachment->name;
+					}
+				}
+				return implode( ', ', $names );
+			}
+
+			if ( in_array( $type, array( 'WPSC_CF_Checkbox', 'WPSC_CF_Multi_Select', 'WPSC_CF_Radio_Button', 'WPSC_CF_Single_Select' ), true ) ) {
+				$names = array();
+				foreach ( (array) $value as $id ) {
+					$option = new WPSC_Option( $id );
+					if ( $option->id ) {
+						$names[] = $option->name;
+					}
+				}
+				return implode( ', ', $names );
+			}
+
+			// Plain values only. Integration fields (products, orders, courses) may submit ids or objects.
+			$values = array_filter( (array) $value, 'is_scalar' );
+			return implode( ', ', array_map( 'strval', $values ) );
 		}
 
 		/**

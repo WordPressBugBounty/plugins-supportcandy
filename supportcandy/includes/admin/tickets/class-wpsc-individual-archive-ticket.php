@@ -190,13 +190,16 @@ if ( ! class_exists( 'WPSC_Individual_Archive_Ticket' ) ) :
 			}
 			self::$ticket = $ticket;
 
-			// url authentication.
-			$auth_code = isset( $_REQUEST['auth-code'] ) ? sanitize_text_field( $_REQUEST['auth-code'] ) : ''; // phpcs:ignore
-			if ( ! $auth_code ) {
-				$auth_code = isset( $_REQUEST['auth_code'] ) ? sanitize_text_field( $_REQUEST['auth_code'] ) : ''; // phpcs:ignore
-			}
-			if ( $auth_code && $ticket->auth_code && hash_equals( (string) $ticket->auth_code, $auth_code ) ) {
-				self::$url_auth = true;
+			// url authentication. Honour the "Ticket URL authentication" setting: when it is enabled, guests must sign in.
+			$advanced = get_option( 'wpsc-ms-advanced-settings' );
+			if ( empty( $advanced['ticket-url-auth'] ) ) {
+				$auth_code = isset( $_REQUEST['auth-code'] ) ? sanitize_text_field( $_REQUEST['auth-code'] ) : ''; // phpcs:ignore
+				if ( ! $auth_code ) {
+					$auth_code = isset( $_REQUEST['auth_code'] ) ? sanitize_text_field( $_REQUEST['auth_code'] ) : ''; // phpcs:ignore
+				}
+				if ( $auth_code && $ticket->auth_code && hash_equals( (string) $ticket->auth_code, $auth_code ) ) {
+					self::$url_auth = true;
+				}
 			}
 
 			// Set view profile as 'customer' if the user is either a valid logged-in customer or a guest with a valid auth code.

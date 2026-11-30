@@ -880,7 +880,9 @@ if ( ! class_exists( 'WPSC_DF_Category' ) ) :
 		 */
 		public static function print_activity( $cf, $recent_logs, $body, $view ) {
 
-			$url = WPSC_Functions::get_ticket_url( $recent_logs->ticket->id, $view );
+			$log_ticket = $recent_logs->ticket;
+
+			$url = WPSC_Functions::get_ticket_url( $log_ticket->id, $view, $log_ticket );
 			$new_category = new WPSC_Category( $body->new );
 			if ( $new_category->id ) {
 				$category_value = $new_category->name;

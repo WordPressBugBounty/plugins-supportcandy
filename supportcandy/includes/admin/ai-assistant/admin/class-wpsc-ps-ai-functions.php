@@ -706,7 +706,7 @@ if ( ! class_exists( 'WPSC_PS_AI_Functions' ) ) :
 				if ( isset( $settings['allow_internal_file'] ) && $settings['allow_internal_file'] ) {
 					$copied = copy( $tmp_name, $file_path );
 				}
-				if ( ! $copied && ! move_uploaded_file( $tmp_name, $file_path ) ) {
+				if ( ! $copied && ! move_uploaded_file( $tmp_name, $file_path ) ) { // phpcs:ignore Generic.PHP.ForbiddenFunctions.Found -- file already validated via is_uploaded_file(), size, extension and MIME allow-list; wp_handle_upload() would rename it and alter training-record naming.
 					continue;
 				}
 
@@ -932,6 +932,7 @@ if ( ! class_exists( 'WPSC_PS_AI_Functions' ) ) :
 
 			$user_id = get_current_user_id();
 			wp_set_current_user( 0 );
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core REST filter, applied on purpose to run the response pipeline; its name is fixed by core.
 			$response = apply_filters( 'rest_post_dispatch', rest_ensure_response( rest_do_request( $request ) ), rest_get_server(), $request );
 			$data     = rest_get_server()->response_to_data( $response, false );
 			wp_set_current_user( $user_id );

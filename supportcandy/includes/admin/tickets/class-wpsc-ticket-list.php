@@ -179,6 +179,7 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 
 			// get updated nonce for frontend.
 			add_action( 'wp_ajax_wpsc_get_nonce', array( __CLASS__, 'get_nonce' ) );
+			add_action( 'wp_ajax_nopriv_wpsc_get_nonce', array( __CLASS__, 'get_nonce' ) );
 
 			// filter ticket list by tags.
 			add_action( 'init', array( __CLASS__, 'apply_tag_custom_filter' ), 100 );
@@ -642,19 +643,26 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 		 */
 		public static function sanitize_quick_filters( $filters ) {
 
+			// Remove all quick filter keys first; only valid applied ones are added back (keeps cookie small).
+			$submitted = array();
+			foreach ( array_keys( $filters ) as $name ) {
+				if ( strpos( (string) $name, 'quick_' ) === 0 ) {
+					$submitted[ $name ] = $filters[ $name ];
+					unset( $filters[ $name ] );
+				}
+			}
+
 			$enabled = self::get_enabled_quick_filters();
 			foreach ( array_keys( self::get_quick_filter_definitions() ) as $key ) {
-				$val = isset( $filters[ 'quick_' . $key ] ) ? $filters[ 'quick_' . $key ] : '';
-				if ( ! in_array( $key, $enabled, true ) ) {
-					$val = '';
-				} elseif ( $key === 'agent' && $val === 'unassigned' ) {
-					$val = 'unassigned';
-				} elseif ( is_numeric( $val ) && intval( $val ) > 0 ) {
-					$val = intval( $val );
-				} else {
-					$val = '';
+				if ( ! in_array( $key, $enabled, true ) || ! isset( $submitted[ 'quick_' . $key ] ) ) {
+					continue;
 				}
-				$filters[ 'quick_' . $key ] = $val;
+				$val = $submitted[ 'quick_' . $key ];
+				if ( $key === 'agent' && $val === 'unassigned' ) {
+					$filters[ 'quick_' . $key ] = 'unassigned';
+				} elseif ( is_numeric( $val ) && intval( $val ) > 0 ) {
+					$filters[ 'quick_' . $key ] = intval( $val );
+				}
 			}
 			return $filters;
 		}
@@ -996,37 +1004,9 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 					<?php echo $pagination_html; // phpcs:ignore?>
 				</div>
 				<script>
+					// nonce refresh lives in framework/scripts.js (visibility aware, shares heartbeat when available).
 					jQuery( document ).ready(function() {
 						wpsc_check_nonce();
-					});
-					function wpsc_check_nonce(){
-
-						if( supportcandy.current_section != 'ticket-list' || supportcandy.is_frontend === '0' ){
-							return;
-						}
-
-						var data = { action: 'wpsc_get_nonce' };
-						jQuery.post(
-							supportcandy.ajax_url,
-							data,
-							function (response) {
-								supportcandy.nonce = response.general;
-								setTimeout(() => {
-									wpsc_check_nonce();
-								}, 60000);
-							}
-						);
-					}
-
-					jQuery( document ).on( 'heartbeat-send', function ( event, data ) {
-						data.wpsc_heartbeat = 'get_nonce';
-					});
-
-					jQuery( document ).on( 'heartbeat-tick', function ( event, data ) {
-						if ( ! data.general ) {
-							return;
-						}
-						supportcandy.nonce = data.general;
 					});
 				</script>
 			</div>
@@ -1210,7 +1190,7 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 
 							foreach ( self::$tickets as $ticket ) :
 								$class = apply_filters( 'wpsc_ticket_list_tr_classes', array( 'wpsc_tl_tr' ), $ticket );
-								$url = WPSC_Functions::get_ticket_url( $ticket->id, self::$is_frontend );
+								$url = WPSC_Functions::get_ticket_url( $ticket->id, self::$is_frontend, $ticket );
 								?>
 								<tr class="<?php echo esc_attr( implode( ' ', $class ) ); ?>" onclick="if(link)wpsc_tl_handle_click(event, <?php echo esc_attr( $ticket->id ); ?>, '<?php echo esc_url( $url ); ?>')">
 									<?php
@@ -2725,7 +2705,7 @@ if ( ! class_exists( 'WPSC_Ticket_List' ) ) :
 				return false;
 			}
 
-			$flag         = false;
+			$flag = false;
 			if (
 				$current_user->agent->has_cap( $cap . '-unassigned' ) ||
 				$current_user->agent->has_cap( $cap . '-assigned-me' ) ||

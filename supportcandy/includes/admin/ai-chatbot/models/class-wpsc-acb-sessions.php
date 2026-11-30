@@ -444,7 +444,7 @@ if ( ! class_exists( 'WPSC_ACB_Sessions' ) ) :
 		 * Get where for find method
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_where( $filter ) {
 			$where = array( '1=1' );

@@ -5,6 +5,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/*
+ * Every SupportCandy add-on bundles an identical copy of this file and loads it only when the class below is not
+ * already available, so the declaration must be conditional to avoid a "cannot redeclare class" fatal error.
+ * Keep all copies at the same version.
+ */
+if ( ! class_exists( 'WPSC_EDD_SL_Plugin_Updater' ) ) :
+
 /**
  * Allows plugins to use their own update API.
  *
@@ -640,3 +647,5 @@ class WPSC_EDD_SL_Plugin_Updater {
 	}
 
 }
+
+endif;

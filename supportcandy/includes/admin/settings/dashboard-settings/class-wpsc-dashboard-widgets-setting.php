@@ -54,15 +54,17 @@ if ( ! class_exists( 'WPSC_Dashboard_Widgets_Setting' ) ) :
 		 */
 		public static function allowed_cft() {
 
-			self::$allowed_cft = apply_filters(
-				'allowed_cft_dashboard_widgets',
-				array(
-					'cf_single_select',
-					'cf_multi_select',
-					'cf_checkbox',
-					'cf_radio_button',
-				)
+			$allowed_cft = array(
+				'cf_single_select',
+				'cf_multi_select',
+				'cf_checkbox',
+				'cf_radio_button',
 			);
+
+			// Hook renamed in 3.5.7 (added wpsc_ prefix). Callbacks on the old name keep working.
+			$allowed_cft = apply_filters_deprecated( 'allowed_cft_dashboard_widgets', array( $allowed_cft ), '3.5.7', 'wpsc_allowed_cft_dashboard_widgets' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Legacy hook name kept for backward compatibility.
+
+			self::$allowed_cft = apply_filters( 'wpsc_allowed_cft_dashboard_widgets', $allowed_cft );
 		}
 
 		/**

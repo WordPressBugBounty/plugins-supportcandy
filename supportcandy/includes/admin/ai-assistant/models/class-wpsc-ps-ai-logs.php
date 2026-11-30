@@ -372,7 +372,7 @@ if ( ! class_exists( 'WPSC_PS_AI_Logs' ) ) :
 		 * Get where for find method
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_where( $filter ) {
 

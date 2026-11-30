@@ -391,7 +391,7 @@ if ( ! class_exists( 'WPSC_Customer' ) ) :
 		 * Apply joins to the query if search is needed
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_joins( $filter ) {
 
@@ -410,7 +410,7 @@ if ( ! class_exists( 'WPSC_Customer' ) ) :
 		 * Get where for find method
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_where( $filter ) {
 
@@ -660,7 +660,7 @@ if ( ! class_exists( 'WPSC_Customer' ) ) :
 		 * Return customer object by wp user id
 		 *
 		 * @param int $id - wp user id.
-		 * @return boolean
+		 * @return WPSC_Customer
 		 */
 		public static function get_by_user_id( $id ) {
 

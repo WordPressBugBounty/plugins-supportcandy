@@ -134,6 +134,7 @@ if ( ! class_exists( 'WPSC_Ticket_Conditions' ) ) :
 		public static function print( $name, $hook, $set_conditions = '', $is_required = false, $label = '', $show_tools = false, $desc = '' ) {
 
 			$label = $label ? $label : __( 'Conditions', 'supportcandy' );
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Hook name is supplied by internal callers; every call site passes a literal wpsc_* name.
 			$conditions = apply_filters( $hook, self::$conditions );
 			$set_conditions = $set_conditions ? json_decode( html_entity_decode( $set_conditions ), true ) : array();
 			$unique_id = wp_unique_id( 'wpsc_' );
@@ -263,6 +264,7 @@ if ( ! class_exists( 'WPSC_Ticket_Conditions' ) ) :
 				return true;
 			}
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Hook name is supplied by internal callers; every call site passes a literal wpsc_* name.
 			$allowed_conditions = apply_filters( $hook, self::$conditions );
 			$conditions = json_decode( html_entity_decode( $conditions ), true );
 
@@ -535,6 +537,7 @@ if ( ! class_exists( 'WPSC_Ticket_Conditions' ) ) :
 				return '';
 			}
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Hook name is supplied by internal callers; every call site passes a literal wpsc_* name.
 			$allowed = $filter ? apply_filters( $filter, self::$conditions ) : array();
 			$allowed = $allowed + self::$conditions;
 

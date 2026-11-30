@@ -1,5 +1,27 @@
 window.WPSC_AI_Chatbot = window.WPSC_AI_Chatbot || {};
 
+// Template getters - the markup itself is printed by the server into
+// window.WPSC_AI_Chatbot_Config (see WPSC_ACB_Admin::frontend_config()).
+window.WPSC_AI_Chatbot.getTemplate = function() {
+	return window.WPSC_AI_Chatbot_Config.template;
+};
+
+window.WPSC_AI_Chatbot.getModalTemplate = function() {
+	return window.WPSC_AI_Chatbot_Config.modal_template;
+};
+
+window.WPSC_AI_Chatbot.getTicketModalTemplate = function() {
+	return window.WPSC_AI_Chatbot_Config.ticket_modal_template;
+};
+
+window.WPSC_AI_Chatbot.getWelcomeMessageTemplate = function() {
+	return window.WPSC_AI_Chatbot_Config.welcome_template;
+};
+
+window.WPSC_AI_Chatbot.getTicketFormTemplate = function() {
+	return window.WPSC_AI_Chatbot_Config.ticket_form_template;
+};
+
 // Trace one hop of the send-message flow to the browser console. Silent
 // unless the server is running with WP_DEBUG on (see wpsc_ai_chatbot.debug,
 // localized in WPSC_ACB_Admin::enqueue_frontend_scripts()) - mirrors the
@@ -113,7 +135,7 @@ window.WPSC_AI_Chatbot.render =
 		 * Inject CSS into Shadow DOM
 		 */
 		const style = document.createElement( 'style' );
-		style.textContent = window.WPSC_AI_Chatbot_Config.css + window.WPSC_AI_Chatbot_Config.modal_css + window.WPSC_AI_Chatbot_Config.ticket_form_css;
+		style.textContent = window.WPSC_AI_Chatbot_Config.css;
 		this.shadowRoot.appendChild( style );
 
 		/*
@@ -835,7 +857,10 @@ window.WPSC_AI_Chatbot.sendMessage =
 			data: {
 				action: 'wpsc_chatbot_send_message',
 				_ajax_nonce: wpsc_ai_chatbot.nonce,
-				message: message
+				message: message,
+				// The page the customer is on right now (they may browse while the chat stays open), so the assistant can answer about it.
+				page_url: window.location.origin + window.location.pathname + window.location.search,
+				page_title: document.title
 			},
 			// Without a timeout, a stalled connection (dropped network, backgrounded
 			// tab, proxy/API hang) leaves isSending/input.disabled stuck true forever

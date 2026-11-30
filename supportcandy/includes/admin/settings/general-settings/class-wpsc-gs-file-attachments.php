@@ -179,6 +179,80 @@ if ( ! class_exists( 'WPSC_GS_File_Attachments' ) ) :
 			?>
 
 			/**
+			 * Mark an attachment as failed and show the reason below the file name.
+			 * Also builds a diagnostics text (copyable) that customers can share with support.
+			 *
+			 * @param attachment jQuery attachment row
+			 * @param xhr        jqXHR (optional)
+			 * @param ctx        {file, stage, message, textStatus, error, exception} (optional)
+			 */
+			function wpscAttachmentUploadFailed(attachment, xhr, ctx) {
+
+				ctx = ctx || {};
+				var message = ctx.message || '';
+				var responseText = '';
+				if (xhr) {
+					responseText = xhr.responseText ? String(xhr.responseText).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 300) : '';
+					var data = xhr.responseJSON ? xhr.responseJSON.data : null;
+					if (!message) {
+						if (typeof data === 'string') {
+							message = data;
+						} else if (jQuery.isArray(data) && data.length && data[0].message) {
+							message = data[0].message;
+						} else if (data && data.message) {
+							message = data.message;
+						}
+					}
+					if (!message) {
+						if (xhr.status === 0) {
+							message = "<?php esc_attr_e( 'Network error. Please check your connection and try again.', 'supportcandy' ); ?>";
+						} else if (xhr.status === 413) {
+							message = "<?php esc_attr_e( 'File is too large for the server to accept.', 'supportcandy' ); ?>";
+						} else if (xhr.status === 400 && xhr.responseText === '0') {
+							message = "<?php esc_attr_e( 'Upload rejected by the server. The file may exceed the server upload limit.', 'supportcandy' ); ?>";
+						} else if (xhr.status >= 500) {
+							message = "<?php esc_attr_e( 'The server encountered an error while uploading the file. Please try again or contact the site administrator.', 'supportcandy' ); ?>";
+						} else if (xhr.status === 401 || xhr.status === 403) {
+							message = "<?php esc_attr_e( 'You are not allowed to upload this file. Please reload the page and try again.', 'supportcandy' ); ?>";
+						}
+					}
+				}
+				if (!message && ctx.exception) {
+					message = "<?php esc_attr_e( 'File upload failed:', 'supportcandy' ); ?> " + (ctx.exception.message || ctx.exception);
+				}
+				if (!message) {
+					message = "<?php esc_attr_e( 'File upload failed. Please try again.', 'supportcandy' ); ?>";
+				}
+
+				// Diagnostics for support.
+				var details = [
+					'SupportCandy ' + '<?php echo esc_attr( WPSC_VERSION ); ?>' + ' attachment upload error',
+					'Message: ' + message,
+					'Stage: ' + (ctx.stage || 'unknown'),
+					'File: ' + (ctx.file ? ctx.file.name + ' (' + ctx.file.size + ' bytes, ' + (ctx.file.type || 'unknown type') + ')' : 'n/a'),
+					'HTTP status: ' + (xhr ? xhr.status + ' ' + (xhr.statusText || '') : 'n/a'),
+					'Status text: ' + (ctx.textStatus || 'n/a') + (ctx.error ? ' / ' + ctx.error : ''),
+					'JS exception: ' + (ctx.exception ? (ctx.exception.stack || ctx.exception.message || ctx.exception) : 'none'),
+					'Server response: ' + (responseText || 'empty'),
+					'Page: ' + window.location.href,
+					'Browser: ' + navigator.userAgent,
+					'Time: ' + new Date().toISOString()
+				].join('\n');
+				if (window.console && console.error) {
+					console.error(details);
+				}
+
+				attachment.removeClass('upload-waiting');
+				attachment.addClass('upload-error');
+				attachment.find('.attachment-error-message').remove();
+				var box = jQuery('<div class="attachment-error-message"></div>');
+				box.append(jQuery('<div></div>').text(message));
+
+				attachment.find('.attachment-label').append(box);
+				attachment.attr('title', message);
+			}
+
+			/**
 			 * Make sure reCAPTCHA v3 library is available (not every page prints it), then run callback
 			 */
 			function wpscLoadRecaptchaV3(siteKey, callback) {
@@ -238,38 +312,33 @@ if ( ! class_exists( 'WPSC_GS_File_Attachments' ) ) :
 				dataform.append('action', 'wpsc_file_upload');
 				dataform.append('_ajax_nonce', '<?php echo esc_attr( wp_create_nonce( 'wpsc_file_upload' ) ); ?>');
 
-				<?php
-				if ( $recaptcha['captcha-provider'] === 'google-recaptcha' && $recaptcha['recaptcha-version'] == 3 && $recaptcha['recaptcha-site-key'] && $recaptcha['recaptcha-secret-key'] ) {
-					?>
-					wpscLoadRecaptchaV3('<?php echo esc_attr( $recaptcha['recaptcha-site-key'] ); ?>', function() {
-						grecaptcha.ready(function() {
-						grecaptcha.execute('<?php echo esc_attr( $recaptcha['recaptcha-site-key'] ); ?>', {action: 'file_upload'}).then(function(token) {
-							dataform.append('g-recaptcha-response', token);
-							jQuery.ajax({
-								url: supportcandy.ajax_url,
-								type: 'POST',
-								data: dataform,
-								xhr: function () {
-									var myXhr = jQuery.ajaxSettings.xhr();
-									if (myXhr.upload) {
-										myXhr.upload.addEventListener('progress', wpscAttachmentUploadProgress, false);
-										myXhr.upload.attachment = attachment;
-										myXhr.attachment = attachment;
-										myXhr.uniqueId = uniqueId;
-										myXhr.single = single;
-									}
-									return myXhr;
-								},
-								processData: false,
-								contentType: false,
-								error: function (data) {
-
-									// Upload not accepted
-									attachment.removeClass('upload-waiting');
-									attachment.addClass('upload-error');
-								},
-								success: function (response, textStatus, xhr) {
-									if (xhr.status === 200) {
+				// Send the file. Any exception is reported on the attachment row instead of leaving it waiting forever.
+				var sendFile = function() {
+					try {
+						jQuery.ajax({
+							url: supportcandy.ajax_url,
+							type: 'POST',
+							data: dataform,
+							timeout: 0,
+							xhr: function () {
+								var myXhr = jQuery.ajaxSettings.xhr();
+								if (myXhr.upload) {
+									myXhr.upload.addEventListener('progress', wpscAttachmentUploadProgress, false);
+									myXhr.upload.attachment = attachment;
+									myXhr.attachment = attachment;
+									myXhr.uniqueId = uniqueId;
+									myXhr.single = single;
+								}
+								return myXhr;
+							},
+							processData: false,
+							contentType: false,
+							error: function (xhr, textStatus, errorThrown) {
+								wpscAttachmentUploadFailed(attachment, xhr, { file: fileAttachment, stage: 'upload', textStatus: textStatus, error: errorThrown });
+							},
+							success: function (response, textStatus, xhr) {
+								try {
+									if (xhr.status === 200 && response && response.id) {
 										// Upload created
 										var attachmentInput = '<input type="hidden" name="' + slug + '[]" value="' + response.id + '"/>' +
 											'<input type="hidden" name="wpsc_attachment_token[' + response.id + ']" value="' + response.token + '"/>';
@@ -281,64 +350,66 @@ if ( ! class_exists( 'WPSC_GS_File_Attachments' ) ) :
 											jQuery( 'input.' + uniqueId ).hide();
 										}
 									} else {
-
-										// Upload not accepted
-										attachment.removeClass('upload-waiting');
-										attachment.addClass('upload-error');
+										wpscAttachmentUploadFailed(attachment, xhr, { file: fileAttachment, stage: 'response', textStatus: 'unexpected response' });
 									}
+								} catch (e) {
+									wpscAttachmentUploadFailed(attachment, xhr, { file: fileAttachment, stage: 'response handler', exception: e });
+								}
+							}
+						});
+					} catch (e) {
+						wpscAttachmentUploadFailed(attachment, null, { file: fileAttachment, stage: 'send', exception: e });
+					}
+				};
+
+				<?php
+				if ( $recaptcha['captcha-provider'] === 'google-recaptcha' && $recaptcha['recaptcha-version'] == 3 && $recaptcha['recaptcha-site-key'] && $recaptcha['recaptcha-secret-key'] ) {
+					?>
+					try {
+						// The reCAPTCHA library is loaded on demand and never fires if Google's script is blocked, so guard with a timeout.
+						var captchaDone = false;
+						var captchaTimer = setTimeout(function() {
+							if (captchaDone) { return; }
+							captchaDone = true;
+							wpscAttachmentUploadFailed(attachment, null, {
+								file: fileAttachment,
+								stage: 'reCAPTCHA',
+								message: "<?php esc_attr_e( 'reCAPTCHA did not respond. Please check that Google reCAPTCHA is not blocked and try again.', 'supportcandy' ); ?>",
+								textStatus: 'grecaptcha timeout'
+							});
+						}, 15000);
+
+						wpscLoadRecaptchaV3('<?php echo esc_attr( $recaptcha['recaptcha-site-key'] ); ?>', function() {
+							if (captchaDone) { return; }
+							grecaptcha.ready(function() {
+								if (captchaDone) { return; }
+								try {
+									grecaptcha.execute('<?php echo esc_attr( $recaptcha['recaptcha-site-key'] ); ?>', {action: 'file_upload'}).then(function(token) {
+										if (captchaDone) { return; }
+										captchaDone = true;
+										clearTimeout(captchaTimer);
+										dataform.append('g-recaptcha-response', token);
+										sendFile();
+									}, function(err) {
+										if (captchaDone) { return; }
+										captchaDone = true;
+										clearTimeout(captchaTimer);
+										wpscAttachmentUploadFailed(attachment, null, { file: fileAttachment, stage: 'reCAPTCHA', exception: err });
+									});
+								} catch (e) {
+									captchaDone = true;
+									clearTimeout(captchaTimer);
+									wpscAttachmentUploadFailed(attachment, null, { file: fileAttachment, stage: 'reCAPTCHA', exception: e });
 								}
 							});
 						});
-						});
-					});
+					} catch (e) {
+						wpscAttachmentUploadFailed(attachment, null, { file: fileAttachment, stage: 'reCAPTCHA', exception: e });
+					}
 					<?php
-
 				} else {
 					?>
-
-					jQuery.ajax({
-						url: supportcandy.ajax_url,
-						type: 'POST',
-						data: dataform,
-						xhr: function () {
-							var myXhr = jQuery.ajaxSettings.xhr();
-							if (myXhr.upload) {
-								myXhr.upload.addEventListener('progress', wpscAttachmentUploadProgress, false);
-								myXhr.upload.attachment = attachment;
-								myXhr.attachment = attachment;
-								myXhr.uniqueId = uniqueId;
-								myXhr.single = single;
-							}
-							return myXhr;
-						},
-						processData: false,
-						contentType: false,
-						error: function (data) {
-
-							// Upload not accepted
-							attachment.removeClass('upload-waiting');
-							attachment.addClass('upload-error');
-						},
-						success: function (response, textStatus, xhr) {
-							if (xhr.status === 200) {
-								// Upload created
-								var attachmentInput = '<input type="hidden" name="' + slug + '[]" value="' + response.id + '"/>' +
-											'<input type="hidden" name="wpsc_attachment_token[' + response.id + ']" value="' + response.token + '"/>';
-								attachment.append(attachmentInput);
-								attachment.removeClass('upload-waiting');
-								attachment.addClass('upload-success');
-
-								if(single) {
-									jQuery( 'input.' + uniqueId ).hide();
-								}
-							} else {
-
-								// Upload not accepted
-								attachment.removeClass('upload-waiting');
-								attachment.addClass('upload-error');
-							}
-						}
-					});
+					sendFile();
 					<?php
 				}
 				?>

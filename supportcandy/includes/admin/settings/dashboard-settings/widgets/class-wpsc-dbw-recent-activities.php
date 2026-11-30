@@ -113,7 +113,9 @@ if ( ! class_exists( 'WPSC_DBW_Recent_Activities' ) ) :
 				if ( $logs['total_items'] ) {
 					foreach ( $logs['results'] as $log ) {
 
-						$url = WPSC_Functions::get_ticket_url( $log->ticket->id, $view );
+						$log_ticket = $log->ticket;
+
+						$url = WPSC_Functions::get_ticket_url( $log_ticket->id, $view, $log_ticket );
 						$time_ago = WPSC_Functions::date_interval_highest_unit_ago( $log->date_created->diff( $now ) );
 
 						if ( $log->type == 'report' ) {

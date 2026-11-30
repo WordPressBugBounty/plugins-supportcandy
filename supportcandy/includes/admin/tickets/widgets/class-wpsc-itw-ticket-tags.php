@@ -29,9 +29,6 @@ if ( ! class_exists( 'WPSC_ITW_Ticket_Tags' ) ) :
 			// refresh tags list.
 			add_action( 'wp_ajax_wpsc_it_refresh_tags', array( __CLASS__, 'refresh_tags_list' ) );
 			add_action( 'wp_ajax_nopriv_wpsc_it_refresh_tags', array( __CLASS__, 'refresh_tags_list' ) );
-
-			// print timer script.
-			add_action( 'wpsc_it_layout_section', array( __CLASS__, 'print_tags_script' ) );
 		}
 
 		/**
@@ -81,7 +78,14 @@ if ( ! class_exists( 'WPSC_ITW_Ticket_Tags' ) ) :
 					<span class="wpsc-itw-toggle" data-widget="wpsc-itw-ticket-tags"><?php WPSC_Icons::get( 'chevron-up' ); ?></span>
 				</div>
 				<div class="wpsc-widget-body">
-					<div class="wpsc-it-tag-body"></div>
+					<div class="wpsc-it-tag-body">
+						<?php
+						// Rendered inline (agents only, same as the refresh handler) to avoid a follow-up AJAX call.
+						if ( $current_user->is_agent ) {
+							self::get_tw_body( $ticket );
+						}
+						?>
+					</div>
 				</div>
 			</div>
 			<?php
@@ -145,25 +149,6 @@ if ( ! class_exists( 'WPSC_ITW_Ticket_Tags' ) ) :
 					?>
 				</div>
 			</div>
-			<?php
-		}
-
-		/**
-		 * Print timer script in open ticket.
-		 *
-		 * @param WPSC_Ticket $ticket - ticket object.
-		 * @return void
-		 */
-		public static function print_tags_script( $ticket ) {
-
-			// check if $ticket is an object of WPSC_Ticket.
-			if ( ! is_object( $ticket ) || ! is_a( $ticket, 'WPSC_Ticket' ) || ! $ticket->id ) {
-				return;
-			}
-			?>
-			<script>
-				wpsc_it_refresh_tags(<?php echo esc_attr( $ticket->id ); ?>);
-			</script>
 			<?php
 		}
 

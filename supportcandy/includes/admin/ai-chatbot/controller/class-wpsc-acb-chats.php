@@ -22,6 +22,59 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 		public static $session_uuid = '';
 
 		/**
+		 * "Current Page" system-prompt block for the message being handled (see
+		 * build_page_context()). Built per request, never cached, because the
+		 * customer can browse to another page while the same chat stays open.
+		 *
+		 * @var string
+		 */
+		private static $page_context = '';
+
+		/**
+		 * Characters of page text put in the prompt every turn. Longer pages are cut here and the rest is
+		 * reachable on demand through the read_current_page tool, so token use stays low on every other turn.
+		 */
+		const PAGE_SUMMARY_CHARS = 1500;
+
+		/**
+		 * Most characters of a page's content ever processed, however long the post is.
+		 */
+		const PAGE_MAX_CHARS = 200000;
+
+		/**
+		 * ID of the page being viewed when its text was cut to PAGE_SUMMARY_CHARS (0 otherwise). The
+		 * read_current_page tool is only offered while this is set and only ever reads this post.
+		 *
+		 * @var int
+		 */
+		public static $truncated_page_id = 0;
+
+		/**
+		 * ID of the public post the customer is viewing, whether or not its text was cut (0 when the page is
+		 * not a single public post). Lets a failed knowledge-base search fall back to the page's own text.
+		 *
+		 * @var int
+		 */
+		public static $page_post_id = 0;
+
+		/**
+		 * The "Current Page" detail lines for this request (title, price, stock...), searched together with the
+		 * page text when the knowledge base has no answer.
+		 *
+		 * @var string
+		 */
+		public static $page_facts = '';
+
+		/**
+		 * Passages of the viewed page that match the customer's current message (see find_page_excerpt()), or ''.
+		 * Sent to the model next to that message for this turn only - the page text in the system prompt alone
+		 * was not enough for the model to use it once a tool had come back empty.
+		 *
+		 * @var string
+		 */
+		private static $page_excerpt = '';
+
+		/**
 		 * Hard cap on tool-executing rounds within a single agentic turn, so a
 		 * tool-call/observe loop can't run away. One additional forced,
 		 * tool-free synthesis call is always allowed after this cap is hit.
@@ -158,6 +211,14 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 				WPSC_ACB_Cache::set_acb_chat_messages( self::$session_id, 'user', $message );
 				WPSC_ACB_Cookies::set_session_cookie( 'wpsc_acb_session_id', self::$session_uuid );
 			}
+
+			// What the customer is looking at right now, so the assistant can answer about "this page/product".
+			self::$page_context = self::build_page_context(
+				isset( $_POST['page_url'] ) ? esc_url_raw( wp_unslash( $_POST['page_url'] ) ) : '',
+				isset( $_POST['page_title'] ) ? sanitize_text_field( wp_unslash( $_POST['page_title'] ) ) : ''
+			);
+
+			self::$page_excerpt = self::find_page_excerpt( $message );
 
 			// Get AI response based on the user message.
 			$ai_response = self::get_ai_response( $message );
@@ -647,13 +708,18 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 
 			$provider = WPSC_AIBOT_Provider_Factory::get_current_provider( $ai_settings['provider'] );
 
-			$system_prompt = self::get_system_prompt() . self::get_known_user_context();
+			$system_prompt = self::get_system_prompt() . self::get_known_user_context() . self::$page_context;
 
 			$conversation_history = self::get_conversation_history();
 
 			$tools = self::get_chatbot_function_tools();
 
-			$response = self::run_agentic_tool_loop( $provider, $ai_settings, $message, $system_prompt, $conversation_history, $tools );
+			// For the model only (never stored, never used to detect the customer's language): the customer's message plus,
+			// when the page they are viewing has text that matches it, that text - so a question the page answers is
+			// answered from it directly, whichever tool the model would otherwise have tried first.
+			$model_message = '' === self::$page_excerpt ? $message : $message . "\n\n[Text from the page the customer is viewing that matches their question - an approved source; answer from it when it answers the question: " . self::$page_excerpt . ']';
+
+			$response = self::run_agentic_tool_loop( $provider, $ai_settings, $message, $system_prompt, $conversation_history, $tools, $model_message );
 
 			$assistant_message = '';
 			if ( ! empty( $response['response'] ) && is_string( $response['response'] ) ) {
@@ -893,14 +959,23 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 		 * @param string                           $system_prompt System prompt (including known-user context).
 		 * @param array                            $conversation_history Conversation history.
 		 * @param array                            $tools Tool definitions for the provider.
+		 * @param string                           $model_message The customer message as sent to the model (the message plus any matching page text); defaults to $message.
 		 * @return array
 		 */
-		private static function run_agentic_tool_loop( $provider, $ai_settings, $message, $system_prompt, $conversation_history, $tools ) {
+		private static function run_agentic_tool_loop( $provider, $ai_settings, $message, $system_prompt, $conversation_history, $tools, $model_message = '' ) {
+
+			if ( '' === $model_message ) {
+				$model_message = $message;
+			}
 
 			$loop_started_at = microtime( true );
 			$total_tokens = 0;
 			$tool_call_counts = array();
 			$tool_last_results = array();
+
+			// Results of read-only tool calls already made this turn, keyed by tool name + arguments - see the
+			// repeated-call check in the loop below.
+			$tool_results_by_call = array();
 			$tool_context = array();
 			$force_final = false;
 
@@ -941,7 +1016,7 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 			// fact, even though it wasn't retrieved from a knowledge-base
 			// lookup), then grow it with each search_knowledge_base result and
 			// this turn's own message.
-			$grounding_corpus = ' ' . $message;
+			$grounding_corpus = ' ' . $message . ' ' . self::$page_context . ' ' . self::$page_excerpt;
 			foreach ( $conversation_history as $history_entry ) {
 				if ( in_array( $history_entry['role'] ?? '', array( 'assistant', 'user' ), true ) && is_string( $history_entry['content'] ?? null ) ) {
 					$grounding_corpus .= ' ' . $history_entry['content'];
@@ -974,7 +1049,7 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 				// check ever gets a chance to run.
 				$tool_context['max_retries'] = 1;
 
-				$response = $provider->wpsc_get_chat_response( $ai_settings, $message, $system_prompt, $conversation_history, $tools, $tool_context );
+				$response = $provider->wpsc_get_chat_response( $ai_settings, $model_message, $system_prompt, $conversation_history, $tools, $tool_context );
 
 				if ( ! is_array( $response ) ) {
 					$response = array( 'success' => false );
@@ -1013,7 +1088,7 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 							break;
 						}
 
-						$retry_message = self::build_empty_completion_retry_message( $message, $tool_activity_log );
+						$retry_message = self::build_empty_completion_retry_message( $model_message, $tool_activity_log );
 						$retry_context = array(
 							'tool_choice' => 'none',
 							'max_retries' => 1,
@@ -1135,7 +1210,7 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 						// the detail rather than retrieving it. Never let
 						// that reach the customer.
 						$final_text = self::localize_safe_reply( $provider, $ai_settings, $message, $conversation_history, esc_html__( "I'm sorry, I don't have that specific detail confirmed, and I don't want to give you inaccurate information. Would you like me to create a support ticket so our team can follow up with the exact details?", 'supportcandy' ), $total_tokens );
-					} elseif ( 1 === count( $tool_call_counts ) && isset( $tool_call_counts['search_knowledge_base'] ) && ! $kb_search_found_match && self::reply_answers_beyond_knowledge_base( $provider, $ai_settings, $final_text, $total_tokens ) ) {
+					} elseif ( 1 === count( $tool_call_counts ) && isset( $tool_call_counts['search_knowledge_base'] ) && ! $kb_search_found_match && '' === self::$page_excerpt && self::reply_answers_beyond_knowledge_base( $provider, $ai_settings, $final_text, $total_tokens ) ) {
 
 						// search_knowledge_base was the only tool used this turn and never
 						// found a match, yet the model answered substantively anyway -
@@ -1201,7 +1276,17 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 				$max_calls = $metadata['max_calls_per_turn'] ?? 0;
 				$calls_so_far = $tool_call_counts[ $tool_name ] ?? 0;
 
-				if ( $max_calls > 0 && $calls_so_far >= $max_calls ) {
+				// An identical call to a read-only tool already answered this turn cannot return anything new, so
+				// repeating it only costs another round trip. Hand back the earlier result and have the model reply.
+				$call_key = $tool_name . ':' . md5( (string) wp_json_encode( is_array( $tool_call['arguments'] ?? null ) ? $tool_call['arguments'] : array() ) );
+				$is_repeat_call = empty( $metadata['side_effecting'] ) && empty( $metadata['mutates_cart'] ) && isset( $tool_results_by_call[ $call_key ] );
+
+				if ( $is_repeat_call ) {
+					$tool_result = $tool_results_by_call[ $call_key ];
+					$tool_result['already_called_this_turn'] = true;
+					$tool_result['note'] = 'This exact call already ran this turn and returned the data in this result. Do not repeat it. Reply to the customer now using that result; if it does not contain what they asked for, say so.';
+					$force_final = true;
+				} elseif ( $max_calls > 0 && $calls_so_far >= $max_calls ) {
 					// Repeating a capped tool is not a failure of the tool: its real result
 					// from this turn is still valid. Hand that back (a bare success=false
 					// reads to the model as a technical fault it then reports to the
@@ -1215,6 +1300,13 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 					$tool_result = self::execute_chatbot_tool_call( $tool_call );
 					$tool_last_results[ $tool_name ] = $tool_result;
 					$tool_result = self::find_order_in_other_order_systems( $metadata['order_source'] ?? '', $tool_call, $tool_result );
+
+					if ( ! empty( $metadata['side_effecting'] ) || ! empty( $metadata['mutates_cart'] ) ) {
+						// State may have changed (e.g. the cart), so earlier read results can no longer be reused.
+						$tool_results_by_call = array();
+					} elseif ( is_array( $tool_result ) && ! empty( $tool_result['success'] ) ) {
+						$tool_results_by_call[ $call_key ] = $tool_result;
+					}
 				}
 
 				if ( ! is_array( $tool_result ) ) {
@@ -1242,6 +1334,12 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 					$tool_result_json = wp_json_encode( $tool_result, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 					if ( is_string( $tool_result_json ) ) {
 						$grounding_corpus .= ' ' . $tool_result_json;
+					}
+
+					// A knowledge-base miss that came back with text from the page the customer is viewing
+					// (see WPSC_ACB_Search_Knowledge_Base) is a sourced answer, not a guess.
+					if ( 'search_knowledge_base' === $tool_name && ! empty( $tool_result['current_page_text'] ) ) {
+						$kb_search_found_match = true;
 					}
 				}
 
@@ -1732,6 +1830,12 @@ if ( ! class_exists( 'WPSC_ACB_Chats' ) ) :
 
 			$judge_system_prompt = 'You are a safety check reviewing one candidate customer-support chatbot reply, which may be written in any language. It was written in response to a customer question for which a knowledge-base search found no matching information. Decide only this: does the reply actually attempt to answer the customer\'s question with substantive information - facts, steps, recommendations, or explanations - as opposed to plainly telling the customer that the answer could not be found in the available information and stopping there (optionally still offering to create a support ticket, escalate, or help with something else)? Respond with exactly one word, in English: YES or NO. No punctuation, no explanation, no other text.';
 
+			// The customer may be viewing a page whose details the assistant was given as a legitimate source (see
+			// build_page_context()). An answer that only uses facts stated there is sourced, not invented.
+			if ( '' !== self::$page_context ) {
+				$judge_system_prompt .= ' Exception: the customer was viewing a web page whose details are given below, and the assistant was allowed to answer from them. If every substantive fact in the reply is stated in those page details, answer NO. Answer YES only if the reply gives substantive information that is NOT supported by them.' . self::$page_context;
+			}
+
 			$judge_response = $provider->wpsc_get_chat_response(
 				$ai_settings,
 				$plain_text,
@@ -2097,6 +2201,236 @@ Fixed message: "' . $canned_text . '"';
 			}
 
 			return "\n\nKnown Customer\n\n" . implode( "\n", $blocks );
+		}
+
+		/**
+		 * Build the "Current Page" system-prompt block for the page the customer
+		 * is on. The URL comes from the browser, so it is only used to find the
+		 * page: it must belong to this site and resolve to a published,
+		 * public, non-password-protected post - everything put in front of the
+		 * model is then read from the database, never taken from the request
+		 * (except the page title for URLs that are not a post, e.g. archives).
+		 * Add-ons enrich or replace the details through the
+		 * 'wpsc_acb_page_context_blocks' filter (e.g. WooCommerce product data).
+		 *
+		 * @param string $url   Page URL sent by the browser.
+		 * @param string $title Page title sent by the browser.
+		 * @return string Prompt block, or an empty string when there is nothing usable.
+		 */
+		private static function build_page_context( $url, $title ) {
+
+			self::$truncated_page_id = 0;
+			self::$page_post_id = 0;
+			self::$page_facts = '';
+
+			$url = trim( (string) $url );
+			if ( '' === $url || strlen( $url ) > 2000 ) {
+				return '';
+			}
+
+			// Same site only.
+			$url_parts = wp_parse_url( $url );
+			$home_host = wp_parse_url( home_url(), PHP_URL_HOST );
+			if ( empty( $url_parts['host'] ) || empty( $home_host ) || 0 !== strcasecmp( preg_replace( '/^www\./i', '', $url_parts['host'] ), preg_replace( '/^www\./i', '', $home_host ) ) ) {
+				return '';
+			}
+
+			// Resolve the page to a post: any permalink, ?p=ID, or the static front page.
+			$post_id = (int) url_to_postid( $url );
+			if ( ! $post_id ) {
+				$path = isset( $url_parts['path'] ) ? untrailingslashit( $url_parts['path'] ) : '';
+				$home_path = untrailingslashit( (string) wp_parse_url( home_url(), PHP_URL_PATH ) );
+				if ( $path === $home_path && empty( $url_parts['query'] ) && 'page' === get_option( 'show_on_front' ) ) {
+					$post_id = (int) get_option( 'page_on_front' );
+				}
+			}
+
+			$post = $post_id ? get_post( $post_id ) : null;
+			$post_type_object = $post ? get_post_type_object( $post->post_type ) : null;
+			if ( ! $post || '' !== $post->post_password || ! $post_type_object || ! self::is_post_publicly_viewable( $post, $post_type_object ) ) {
+				$post = null;
+			}
+
+			/**
+			 * Filter whether the text of a page may be given to the chatbot. The browser supplies the URL, so a
+			 * published post that a membership/LMS/restriction plugin hides from the current visitor could
+			 * otherwise be read through the chatbot. Only pages, posts and products are allowed by default, and
+			 * posts restricted by the common membership plugins are refused (see is_page_context_allowed()).
+			 * Other restriction plugins should return false for the posts they hide.
+			 *
+			 * @param bool         $allowed Whether the post's content may be used.
+			 * @param WP_Post|null $post    The post the URL resolves to (already checked as public and not password protected).
+			 */
+			if ( $post && ! apply_filters( 'wpsc_acb_allow_page_context', self::is_page_context_allowed( $post ), $post ) ) {
+				$post = null;
+			}
+
+			$blocks = array();
+			if ( $post ) {
+
+				self::$page_post_id = (int) $post->ID;
+				$blocks[] = '* Page title: ' . wp_strip_all_tags( get_the_title( $post ) );
+				$blocks[] = '* Page type: ' . $post_type_object->labels->singular_name;
+				$blocks[] = '* Page URL: ' . get_permalink( $post );
+
+				$full_text = self::get_page_plain_text( $post );
+				// What the visitor reads: the page content itself (a hand-written excerpt is often just a teaser
+				// without the facts); the excerpt is only a fallback for pages with no content.
+				$page_text = '' !== $full_text ? $full_text : self::clean_page_text( $post->post_excerpt );
+				if ( '' !== $page_text ) {
+					$blocks[] = '* Page text: ' . wp_html_excerpt( $page_text, self::PAGE_SUMMARY_CHARS, '...' );
+				}
+				if ( mb_strlen( $full_text ) > self::PAGE_SUMMARY_CHARS ) {
+					self::$truncated_page_id = (int) $post->ID;
+				}
+			} else {
+
+				// Not a post (archive, search results, etc.): only the address without its query string, and the title.
+				$title = wp_html_excerpt( $title, 150 );
+				if ( '' !== $title ) {
+					$blocks[] = '* Page title: ' . $title;
+				}
+				$blocks[] = '* Page URL: ' . ( $url_parts['scheme'] ?? 'https' ) . '://' . $url_parts['host'] . ( isset( $url_parts['port'] ) ? ':' . $url_parts['port'] : '' ) . ( $url_parts['path'] ?? '/' );
+			}
+
+			/**
+			 * Filter the lines describing the page the customer is viewing, added to the chatbot's system prompt.
+			 * An add-on may append details (price, stock, course info...) or replace the generic ones for its own content type.
+			 *
+			 * @param string[]     $blocks Bullet-point lines (each already prefixed with "* ").
+			 * @param WP_Post|null $post   The page's post, or null when the page is not a single public post.
+			 * @param string       $url    The page URL sent by the browser.
+			 */
+			$blocks = apply_filters( 'wpsc_acb_page_context_blocks', $blocks, $post, $url );
+			$blocks = array_values( array_filter( array_map( 'strval', (array) $blocks ) ) );
+			if ( empty( $blocks ) ) {
+				return '';
+			}
+
+			// The detail lines searched together with the page text must not repeat that text (the "Page text" line
+			// does), or every word would look equally common across passages and nothing would count as distinctive.
+			self::$page_facts = implode(
+				' ',
+				array_filter(
+					$blocks,
+					function ( $block ) {
+						return 0 !== strpos( $block, '* Page text: ' );
+					}
+				)
+			);
+
+			return "\n\nCurrent Page\n\n"
+				. "* The customer is viewing this page (read just now); \"this page/product/it\" means it. Its details are an approved source like knowledge base results: check them first for every question, even if the page isn't mentioned, and answer from them when they contain the answer (never say it couldn't be found then). Never mention you were given them.\n"
+				. ( self::$truncated_page_id ? "* The page text below is cut short: if the answer is not in it, call read_current_page with the customer's question before saying it is unavailable.\n" : '' )
+				. implode( "\n", $blocks );
+		}
+
+		/**
+		 * Default answer to "may this post's text be given to the chatbot?". Fails closed: the visitor chooses the
+		 * URL, so content that is restricted for them must never be read, whatever the page builder or plugin.
+		 * Only pages, posts and products are used by default (custom post types such as lessons, courses or
+		 * downloads are usually gated); 'wpsc_acb_page_context_post_types' extends that list. Posts restricted
+		 * by MemberPress, Restrict Content Pro, Paid Memberships Pro or WooCommerce Memberships are refused for
+		 * the current visitor.
+		 *
+		 * @param WP_Post $post The post.
+		 * @return bool
+		 */
+		private static function is_page_context_allowed( $post ) {
+
+			/**
+			 * Filter the post types whose text the chatbot may read when the customer is viewing them.
+			 *
+			 * @param string[] $post_types Post type slugs.
+			 */
+			$post_types = (array) apply_filters( 'wpsc_acb_page_context_post_types', array( 'page', 'post', 'product' ) );
+			if ( ! in_array( $post->post_type, $post_types, true ) ) {
+				return false;
+			}
+
+			$user_id = get_current_user_id();
+
+			// MemberPress.
+			if ( class_exists( 'MeprRule' ) && method_exists( 'MeprRule', 'is_locked' ) && MeprRule::is_locked( $post ) ) {
+				return false;
+			}
+
+			// Restrict Content Pro.
+			if ( function_exists( 'rcp_user_can_access' ) && ! rcp_user_can_access( $user_id, $post->ID ) ) {
+				return false;
+			}
+
+			// Paid Memberships Pro.
+			if ( function_exists( 'pmpro_has_membership_access' ) && ! pmpro_has_membership_access( $post->ID, $user_id ) ) {
+				return false;
+			}
+
+			// WooCommerce Memberships.
+			if ( function_exists( 'wc_memberships_is_post_content_restricted' ) && wc_memberships_is_post_content_restricted( $post->ID ) && ! current_user_can( 'wc_memberships_view_restricted_post_content', $post->ID ) ) {
+				return false;
+			}
+
+			return true;
+		}
+
+		/**
+		 * The passages of the viewed page (its detail lines and text) that match the customer's message, as a short
+		 * string, or '' when nothing matches or there is no page. Costs no tokens when nothing matches.
+		 *
+		 * @param string $message Customer message.
+		 * @return string
+		 */
+		private static function find_page_excerpt( $message ) {
+
+			$post = self::$page_post_id > 0 ? get_post( self::$page_post_id ) : null;
+			if ( ! $post || ! class_exists( 'WPSC_ACB_Read_Current_Page' ) ) {
+				return '';
+			}
+
+			return WPSC_ACB_Read_Current_Page::find_passages( self::$page_facts . ' ' . self::get_page_plain_text( $post ), mb_substr( $message, 0, 300 ), 1000 );
+		}
+
+		/**
+		 * Collapse markup, shortcodes, entities and whitespace into plain text.
+		 *
+		 * @param string $html Post content or excerpt.
+		 * @return string
+		 */
+		private static function clean_page_text( $html ) {
+
+			// Keep block boundaries as spaces so "<p>one.</p><p>Two</p>" does not become "one.Two".
+			$html = preg_replace( '/<\/?(?:p|div|li|ul|ol|h[1-6]|tr|td|th|br|blockquote|section|article)\b[^>]*>/i', ' $0 ', (string) $html );
+			$text = html_entity_decode( wp_strip_all_tags( strip_shortcodes( $html ) ), ENT_QUOTES, 'UTF-8' );
+
+			return trim( preg_replace( '/\s+/u', ' ', $text ) );
+		}
+
+		/**
+		 * The full readable text of a page's post content.
+		 *
+		 * @param WP_Post $post Post.
+		 * @return string
+		 */
+		public static function get_page_plain_text( $post ) {
+
+			// Built once per request (it is needed by the prompt, the excerpt and both page tools) and capped,
+			// so an enormous post cannot make every chat message expensive.
+			static $cache = array();
+			if ( ! isset( $cache[ $post->ID ] ) ) {
+
+				$text = self::clean_page_text( mb_substr( (string) $post->post_content, 0, self::PAGE_MAX_CHARS ) );
+
+				/**
+				 * Filter the readable text of the page the customer is viewing. Page builders keep their content
+				 * outside post_content, so a builder integration can return that text here.
+				 *
+				 * @param string  $text Plain text of the page.
+				 * @param WP_Post $post The page's post.
+				 */
+				$cache[ $post->ID ] = mb_substr( (string) apply_filters( 'wpsc_acb_page_plain_text', $text, $post ), 0, self::PAGE_MAX_CHARS );
+			}
+
+			return $cache[ $post->ID ];
 		}
 
 		/**
@@ -2643,6 +2977,23 @@ Fixed message: "' . $canned_text . '"';
 			}
 
 			return false;
+		}
+
+		/**
+		 * Whether a post can be viewed publicly. Uses WordPress's own check (WP 5.7+) and an equivalent fallback for WP 5.6.
+		 *
+		 * @param WP_Post      $post - post object.
+		 * @param WP_Post_Type $post_type_object - post type object of the post.
+		 * @return boolean
+		 */
+		private static function is_post_publicly_viewable( $post, $post_type_object ) {
+
+			if ( function_exists( 'is_post_publicly_viewable' ) ) {
+				return is_post_publicly_viewable( $post );
+			}
+
+			$type_viewable = $post_type_object->publicly_queryable || ( $post_type_object->_builtin && $post_type_object->public );
+			return $type_viewable && 'publish' === get_post_status( $post );
 		}
 	}
 

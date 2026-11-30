@@ -74,18 +74,25 @@ if ( ! class_exists( 'WPSC_REST_API' ) ) :
 		 */
 		public static function sanitize_page( $param ) {
 
-			return max( 1, (int) $param );
+			// upper bound keeps (page - 1) * per_page inside a valid SQL LIMIT offset.
+			return min( 100000000, max( 1, (int) $param ) );
 		}
 
 		/**
-		 * Sanitize items per page. Between 1 and 100.
+		 * Sanitize items per page. Between 1 and 100. Zero returns all records (no pagination).
 		 *
 		 * @param mixed $param - param value.
 		 * @return int
 		 */
 		public static function sanitize_per_page( $param ) {
 
-			return min( 100, max( 1, (int) $param ) );
+			$per_page = (int) $param;
+
+			if ( 0 === $per_page ) {
+				return 0;
+			}
+
+			return min( 100, max( 1, $per_page ) );
 		}
 	}
 

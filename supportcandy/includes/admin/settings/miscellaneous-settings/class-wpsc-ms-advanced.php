@@ -165,7 +165,7 @@ if ( ! class_exists( 'WPSC_MS_Advanced' ) ) :
 								<label for=""><?php esc_attr_e( 'Random id length', 'supportcandy' ); ?></label>
 							</div>
 							<p class="wpsc-input-desc"><?php esc_attr_e( 'Number of digits in a random ticket ID. For example, 8 gives IDs like 48215937.', 'supportcandy' ); ?></p>
-							<input type="number" min="1" onkeydown="javascript: return event.keyCode == 69 ? false : true" name="random-id-length" value="<?php echo esc_attr( $settings['random-id-length'] ); ?>">
+							<input type="number" min="4" onkeydown="javascript: return event.keyCode == 69 ? false : true" name="random-id-length" value="<?php echo esc_attr( $settings['random-id-length'] ); ?>">
 						</div>
 					</div>
 				</div>
@@ -483,7 +483,7 @@ if ( ! class_exists( 'WPSC_MS_Advanced' ) ) :
 					'do-not-notify-owner-status'     => isset( $_POST['do-not-notify-owner-status'] ) ? intval( $_POST['do-not-notify-owner-status'] ) : 0,
 					'ticket-id-format'               => isset( $_POST['ticket-id-format'] ) ? sanitize_text_field( wp_unslash( $_POST['ticket-id-format'] ) ) : 'sequential',
 					'starting-ticket-id'             => isset( $_POST['starting-ticket-id'] ) ? intval( $_POST['starting-ticket-id'] ) : 1,
-					'random-id-length'               => isset( $_POST['random-id-length'] ) ? intval( $_POST['random-id-length'] ) : 8,
+					'random-id-length'               => isset( $_POST['random-id-length'] ) ? max( 4, intval( $_POST['random-id-length'] ) ) : 8,
 					'ticket-history-macro-threads'   => isset( $_POST['ticket-history-macro-threads'] ) ? intval( $_POST['ticket-history-macro-threads'] ) : 5,
 					'register-user-if-not-exist'     => isset( $_POST['register-user-if-not-exist'] ) ? intval( $_POST['register-user-if-not-exist'] ) : '0',
 					'auto-archive-tickets-time'      => isset( $_POST['auto-archive-tickets-time'] ) ? intval( $_POST['auto-archive-tickets-time'] ) : '0',

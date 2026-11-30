@@ -64,8 +64,9 @@ if ( ! class_exists( 'WPSC_REST_Agents' ) ) :
 							'default'           => '',
 							'sanitize_callback' => 'sanitize_text_field',
 						),
+						'include'  => self::get_include_arg(),
 					),
-					'permission_callback' => 'is_user_logged_in',
+					'permission_callback' => array( __CLASS__, 'include_permission' ),
 				),
 			);
 
@@ -77,13 +78,142 @@ if ( ! class_exists( 'WPSC_REST_Agents' ) ) :
 					'methods'             => 'GET',
 					'callback'            => array( __CLASS__, 'get_individual_agent' ),
 					'args'                => array(
-						'id' => array(
+						'id'      => array(
 							'validate_callback' => array( __CLASS__, 'validate_id' ),
 						),
+						'include' => self::get_include_arg(),
 					),
-					'permission_callback' => 'is_user_logged_in',
+					'permission_callback' => array( __CLASS__, 'include_permission' ),
 				),
 			);
+		}
+
+		/**
+		 * Argument definition of include
+		 *
+		 * @return array
+		 */
+		private static function get_include_arg() {
+
+			return array(
+				'default'           => '',
+				'description'       => 'Comma separated extras to add to each agent: role, workload.',
+				'type'              => 'string',
+				'validate_callback' => array( __CLASS__, 'validate_include' ),
+			);
+		}
+
+		/**
+		 * Include tokens this site allows. Sites can switch them off with the filter.
+		 *
+		 * @param WP_REST_Request $request - request object.
+		 * @return array
+		 */
+		private static function get_allowed_includes( $request ) {
+
+			return (array) apply_filters( 'wpsc_rest_agent_allowed_includes', array( 'role', 'workload' ), $request );
+		}
+
+		/**
+		 * Parse the include parameter into a list of unique tokens.
+		 *
+		 * @param mixed $param - parameter value.
+		 * @return array
+		 */
+		private static function parse_include( $param ) {
+
+			if ( ! is_string( $param ) || '' === trim( $param ) ) {
+				return array();
+			}
+			return array_values( array_unique( array_filter( array_map( 'trim', explode( ',', $param ) ), 'strlen' ) ) );
+		}
+
+		/**
+		 * Validate include: every token must be known.
+		 *
+		 * @param mixed           $param - parameter value.
+		 * @param WP_REST_Request $request - request object.
+		 * @return boolean
+		 */
+		public static function validate_include( $param, $request ) {
+
+			if ( '' === $param ) {
+				return true;
+			}
+			if ( ! is_string( $param ) ) {
+				return false;
+			}
+			return ! array_diff( self::parse_include( $param ), self::get_allowed_includes( $request ) );
+		}
+
+		/**
+		 * Permission: logged in users (unchanged). A known include token the caller may not use is refused here,
+		 * before any data is read.
+		 *
+		 * @param WP_REST_Request $request - request object.
+		 * @return bool|WP_Error
+		 */
+		public static function include_permission( $request ) {
+
+			if ( ! is_user_logged_in() ) {
+				return false;
+			}
+
+			$current_user = WPSC_Current_User::$current_user;
+			$is_admin     = WPSC_Functions::is_site_admin();
+
+			foreach ( self::parse_include( $request->get_param( 'include' ) ) as $token ) {
+
+				$allowed = false;
+				if ( 'role' === $token ) {
+					$allowed = $is_admin || $current_user->is_agent;
+				} elseif ( 'workload' === $token ) {
+					$allowed = $is_admin || (
+						$current_user->is_agent && (
+							$current_user->agent->has_cap( 'aa-unassigned' ) ||
+							$current_user->agent->has_cap( 'aa-assigned-me' ) ||
+							$current_user->agent->has_cap( 'aa-assigned-others' )
+						)
+					);
+				}
+
+				if ( ! $allowed ) {
+					return new WP_Error( 'rest_forbidden_param', 'You are not allowed to use include=' . $token . '.', array( 'status' => 403 ) );
+				}
+			}
+
+			return true;
+		}
+
+		/**
+		 * Extra keys requested through include. Read from the raw row, so no query is made.
+		 *
+		 * @param array           $row - raw agent row (array).
+		 * @param WP_REST_Request $request - request object.
+		 * @return array
+		 */
+		private static function get_include_data( $row, $request ) {
+
+			$extra  = array();
+			$tokens = self::parse_include( $request->get_param( 'include' ) );
+
+			if ( in_array( 'role', $tokens, true ) ) {
+				$roles         = get_option( 'wpsc-agent-roles', array() );
+				$role_id       = isset( $row['role'] ) ? (int) $row['role'] : 0;
+				$extra['role'] = array(
+					'id'    => $role_id,
+					'label' => isset( $roles[ $role_id ]['label'] ) ? (string) $roles[ $role_id ]['label'] : null,
+				);
+			}
+
+			if ( in_array( 'workload', $tokens, true ) ) {
+				$is_group                  = ! empty( $row['is_agentgroup'] );
+				$to_int                    = fn( $value ) => null === $value || '' === $value ? null : (int) $value;
+				$extra['workload']         = $is_group ? null : $to_int( isset( $row['workload'] ) ? $row['workload'] : null );
+				$extra['unresolved_count'] = $to_int( isset( $row['unresolved_count'] ) ? $row['unresolved_count'] : null );
+			}
+
+			return $extra;
 		}
 
 		/**
@@ -113,7 +243,7 @@ if ( ! class_exists( 'WPSC_REST_Agents' ) ) :
 
 			if ( $agents['results'] ) {
 				$agents['results'] = array_map(
-					fn( $agent ) => self::modify_response( $agent ),
+					fn( $agent ) => self::modify_response( $agent ) + self::get_include_data( $agent, $request ),
 					$agents['results']
 				);
 			}
@@ -130,7 +260,8 @@ if ( ! class_exists( 'WPSC_REST_Agents' ) ) :
 		public static function get_individual_agent( $request ) {
 
 			$agent = new WPSC_Agent( $request->get_param( 'id' ) );
-			$data = self::modify_response( $agent->to_array() );
+			$row   = $agent->to_array();
+			$data  = self::modify_response( $row ) + self::get_include_data( $row, $request );
 			return new WP_REST_Response( $data, 200 );
 		}
 

@@ -33,6 +33,34 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 
 			$current_user = WPSC_Current_User::$current_user;
 			$data = ! $current_user->is_agent ? array( 'ip_address', 'source', 'browser', 'os', 'user_type' ) : array();
+
+			// Fields shown by a ticket widget follow that widget's visibility settings (customer access / allowed agent roles).
+			$widget_fields = apply_filters(
+				'wpsc_rest_widget_ticket_fields',
+				array(
+					'tags'       => 'tags',
+					'sla'        => 'sla',
+					'timer'      => 'time_spent',
+					'usergroups' => 'usergroups',
+				)
+			);
+			$widgets = get_option( 'wpsc-ticket-widget', array() );
+			foreach ( $widget_fields as $widget => $field ) {
+				if ( ! isset( $widgets[ $widget ] ) ) {
+					continue; // widget unknown (add-on not installed or widget removed): nothing to base a decision on.
+				}
+				$settings = $widgets[ $widget ];
+				if ( $current_user->is_agent ) {
+					$roles   = isset( $settings['allowed-agent-roles'] ) ? (array) $settings['allowed-agent-roles'] : array();
+					$allowed = in_array( (string) $current_user->agent->role, array_map( 'strval', $roles ), true );
+				} else {
+					$allowed = ! empty( $settings['allow-customer'] );
+				}
+				if ( ! $allowed ) {
+					$data[] = $field;
+				}
+			}
+
 			self::$prevent_data = apply_filters( 'wpsc_rest_prevent_ticket_data', $data );
 		}
 
@@ -98,6 +126,9 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 			$ticket = WPSC_Ticket::insert( $data );
 
 			if ( ! $ticket ) {
+				if ( WPSC_Ticket::is_random_id_exhausted() ) {
+					return new WP_REST_Response( new WP_Error( 'ticket_id_exhausted', WPSC_Ticket::get_id_exhausted_message() ), 400 );
+				}
 				return new WP_REST_Response( new WP_Error( 'something_wrong', 'Something went wrong!' ), 400 );
 			}
 
@@ -158,9 +189,9 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 			}
 
 			WPSC_Individual_Ticket::$ticket = $ticket;
-			// Deleted tickets are visible to agents only, matching the ticket screen.
+			// Deleted tickets are visible to agents with deleted ticket access only, matching the ticket screen.
 			if ( ! (
-				( $current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'view' ) ) ||
+				( $current_user->is_agent && WPSC_Individual_Ticket::has_ticket_cap( 'view' ) && ( $ticket->is_active || WPSC_Individual_Ticket::can_access_deleted_tickets() ) ) ||
 				( WPSC_Individual_Ticket::is_customer() && $ticket->is_active )
 			) ) {
 				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized!' ), 403 );
@@ -273,6 +304,11 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 
 					$status = new WPSC_Status( intval( $val ) );
 					if ( ! $status->id || $ticket->status == $status ) {
+						continue;
+					}
+
+					// closing needs the role to be allowed in General Settings (same rule as the Close action in the UI). Skipped silently like other capability checks here.
+					if ( ! self::can_set_status( $status, $ticket ) ) {
 						continue;
 					}
 
@@ -425,30 +461,104 @@ if ( ! class_exists( 'WPSC_REST_Individual_Ticket' ) ) :
 		}
 
 		/**
+		 * Check whether the current agent may move the ticket to the given status.
+		 * Non-closing statuses are always allowed here. Closing statuses need the agent role to be listed in allow-close-ticket.
+		 *
+		 * @param WPSC_Status $status - target status.
+		 * @param WPSC_Ticket $ticket - ticket object.
+		 * @return bool
+		 */
+		private static function can_set_status( $status, $ticket ) {
+
+			$gs        = get_option( 'wpsc-gs-general' );
+			$closed_id = isset( $gs['close-ticket-status'] ) ? (int) $gs['close-ticket-status'] : 0;
+			$is_closing = (int) $status->id === $closed_id || in_array( (int) $status->id, array_map( 'intval', WPSC_Functions::get_closed_statuses() ), true );
+			if ( ! $is_closing ) {
+				return true;
+			}
+
+			$current_user = WPSC_Current_User::$current_user;
+			$allowed      = isset( $gs['allow-close-ticket'] ) && is_array( $gs['allow-close-ticket'] ) ? $gs['allow-close-ticket'] : array();
+			$close_flag   = $current_user->is_agent && in_array( $current_user->agent->role, $allowed ); // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict
+
+			return (bool) apply_filters( 'wpsc_it_action_close_flag', $close_flag, $ticket );
+		}
+
+		/**
 		 * Delete the ticket
+		 *
+		 * Same as the agent UI: soft delete (is_active = 0) by default and permanent delete with ?force=true.
+		 * Errors keep the legacy shape of this endpoint.
 		 *
 		 * @param WP_REST_Request $request - request object.
 		 * @return WP_Error|WP_REST_Response
 		 */
 		public static function delete( $request ) {
 
+			$deny = function ( $message ) {
+				return new WP_REST_Response( new WP_Error( 'unauthorized', $message ), 403 );
+			};
+
 			$current_user = WPSC_Current_User::$current_user;
 			if ( ! $current_user->is_agent ) {
-				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized to delete ticket!' ), 403 );
+				return $deny( 'You are not authorized to delete ticket!' );
 			}
 
 			$ticket = new WPSC_Ticket( $request->get_param( 'id' ) );
 			if ( ! $ticket->id ) {
-				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized to delete this ticket!' ), 403 );
+				return $deny( 'You are not authorized to delete this ticket!' );
 			}
 
 			WPSC_Individual_Ticket::$ticket = $ticket;
-			if ( ! WPSC_Individual_Ticket::$ticket->is_active || ! WPSC_Individual_Ticket::has_ticket_cap( 'dtt' ) ) {
-				return new WP_REST_Response( new WP_Error( 'unauthorized', 'You are not authorized to delete this ticket!' ), 403 );
+			if ( ! WPSC_Individual_Ticket::has_ticket_cap( 'view' ) || ! WPSC_Individual_Ticket::has_ticket_cap( 'dtt' ) ) {
+				return $deny( 'You are not authorized to delete this ticket!' );
 			}
 
-			WPSC_Individual_Archive_Ticket::delete_archive_ticket( $ticket );
-			return new WP_REST_Response( array( 'success' => true ), 200 );
+			// Soft delete.
+			if ( ! rest_sanitize_boolean( $request->get_param( 'force' ) ) ) {
+
+				// Inactive tickets are always restricted, so an already deleted ticket stays 403.
+				if ( WPSC_Ticket_Restrictions_Manager::is_restricted( $ticket, 'delete' ) ) {
+					return $deny( 'You are not authorized to delete this ticket!' );
+				}
+
+				WPSC_Individual_Ticket::delete_ticket();
+				WPSC_Email_Notifications::send_background_emails();
+				return new WP_REST_Response(
+					array(
+						'success' => true,
+						'id'      => (int) $ticket->id,
+						'deleted' => 'soft',
+					),
+					200
+				);
+			}
+
+			// Permanent delete: the UI shows this button to site admins only, and only for deleted tickets.
+			if ( ! WPSC_Functions::is_site_admin() ) {
+				return $deny( 'You are not authorized to delete this ticket permanently!' );
+			}
+			if ( $ticket->is_active ) {
+				return new WP_REST_Response( new WP_Error( 'ticket_not_deleted', 'Ticket must be deleted before it can be deleted permanently!' ), 409 );
+			}
+			if ( apply_filters( 'wpsc_restricted_ticket_action', false, $ticket, 'delete-permanently' ) ) {
+				return $deny( 'You are not authorized to delete this ticket permanently!' );
+			}
+
+			$ticket_id = (int) $ticket->id;
+			if ( ! WPSC_Ticket::destroy( $ticket ) ) {
+				return new WP_REST_Response( new WP_Error( 'delete_failed', 'Unable to delete the ticket!' ), 500 );
+			}
+			do_action( 'wpsc_ticket_delete_permanently', $ticket );
+
+			return new WP_REST_Response(
+				array(
+					'success' => true,
+					'id'      => $ticket_id,
+					'deleted' => 'permanent',
+				),
+				200
+			);
 		}
 
 		/**

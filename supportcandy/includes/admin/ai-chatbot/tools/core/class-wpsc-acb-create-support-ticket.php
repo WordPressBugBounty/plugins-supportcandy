@@ -44,11 +44,11 @@ if ( ! class_exists( 'WPSC_ACB_Create_Support_Ticket' ) ) :
 						),
 						'customer_name'         => array(
 							'type'        => 'string',
-							'description' => __( 'Customer full name for guest users. Mandatory for guests - if not yet known, omit this argument rather than guessing; the tool will report it as missing (not an error - see the tool description).', 'wpsc-ps' ),
+							'description' => __( 'Customer full name for guest users. Mandatory for guests - if not yet known, omit this argument rather than guessing; the tool will report it as missing (not an error - see the tool description).', 'supportcandy' ),
 						),
 						'customer_email'        => array(
 							'type'        => 'string',
-							'description' => __( 'Customer email for guest users. Mandatory for guests - a ticket cannot be created without a valid email; if not yet known, omit this argument rather than guessing, and ask the customer for it based on the tool\'s missing/needs_customer_info result (not an error - see the tool description).', 'wpsc-ps' ),
+							'description' => __( 'Customer email for guest users. Mandatory for guests - a ticket cannot be created without a valid email; if not yet known, omit this argument rather than guessing, and ask the customer for it based on the tool\'s missing/needs_customer_info result (not an error - see the tool description).', 'supportcandy' ),
 						),
 					),
 					'required'             => array( 'confirm_create_ticket' ),
@@ -358,7 +358,7 @@ if ( ! class_exists( 'WPSC_ACB_Create_Support_Ticket' ) ) :
 			$data['misc']          = wp_json_encode( array( 'chat_session_id' => $session->id ) );
 
 			$ticket = WPSC_Ticket::insert( $data );
-			if ( ! $ticket->id ) {
+			if ( ! $ticket || ! $ticket->id ) {
 				return array(
 					'success' => false,
 					'error'   => 'ticket_creation_failed',

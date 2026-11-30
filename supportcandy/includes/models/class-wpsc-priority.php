@@ -398,7 +398,7 @@ if ( ! class_exists( 'WPSC_Priority' ) ) :
 		 * Get where for find method
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_where( $filter ) {
 

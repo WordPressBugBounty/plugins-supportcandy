@@ -39,6 +39,66 @@ if ( ! class_exists( 'WPSC_ACB_Admin' ) ) :
 		}
 
 		/**
+		 * Determine whether the chat widget should be shown on the current front-end request,
+		 * based on the Visibility setting (all pages / only selected / hide on selected).
+		 * Must be called after the main query has run (e.g. from wp_enqueue_scripts or wp_footer).
+		 *
+		 * @return bool
+		 */
+		private static function is_visible_on_current_page() {
+
+			static $cache = null;
+			if ( null !== $cache ) {
+				return $cache;
+			}
+
+			$acb_settings = get_option( 'wpsc-ps-acb-chatbot-settings', array() );
+			$mode = isset( $acb_settings['visibility-mode'] ) ? $acb_settings['visibility-mode'] : 'all';
+			$visible = true;
+
+			if ( in_array( $mode, array( 'include', 'exclude' ), true ) ) {
+
+				$pages = isset( $acb_settings['visibility-pages'] ) ? array_map( 'intval', (array) $acb_settings['visibility-pages'] ) : array();
+				$types = isset( $acb_settings['visibility-types'] ) ? (array) $acb_settings['visibility-types'] : array();
+
+				// Pages (static front page, shop, checkout, contact etc.) are matched by ID, including WPML/Polylang translations.
+				$queried = get_queried_object();
+				$page_id = $queried instanceof WP_Post ? (int) $queried->ID : 0;
+
+				/**
+				 * Filters the ID of the page used to match the chat widget visibility "Pages" setting.
+				 * Lets integrations resolve special pages (e.g. a shop page) that WordPress does not report as the queried post.
+				 *
+				 * @param int $page_id Current page ID, 0 if none.
+				 */
+				$page_id = (int) apply_filters( 'wpsc_acb_visibility_page_id', $page_id );
+
+				$selected = $page_id && WPSC_Functions::page_id_in_pages_or_translations( $page_id, $pages );
+
+				// Content types: any post type of the current singular item, or archive/search/404 pages.
+				if ( ! $selected ) {
+					if ( is_singular() ) {
+						$selected = in_array( get_post_type(), $types, true );
+					} else {
+						$selected = in_array( '__archive', $types, true );
+					}
+				}
+
+				$visible = 'include' === $mode ? $selected : ! $selected;
+			}
+
+			/**
+			 * Filters whether the chat widget is shown on the current page.
+			 *
+			 * @param bool  $visible      Whether the widget is shown.
+			 * @param array $acb_settings Chatbot settings (wpsc-ps-acb-chatbot-settings).
+			 */
+			$cache = (bool) apply_filters( 'wpsc_acb_is_visible_on_page', $visible, $acb_settings );
+
+			return $cache;
+		}
+
+		/**
 		 * Backend scripts
 		 *
 		 * @return void
@@ -55,11 +115,8 @@ if ( ! class_exists( 'WPSC_ACB_Admin' ) ) :
 		 */
 		public static function backend_styles() {
 
-			if ( is_rtl() ) {
-				echo file_get_contents( WPSC_ABSPATH . 'asset/css/ai-chatbot/admin-rtl.css' ) . PHP_EOL . PHP_EOL; // phpcs:ignore
-			} else {
-				echo file_get_contents( WPSC_ABSPATH . 'asset/css/ai-chatbot/admin.css' ) . PHP_EOL . PHP_EOL; // phpcs:ignore
-			}
+			// One stylesheet for LTR and RTL: direction-dependent rules use logical properties.
+			echo file_get_contents( WPSC_ABSPATH . 'asset/css/ai-chatbot/admin.css' ) . PHP_EOL . PHP_EOL; // phpcs:ignore
 		}
 
 		/**
@@ -70,8 +127,6 @@ if ( ! class_exists( 'WPSC_ACB_Admin' ) ) :
 		public static function frontend_config() {
 
 			$css = file_get_contents( WPSC_ABSPATH . 'asset/css/ai-chatbot/chatbot.css' ); // phpcs:ignore
-			$modal_css = file_get_contents( WPSC_ABSPATH . 'asset/css/ai-chatbot/chatbot-modal.css' ); // phpcs:ignore
-			$ticket_form_css = file_get_contents( WPSC_ABSPATH . 'asset/css/ai-chatbot/chatbot-ticket-form.css' ); // phpcs:ignore
 
 			$appearance_setting = get_option(
 				'wpsc-acb-appearance-general',
@@ -111,8 +166,6 @@ if ( ! class_exists( 'WPSC_ACB_Admin' ) ) :
 
 			return array(
 				'css'                   => $css,
-				'modal_css'             => $modal_css,
-				'ticket_form_css'       => $ticket_form_css,
 				'icons'                 => array(),
 				'template'              => WPSC_Chatbot::get_template(),
 				'modal_template'        => WPSC_Chatbot_Modal::get_modal_template(),
@@ -213,20 +266,10 @@ if ( ! class_exists( 'WPSC_ACB_Admin' ) ) :
 		 */
 		public static function enqueue_frontend_scripts() {
 
-			if ( ! self::is_frontend_enabled() ) {
+			if ( ! self::is_frontend_enabled() || ! self::is_visible_on_current_page() ) {
 				return;
 			}
 
-			$files = array(
-				'chatbot-template.js',
-				'chatbot-ticket-modal.js',
-				'chatbot-modal.js',
-				'chatbot-welcome.js',
-				'chatbot-ticket-form.js',
-				'chatbot-icons.js',
-				'chatbot.js',
-			);
-			$dependency = array();
 			$config_js = 'window.WPSC_AI_Chatbot_Config = ' . wp_json_encode( self::frontend_config() ) . ';';
 			$identity = self::get_logged_in_identity();
 			$acb_settings = get_option( 'wpsc-ps-acb-chatbot-settings', array() );
@@ -244,33 +287,25 @@ if ( ! class_exists( 'WPSC_ACB_Admin' ) ) :
 				'debug'               => defined( 'WP_DEBUG' ) && WP_DEBUG,
 			);
 
-			foreach ( $files as $index => $file ) {
+			// Single script, no dependencies (the chatbot does not use jQuery).
+			// Version follows the file's mtime so browsers never serve a stale copy
+			// after an edit; 'defer' keeps it from blocking page rendering.
+			$file_path = WPSC_ABSPATH . 'asset/js/ai-chatbot/chatbot.js';
+			$version = file_exists( $file_path ) ? (string) filemtime( $file_path ) : WPSC_VERSION;
+			$handle = 'wpsc-acb-chatbot';
 
-				$handle = 'wpsc-acb-' . str_replace( '.js', '', $file );
-				$file_path = WPSC_ABSPATH . 'asset/js/ai-chatbot/' . $file;
-
-				// Bust the browser cache on every file change (not just a
-				// plugin version bump) - during active development these
-				// scripts change far more often than WPSC_VERSION does, and
-				// a static version string lets browsers keep serving a
-				// stale cached copy indefinitely after an edit.
-				$version = file_exists( $file_path ) ? (string) filemtime( $file_path ) : WPSC_VERSION;
-
-				wp_enqueue_script(
-					$handle,
-					WPSC_PLUGIN_URL . 'asset/js/ai-chatbot/' . $file,
-					$dependency,
-					$version,
-					true
-				);
-
-				if ( 0 === $index ) {
-					wp_add_inline_script( $handle, $config_js, 'before' );
-					wp_localize_script( $handle, 'wpsc_ai_chatbot', $ajax_data );
-				}
-
-				$dependency = array( $handle );
-			}
+			wp_enqueue_script(
+				$handle,
+				WPSC_PLUGIN_URL . 'asset/js/ai-chatbot/chatbot.js',
+				array(),
+				$version,
+				array(
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				)
+			);
+			wp_add_inline_script( $handle, $config_js, 'before' );
+			wp_localize_script( $handle, 'wpsc_ai_chatbot', $ajax_data );
 		}
 
 		/**
@@ -279,6 +314,10 @@ if ( ! class_exists( 'WPSC_ACB_Admin' ) ) :
 		 * @return void
 		 */
 		public static function shadow_css() {
+
+			if ( ! self::is_visible_on_current_page() ) {
+				return;
+			}
 			?>
 			<style id="wpsc-chatbot-shadow-css">
 				/* Add your dynamic CSS here. */
@@ -292,8 +331,14 @@ if ( ! class_exists( 'WPSC_ACB_Admin' ) ) :
 		 * @return void
 		 */
 		public static function render_chatbot_root() {
+
+			if ( ! self::is_visible_on_current_page() ) {
+				return;
+			}
+			$acb_settings = get_option( 'wpsc-ps-acb-chatbot-settings', array() );
+			$position = isset( $acb_settings['widget-position'] ) && 'left' === $acb_settings['widget-position'] ? 'left' : 'right';
 			?>
-			<div id="wpsc-chatbot-root"></div>
+			<div id="wpsc-chatbot-root" data-position="<?php echo esc_attr( $position ); ?>" dir="<?php echo is_rtl() ? 'rtl' : 'ltr'; ?>"></div>
 			<?php
 		}
 	}

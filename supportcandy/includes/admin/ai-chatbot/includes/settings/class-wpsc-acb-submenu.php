@@ -490,14 +490,14 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 				<div class="wpsc-acb-toolbar-item">
 					<label><?php esc_attr_e( 'Duration', 'supportcandy' ); ?></label>
 					<select id="wpsc-message-duration-filter">
-						<option value="today"><?php esc_attr_e( 'Today', 'wpsc-reports' ); ?></option>
-						<option value="yesterday"><?php esc_attr_e( 'Yesterday', 'wpsc-reports' ); ?></option>
-						<option value="this-week"><?php esc_attr_e( 'This Week', 'wpsc-reports' ); ?></option>
-						<option value="last-week"><?php esc_attr_e( 'Last Week', 'wpsc-reports' ); ?></option>
-						<option value="last-30-days" selected="selected"><?php esc_attr_e( 'Last 30 Days', 'wpsc-reports' ); ?></option>
-						<option value="this-month"><?php esc_attr_e( 'This Month', 'wpsc-reports' ); ?></option>
-						<option value="last-month"><?php esc_attr_e( 'Last Month', 'wpsc-reports' ); ?></option>
-						<option value="custom"><?php esc_attr_e( 'Custom', 'wpsc-reports' ); ?></option>
+						<option value="today"><?php esc_attr_e( 'Today', 'supportcandy' ); ?></option>
+						<option value="yesterday"><?php esc_attr_e( 'Yesterday', 'supportcandy' ); ?></option>
+						<option value="this-week"><?php esc_attr_e( 'This Week', 'supportcandy' ); ?></option>
+						<option value="last-week"><?php esc_attr_e( 'Last Week', 'supportcandy' ); ?></option>
+						<option value="last-30-days" selected="selected"><?php esc_attr_e( 'Last 30 Days', 'supportcandy' ); ?></option>
+						<option value="this-month"><?php esc_attr_e( 'This Month', 'supportcandy' ); ?></option>
+						<option value="last-month"><?php esc_attr_e( 'Last Month', 'supportcandy' ); ?></option>
+						<option value="custom"><?php esc_attr_e( 'Custom', 'supportcandy' ); ?></option>
 					</select>
 				</div>
 
@@ -576,6 +576,10 @@ if ( ! class_exists( 'WPSC_ACB_Submenu' ) ) :
 			</div>
 			</div>
 			<script>
+				if (typeof wpsc_acb_fit_split === 'function') {
+					wpsc_acb_fit_split();
+				}
+
 				function normalizeDateStringForFilter(inputValue) {
 					if (!inputValue) {
 						return '';

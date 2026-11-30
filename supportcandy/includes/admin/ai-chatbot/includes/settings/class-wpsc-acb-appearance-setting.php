@@ -77,6 +77,7 @@ if ( ! class_exists( 'WPSC_ACB_Appearance_Setting' ) ) :
 		private static function register_string( $name, $value ) {
 
 			if ( has_action( 'wpml_register_single_string' ) ) {
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Hook belongs to WPML's public API and is invoked on purpose; its name is fixed by WPML.
 				do_action( 'wpml_register_single_string', self::WPML_CONTEXT, $name, $value );
 			}
 		}
@@ -94,6 +95,7 @@ if ( ! class_exists( 'WPSC_ACB_Appearance_Setting' ) ) :
 		public static function translate( $name, $value ) {
 
 			if ( has_filter( 'wpml_translate_single_string' ) ) {
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Hook belongs to WPML's public API and is invoked on purpose; its name is fixed by WPML.
 				return apply_filters( 'wpml_translate_single_string', $value, self::WPML_CONTEXT, $name );
 			}
 

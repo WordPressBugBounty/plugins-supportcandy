@@ -365,6 +365,7 @@ function wpsc_it_set_duplicate_ticket(el, ticket_id) {
 
   var form = jQuery("form.duplicate")[0];
   var dataform = new FormData(form);
+  var label = jQuery(el).text();
   jQuery(".wpsc-modal-footer button").attr("disabled", true);
   jQuery(el).text(supportcandy.translations.please_wait);
 
@@ -379,7 +380,37 @@ function wpsc_it_set_duplicate_ticket(el, ticket_id) {
     .done(function (response) {
       wpsc_close_modal();
       wpsc_get_individual_ticket(response.ticket_id);
+    })
+    .fail(function (xhr) {
+      wpsc_it_ticket_create_failed(el, xhr, label);
     });
+}
+
+/**
+ * Show error and re-enable the modal when a ticket could not be created from an existing ticket
+ *
+ * @param {Element} el - submit button
+ * @param {Object} xhr - jqXHR object
+ * @param {string} label - original button text
+ */
+function wpsc_it_ticket_create_failed(el, xhr, label) {
+  jQuery(".wpsc-modal-footer button").attr("disabled", false);
+  jQuery(el).text(label);
+  alert(wpsc_auth_error_message(xhr));
+}
+
+/**
+ * Whether any attachment is still uploading. Submitting before it finishes would silently drop the file.
+ * Alerts the user when something is pending.
+ *
+ * @returns {boolean}
+ */
+function wpsc_uploads_pending() {
+  if (jQuery(".wpsc-editor-attachment-container .wpsc-editor-attachment.upload-waiting").length) {
+    alert(supportcandy.translations.upload_in_progress);
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -2571,6 +2602,7 @@ function wpsc_it_thread_info(el, ticket_id, thread_id, nonce, type = 'ticket_lis
 function wpsc_it_set_thread_new_ticket(el, thread_id, nonce) {
   var form = jQuery("form.new_ticket_from_thread")[0];
   var dataform = new FormData(form);
+  var label = jQuery(el).text();
   jQuery(".wpsc-modal-footer button").attr("disabled", true);
   jQuery(el).text(supportcandy.translations.please_wait);
   jQuery
@@ -2584,6 +2616,9 @@ function wpsc_it_set_thread_new_ticket(el, thread_id, nonce) {
     .done(function (response) {
       wpsc_close_modal();
       wpsc_get_individual_ticket(response.ticket_id);
+    })
+    .fail(function (xhr) {
+      wpsc_it_ticket_create_failed(el, xhr, label);
     });
 }
 
@@ -3374,7 +3409,8 @@ function wpsc_tl_auto_refresh() {
       supportcandy.tl_auto_refresh === 1 &&
       !(
         jQuery(".wpsc-bulk-select:checked").length ||
-        jQuery(".wpsc-search-input").is(":focus")
+        jQuery(".wpsc-search-input").is(":focus") ||
+        jQuery(".wpsc-qf-panel:visible, .wpsc-ie-popover").length
       )
     ) {
       wpsc_get_tickets();
@@ -3385,6 +3421,88 @@ function wpsc_tl_auto_refresh() {
 
   run_refresh();
 }
+
+/**
+ * Keep supportcandy.nonce fresh on the frontend ticket list.
+ *
+ * - WP heartbeat (when it is loaded on the page) already carries the nonce, so no separate request is made.
+ * - Otherwise the nonce is polled every 60 seconds, but never while the tab is hidden; it refreshes as soon
+ *   as the tab becomes visible again.
+ * Safe to call repeatedly; only one timer chain exists.
+ */
+function wpsc_check_nonce() {
+
+  var state = (supportcandy.nonce_poll = supportcandy.nonce_poll || {
+    timer: null,
+    paused: false,
+    bound: false,
+  });
+
+  function schedule() {
+    clearTimeout(state.timer);
+    state.timer = setTimeout(poll, 60000);
+  }
+
+  function poll() {
+    if (document.hidden) {
+      state.paused = true;
+      return;
+    }
+
+    if (typeof wp !== "undefined" && wp.heartbeat) {
+      // heartbeat-send/heartbeat-tick (below) refresh the nonce.
+      schedule();
+      return;
+    }
+
+    if (
+      supportcandy.current_section != "ticket-list" ||
+      supportcandy.is_frontend === "0"
+    ) {
+      return;
+    }
+
+    jQuery.post(
+      supportcandy.ajax_url,
+      { action: "wpsc_get_nonce" },
+      function (response) {
+        if (response && response.general) {
+          supportcandy.nonce = response.general;
+        }
+        schedule();
+      }
+    );
+  }
+
+  if (!state.bound) {
+    state.bound = true;
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && state.paused) {
+        state.paused = false;
+        poll();
+      }
+    });
+  }
+
+  if (!state.started) {
+    // first call on this page: refresh once right away (page may have been served from a cache).
+    state.started = true;
+    poll();
+  } else if (!document.hidden) {
+    // layout was loaded again (e.g. back to the list): just make sure the timer chain is alive.
+    schedule();
+  }
+}
+
+// Nonce refresh through WP heartbeat (admin always loads it; frontend only if something enqueues it).
+jQuery(document).on("heartbeat-send", function (event, data) {
+  data.wpsc_heartbeat = "get_nonce";
+});
+jQuery(document).on("heartbeat-tick", function (event, data) {
+  if (data.general) {
+    supportcandy.nonce = data.general;
+  }
+});
 
 /**
  * User logout

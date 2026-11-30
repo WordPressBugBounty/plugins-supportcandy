@@ -293,7 +293,7 @@ if ( ! class_exists( 'WPSC_EN_User_Reg_OTP' ) ) :
 		 */
 		public static function replace_macros( $str, $otp ) {
 
-			$data = json_decode( $otp->data );
+			$data = json_decode( (string) $otp->data );
 
 			// get all macros within string so that will replace only matched.
 			preg_match_all( '/{(\w*)}/', $str, $matches );

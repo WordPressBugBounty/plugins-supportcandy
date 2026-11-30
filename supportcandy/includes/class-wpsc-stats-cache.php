@@ -116,7 +116,7 @@ if ( ! class_exists( 'WPSC_Stats_Cache' ) ) :
 				'wpsc_change_usergroup', // fired by the usergroup addon; harmless no-op if that addon isn't active.
 				'wpsc_change_ticket_rating', // fired by the satisfaction-survey addon; harmless no-op if inactive.
 				'wpsc_agent_role_update', // agent role capability changes.
-				'after_set_add_agent', // agent added (note: fires once per bulk "add agent" submit, not once per agent).
+				'wpsc_after_set_add_agent', // agent added (note: fires once per bulk "add agent" submit, not once per agent).
 				'wpsc_delete_agent', // agent removed/deactivated - also fires when its WP user account is deleted.
 				'wpsc_agentgroup_created', // fired by the agentgroup addon; harmless no-op if inactive.
 				'wpsc_agentgroup_updated', // same - agents/supervisors added or removed from an agentgroup.

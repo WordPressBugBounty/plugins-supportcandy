@@ -235,7 +235,7 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 		 *
 		 * @param string $email - email string.
 		 *
-		 * @return string
+		 * @return WPSC_Current_User
 		 */
 		public static function change_current_user( $email ) {
 
@@ -908,7 +908,7 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 				wp_die();
 			}
 
-			$data = json_decode( $otp->data );
+			$data = json_decode( (string) $otp->data );
 
 			// check allowed email domains.
 			$allowed_domains = apply_filters( 'wpsc_registration_allowed_email_domains', array() );
@@ -1117,7 +1117,7 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 				wp_die();
 			}
 
-			$data               = json_decode( $otp->data, true );
+			$data               = json_decode( (string) $otp->data, true );
 			$data['auth_token'] = WPSC_Functions::get_random_string( 100 );
 			$data['auth_type']  = 'login';
 			$otp->data          = wp_json_encode( $data );
@@ -1224,7 +1224,7 @@ if ( ! class_exists( 'WPSC_Current_User' ) ) :
 			}
 
 			$now  = new DateTime();
-			$data = json_decode( $otp->data );
+			$data = json_decode( (string) $otp->data );
 
 			if (
 				isset( $data->auth_type, $data->auth_token, $login_auth->token ) &&

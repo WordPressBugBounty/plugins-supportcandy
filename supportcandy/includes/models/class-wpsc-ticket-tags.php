@@ -387,7 +387,7 @@ if ( ! class_exists( 'WPSC_Ticket_Tags' ) ) :
 		 * Get where for find method
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_where( $filter ) {
 

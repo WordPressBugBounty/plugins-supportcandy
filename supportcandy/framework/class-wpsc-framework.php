@@ -419,6 +419,7 @@ if ( ! class_exists( 'WPSC_Framework' ) ) :
 			$localizations['translations']['req_fields_missing']    = esc_attr__( 'Required fields missing!', 'supportcandy' );
 			$localizations['translations']['confirm']               = esc_attr__( 'Are you sure?', 'supportcandy' );
 			$localizations['translations']['something_wrong']       = esc_attr__( 'Something went wrong!', 'supportcandy' );
+			$localizations['translations']['upload_in_progress']     = esc_attr__( 'Please wait until the attached files finish uploading.', 'supportcandy' );
 			$localizations['translations']['view_more']             = esc_attr__( 'View more!', 'supportcandy' );
 			$localizations['translations']['view_less']             = esc_attr__( 'View less!', 'supportcandy' );
 			$localizations['translations']['warning_message']       = html_entity_decode( esc_attr__( 'There is unposted text in the reply area. Are you sure you want to discard and proceed?', 'supportcandy' ), ENT_QUOTES );

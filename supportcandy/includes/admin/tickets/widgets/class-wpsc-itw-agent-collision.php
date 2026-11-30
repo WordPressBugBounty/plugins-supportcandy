@@ -54,7 +54,16 @@ if ( ! class_exists( 'WPSC_ITW_Agent_Collision' ) ) :
 			$title = $settings['title']
 					? WPSC_Translations::get( 'wpsc-twt-agent-collision', stripslashes( $settings['title'] ) )
 					: stripslashes( $settings['title'] );
-			$no_agent_html = '<div class="wpsc-no-agents">No live agent found</div>';
+			// Register presence and list other live agents inline (saves the first AJAX check).
+			// widget is printed more than once per page (responsive layout), register presence only once per request.
+			static $rendered = array();
+			if ( ! isset( $rendered[ $ticket->id ] ) ) {
+				$rendered[ $ticket->id ] = self::register_presence( $ticket, $current_user->agent );
+			}
+			$live_agents_html = $rendered[ $ticket->id ];
+			if ( ! $live_agents_html ) {
+				$live_agents_html = '<div class="wpsc-no-agents">' . esc_html__( 'No live agent found', 'supportcandy' ) . '</div>';
+			}
 			?>
 			<div class="wpsc-it-widget wpsc-itw-ac">
 				<div class="wpsc-widget-header">
@@ -64,7 +73,7 @@ if ( ! class_exists( 'WPSC_ITW_Agent_Collision' ) ) :
 				<div class="wpsc-widget-body" style="max-height: 100px;">
 					<div class="wpsc-widget-default">
 						<div class="wpsc-agent-collision">
-							<div class="wpsc-live-agents"></div>
+							<div class="wpsc-live-agents"><?php echo $live_agents_html; // phpcs:ignore ?></div>
 						</div>
 					</div>
 				</div>
@@ -86,8 +95,20 @@ if ( ! class_exists( 'WPSC_ITW_Agent_Collision' ) ) :
 			?>
 			<script>
 				supportcandy.agent_collision = true;
-				wpsc_get_live_agents(<?php echo intval( $current_user->agent->id ); ?>, <?php echo intval( $ticket->id ); ?>);
+				// Polling state is shared across ticket opens (this script is printed each time a ticket opens).
+				window.wpsc_ac = window.wpsc_ac || { timer: null, paused: false, bound: false };
+				wpsc_ac.agent_id = <?php echo intval( $current_user->agent->id ); ?>;
+				wpsc_ac.ticket_id = <?php echo intval( $ticket->id ); ?>;
+
+				// First check is rendered inline by print_widget(); poll after the usual interval.
+				schedule_next(wpsc_ac.agent_id, wpsc_ac.ticket_id);
 				function wpsc_get_live_agents(agent_id, ticket_id){
+
+					// A hidden tab does not poll; it resumes (with an immediate check) when it becomes visible again.
+					if (document.hidden){
+						wpsc_ac.paused = true;
+						return;
+					}
 
 					// ALWAYS re-select DOM (important)
 					let container = jQuery('.wpsc-live-agents');
@@ -131,15 +152,32 @@ if ( ! class_exists( 'WPSC_ITW_Agent_Collision' ) ) :
 							}
 							parent.stop(true, true).fadeIn(200);
 						}
+					}).fail(function (xhr) {
+						// ticket no longer exists as an active ticket (archived, deleted, merged): stop polling for it.
+						if (xhr && xhr.status === 400) {
+							clearTimeout(wpsc_ac.timer);
+						}
 					});
 					schedule_next(agent_id, ticket_id);
 				}
 
 				// Keep polling simple & reliable
 				function schedule_next(agent_id, ticket_id){
-					setTimeout(function(){
+					// one timer chain only; opening another ticket replaces the previous chain.
+					clearTimeout(wpsc_ac.timer);
+					wpsc_ac.timer = setTimeout(function(){
 						wpsc_get_live_agents(agent_id, ticket_id);
 					}, 60000);
+				}
+
+				if (!wpsc_ac.bound){
+					wpsc_ac.bound = true;
+					document.addEventListener('visibilitychange', function(){
+						if (!document.hidden && wpsc_ac.paused){
+							wpsc_ac.paused = false;
+							wpsc_get_live_agents(wpsc_ac.agent_id, wpsc_ac.ticket_id);
+						}
+					});
 				}
 
 				jQuery(document).ready(function(){
@@ -222,31 +260,49 @@ if ( ! class_exists( 'WPSC_ITW_Agent_Collision' ) ) :
 
 			$operation = isset( $_POST['operation'] ) ? esc_attr( $_POST['operation'] ) : 'check'; // phpcs:ignore
 
-			$agents = json_decode( $ticket->live_agents, true );
-			$agents = $agents ? $agents : array();
-
 			if ( $operation == 'leave' ) {
 
-				if ( array_key_exists( $agent->id, $agents ) ) {
-					unset( $agents[ $agent->id ] );
-					$agents = wp_json_encode( $agents );
-					$ticket->live_agents = $agents;
-					$ticket->save();
-				}
+				self::update_live_agents(
+					$ticket->id,
+					function ( $agents ) use ( $agent ) {
+						unset( $agents[ $agent->id ] );
+						return $agents;
+					}
+				);
 				wp_die();
 			}
-			// check inactive agents using timestamp comparison; remove if parsing fails or inactive > 60s.
-			foreach ( $agents as $key => $tm ) {
-				if ( $key == $agent->id ) {
-					continue;
-				}
-				$timestamp = strtotime( $tm );
-				if ( $timestamp === false || $timestamp < ( time() - 60 ) ) {
-					unset( $agents[ $key ] );
-				}
-			}
+			wp_send_json( array( 'agents' => self::register_presence( $ticket, $agent ) ) );
+		}
 
-			$agents[ $agent->id ] = ( new DateTime() )->format( 'Y-m-d H:i:s' );
+		/**
+		 * Mark the agent as live on the ticket, drop agents inactive for more than 60s and
+		 * return the html of the other live agents.
+		 *
+		 * @param WPSC_Ticket $ticket - ticket object.
+		 * @param WPSC_Agent  $agent - current agent.
+		 * @return string
+		 */
+		public static function register_presence( $ticket, $agent ) {
+
+			$agents = self::update_live_agents(
+				$ticket->id,
+				function ( $agents ) use ( $agent ) {
+
+					// check inactive agents using timestamp comparison; remove if parsing fails or inactive > 60s.
+					foreach ( $agents as $key => $tm ) {
+						if ( $key == $agent->id ) {
+							continue;
+						}
+						$timestamp = strtotime( $tm );
+						if ( $timestamp === false || $timestamp < ( time() - 60 ) ) {
+							unset( $agents[ $key ] );
+						}
+					}
+
+					$agents[ $agent->id ] = ( new DateTime() )->format( 'Y-m-d H:i:s' );
+					return $agents;
+				}
+			);
 
 			$html = '';
 			foreach ( $agents as $ag_id => $tmp ) {
@@ -260,14 +316,41 @@ if ( ! class_exists( 'WPSC_ITW_Agent_Collision' ) ) :
 					'<span class="wpsc-agent-name">' . esc_html( $agt->name ) . '</span>' .
 				'</div>';
 			}
+			return $html;
+		}
 
-			$agents = wp_json_encode( $agents );
-			$ticket->live_agents = $agents;
-			$ticket->save();
-			$response = array(
-				'agents' => $html,
-			);
-			wp_send_json( $response );
+		/**
+		 * Atomically read, change and write the live_agents column of a ticket.
+		 *
+		 * Only this column is written (never the whole row) and the read-modify-write is serialized per ticket
+		 * with a named DB lock, so two agents polling at the same time cannot overwrite each other's entry and
+		 * a stale in-memory ticket object cannot revert other columns.
+		 *
+		 * @param int      $ticket_id - ticket id.
+		 * @param callable $change - receives current agents array (agent id => last seen), returns the new one.
+		 * @return array - agents array after the change.
+		 */
+		private static function update_live_agents( $ticket_id, $change ) {
+
+			global $wpdb;
+
+			$ticket_id = intval( $ticket_id );
+			$table     = $wpdb->prefix . 'psmsc_tickets';
+			$lock      = substr( md5( $table . DB_NAME ), 0, 20 ) . '_live_agents_' . $ticket_id;
+
+			// best effort: if the lock can't be acquired in 3 seconds we still do the narrow update.
+			$locked = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 3 )', $lock ) ) === 1;
+
+			$agents = json_decode( (string) $wpdb->get_var( $wpdb->prepare( "SELECT live_agents FROM {$table} WHERE id = %d", $ticket_id ) ), true );
+			$agents = is_array( $agents ) ? $agents : array();
+			$agents = $change( $agents );
+
+			$wpdb->update( $table, array( 'live_agents' => wp_json_encode( $agents ) ), array( 'id' => $ticket_id ) );
+
+			if ( $locked ) {
+				$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $lock ) );
+			}
+			return $agents;
 		}
 
 		/**

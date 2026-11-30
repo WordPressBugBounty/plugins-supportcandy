@@ -6,6 +6,10 @@
  * @package SupportCandy
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly!
+}
+
 /**
  * Perform outside scope translations within plugin or addons
  *

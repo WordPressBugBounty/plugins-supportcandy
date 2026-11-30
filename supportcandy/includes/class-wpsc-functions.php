@@ -321,9 +321,9 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 		/**
 		 * Calculate total pages, has_next_page, results, etc. for models
 		 *
-		 * @param string $results - page result.
-		 * @param int    $total_items - total page items.
-		 * @param array  $filter - filter items.
+		 * @param array $results - page result.
+		 * @param int   $total_items - total page items.
+		 * @param array $filter - filter items.
 		 * @return array
 		 */
 		public static function parse_response( $results, int $total_items, $filter ) {
@@ -1335,11 +1335,14 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 		/**
 		 * Get ticket url depending on view using ticket id.
 		 *
-		 * @param int    $ticket_id - ticket id.
-		 * @param string $view - view - frontend/backend.
+		 * @param int                                  $ticket_id - ticket id.
+		 * @param string                               $view - view - frontend/backend.
+		 * @param WPSC_Ticket|WPSC_Archive_Ticket|null $ticket - optional already loaded ticket object.
+		 *        When supplied (and its id matches $ticket_id) it is used as is, which saves the
+		 *        database query otherwise needed to detect archived tickets and read the auth code.
 		 * @return string
 		 */
-		public static function get_ticket_url( $ticket_id, $view ) {
+		public static function get_ticket_url( $ticket_id, $view, $ticket = null ) {
 
 			$ticket_id = absint( $ticket_id );
 			$view      = (int) $view;
@@ -1353,13 +1356,20 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 
 			// Detect ticket type.
 			$is_archive = false;
-			$ticket = new WPSC_Ticket( $ticket_id );
-			if ( ! $ticket->id ) {
-				$ticket = new WPSC_Archive_Ticket( $ticket_id );
+			$is_known   = ( $ticket instanceof WPSC_Ticket || $ticket instanceof WPSC_Archive_Ticket )
+				&& absint( $ticket->id ) === $ticket_id;
+
+			if ( $is_known ) {
+				$is_archive = $ticket instanceof WPSC_Archive_Ticket;
+			} else {
+				$ticket = new WPSC_Ticket( $ticket_id );
 				if ( ! $ticket->id ) {
-					return $url;
+					$ticket = new WPSC_Archive_Ticket( $ticket_id );
+					if ( ! $ticket->id ) {
+						return $url;
+					}
+					$is_archive = true;
 				}
-				$is_archive = true;
 			}
 
 			$type = $is_archive
@@ -1712,7 +1722,7 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 		 * @param array $page_ids   selected page ids from settings.
 		 * @return bool
 		 */
-		private static function page_id_in_pages_or_translations( $current_id, $page_ids ) {
+		public static function page_id_in_pages_or_translations( $current_id, $page_ids ) {
 
 			if ( in_array( $current_id, $page_ids ) ) { // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict
 				return true;
@@ -1722,6 +1732,7 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 
 				// WPML.
 				if ( has_filter( 'wpml_object_id' ) ) {
+					// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Hook belongs to WPML's public API and is invoked on purpose; its name is fixed by WPML.
 					$translated_id = apply_filters( 'wpml_object_id', $page_id, 'page', false );
 					if ( $translated_id && (int) $translated_id === (int) $current_id ) {
 						return true;
@@ -1748,6 +1759,7 @@ if ( ! class_exists( 'WPSC_Functions' ) ) :
 		public static function get_current_language_code() {
 
 			if ( has_filter( 'wpml_current_language' ) ) {
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Hook belongs to WPML's public API and is invoked on purpose; its name is fixed by WPML.
 				$lang = apply_filters( 'wpml_current_language', null );
 				return $lang ? $lang : null;
 			}

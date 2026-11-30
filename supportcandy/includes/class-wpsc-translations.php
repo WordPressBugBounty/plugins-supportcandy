@@ -24,6 +24,7 @@ if ( ! class_exists( 'WPSC_Translations' ) ) :
 			// latest compatible.
 			if ( defined( 'WPML_PLUGIN_PATH' ) ) {
 				foreach ( $strings as $name => $str ) {
+					// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Hook belongs to WPML's public API and is invoked on purpose; its name is fixed by WPML.
 					do_action( 'wpml_register_single_string', 'SupportCandy', $name, $str );
 				}
 				return;
@@ -49,6 +50,7 @@ if ( ! class_exists( 'WPSC_Translations' ) ) :
 
 			// latest compatible.
 			if ( defined( 'WPML_PLUGIN_PATH' ) ) {
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Hook belongs to WPML's public API and is invoked on purpose; its name is fixed by WPML.
 				return apply_filters( 'wpml_translate_single_string', $str, 'SupportCandy', $name, ICL_LANGUAGE_CODE );
 			}
 

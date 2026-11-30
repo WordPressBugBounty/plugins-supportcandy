@@ -58,6 +58,22 @@ if ( ! class_exists( 'WPSC_ACB_General_Setting' ) ) :
 			if ( ! isset( $acb_settings['custom-prompt'] ) ) {
 				$acb_settings['custom-prompt'] = '';
 			}
+
+			$widget_position = isset( $acb_settings['widget-position'] ) && 'left' === $acb_settings['widget-position'] ? 'left' : 'right';
+			$visibility_mode = isset( $acb_settings['visibility-mode'] ) ? $acb_settings['visibility-mode'] : 'all';
+			$visibility_pages = isset( $acb_settings['visibility-pages'] ) ? (array) $acb_settings['visibility-pages'] : array();
+			$visibility_types = isset( $acb_settings['visibility-types'] ) ? (array) $acb_settings['visibility-types'] : array();
+
+			// Pages that no longer exist are left out, so saving the form drops them.
+			$visibility_pages = array_values(
+				array_filter(
+					array_map( 'absint', $visibility_pages ),
+					function ( $page_id ) {
+						return 'page' === get_post_type( $page_id );
+					}
+				)
+			);
+			$content_types = self::get_content_types();
 			?>
 			<form action="#" onsubmit="return false;" class="wpsc-frm-acb-settings">
 
@@ -93,6 +109,60 @@ if ( ! class_exists( 'WPSC_ACB_General_Setting' ) ) :
 							<p class="wpsc-input-desc"><?php esc_attr_e( 'Extra instructions added to the chatbot\'s built-in prompt for every conversation. Leave empty to use only the built-in prompt.', 'supportcandy' ); ?></p>
 							<textarea id="wpsc-acb-custom-prompt" name="custom-prompt" rows="4"><?php echo esc_textarea( $acb_settings['custom-prompt'] ); ?></textarea>
 						</div>
+					</div>
+				</div>
+
+				<div class="wpsc-setting-group wpsc-acb-status-dependent" <?php echo '0' === (string) $acb_settings['status'] ? 'style="display:none;"' : ''; ?>>
+					<h3 class="wpsc-setting-group-title"><?php echo esc_html__( 'Display', 'supportcandy' ); ?></h3>
+					<div class="wpsc-setting-group-body">
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for="wpsc-acb-widget-position"><?php esc_attr_e( 'Widget position', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Side of the screen where the chat launcher and chat window appear.', 'supportcandy' ); ?></p>
+							<select id="wpsc-acb-widget-position" name="widget-position" style="max-width: 250px;">
+								<option <?php selected( $widget_position, 'right' ); ?> value="right"><?php esc_attr_e( 'Right', 'supportcandy' ); ?></option>
+								<option <?php selected( $widget_position, 'left' ); ?> value="left"><?php esc_attr_e( 'Left', 'supportcandy' ); ?></option>
+							</select>
+						</div>
+						<div class="wpsc-input-group">
+							<div class="label-container">
+								<label for="wpsc-acb-visibility-mode"><?php esc_attr_e( 'Chat widget visibility', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Choose on which front-end pages the chat widget is shown.', 'supportcandy' ); ?></p>
+							<select id="wpsc-acb-visibility-mode" name="visibility-mode" style="max-width: 250px;">
+								<option <?php selected( $visibility_mode, 'all' ); ?> value="all"><?php esc_attr_e( 'Show on all pages', 'supportcandy' ); ?></option>
+								<option <?php selected( $visibility_mode, 'include' ); ?> value="include"><?php esc_attr_e( 'Show only on selected', 'supportcandy' ); ?></option>
+								<option <?php selected( $visibility_mode, 'exclude' ); ?> value="exclude"><?php esc_attr_e( 'Hide on selected', 'supportcandy' ); ?></option>
+							</select>
+						</div>
+						<div class="wpsc-input-group wpsc-acb-visibility-dependent" <?php echo 'all' === $visibility_mode ? 'style="display:none;"' : ''; ?>>
+							<div class="label-container">
+								<label for="wpsc-acb-visibility-pages"><?php esc_attr_e( 'Pages', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Pages the selected mode applies to, such as the home, shop, contact or checkout page.', 'supportcandy' ); ?></p>
+							<select id="wpsc-acb-visibility-pages" class="wpsc-acb-select-wp-page" name="visibility-pages[]" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wpsc_search_wp_pages' ) ); ?>" multiple>
+								<?php
+								foreach ( $visibility_pages as $page_id ) {
+									?>
+									<option selected value="<?php echo esc_attr( $page_id ); ?>"><?php echo esc_attr( get_the_title( $page_id ) ); ?></option>
+									<?php
+								}
+								?>
+							</select>
+						</div>
+						<div class="wpsc-input-group wpsc-acb-visibility-dependent" <?php echo 'all' === $visibility_mode ? 'style="display:none;"' : ''; ?>>
+							<div class="label-container">
+								<label for="wpsc-acb-visibility-types"><?php esc_attr_e( 'Content types', 'supportcandy' ); ?></label>
+							</div>
+							<p class="wpsc-input-desc"><?php esc_attr_e( 'Content that is not a page, such as posts, products, courses or downloads. Selecting a type applies the mode to every item of that type.', 'supportcandy' ); ?></p>
+							<select id="wpsc-acb-visibility-types" class="wpsc-acb-select-content-type" name="visibility-types[]" multiple>
+								<?php foreach ( $content_types as $slug => $label ) : ?>
+									<option <?php selected( in_array( $slug, $visibility_types, true ) ); ?> value="<?php echo esc_attr( $slug ); ?>"><?php echo esc_html( $label ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</div>
+						<p class="wpsc-acb-visibility-error" role="alert" style="display:none; color:#d63638; margin:0;"><?php echo esc_html__( 'Select at least one page or content type, or choose "Show on all pages".', 'supportcandy' ); ?></p>
 					</div>
 				</div>
 
@@ -181,6 +251,26 @@ if ( ! class_exists( 'WPSC_ACB_General_Setting' ) ) :
 		}
 
 		/**
+		 * Content types selectable in the chat widget visibility setting: every public post type except pages (those
+		 * are picked by name) and attachments, plus archive pages.
+		 *
+		 * @return array Label by slug.
+		 */
+		private static function get_content_types() {
+
+			$content_types = array();
+			foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $post_type ) {
+				if ( 'page' === $post_type->name || 'attachment' === $post_type->name ) {
+					continue;
+				}
+				$content_types[ $post_type->name ] = $post_type->labels->name;
+			}
+			$content_types['__archive'] = __( 'Archive, search & 404 pages', 'supportcandy' );
+
+			return $content_types;
+		}
+
+		/**
 		 * Save AI assistant settings
 		 *
 		 * @return void
@@ -239,7 +329,47 @@ if ( ! class_exists( 'WPSC_ACB_General_Setting' ) ) :
 
 			$custom_prompt = isset( $_POST['custom-prompt'] ) ? sanitize_textarea_field( wp_unslash( $_POST['custom-prompt'] ) ) : '';
 
+			$visibility_mode = isset( $_POST['visibility-mode'] ) ? sanitize_text_field( wp_unslash( $_POST['visibility-mode'] ) ) : 'all';
+			if ( ! in_array( $visibility_mode, array( 'all', 'include', 'exclude' ), true ) ) {
+				wp_send_json_error( __( 'Invalid chat widget visibility option!', 'supportcandy' ), 400 );
+			}
+
+			$visibility_pages = isset( $_POST['visibility-pages'] ) ? array_values( array_unique( array_filter( array_map( 'absint', wp_unslash( (array) $_POST['visibility-pages'] ) ) ) ) ) : array();
+			foreach ( $visibility_pages as $page_id ) {
+				if ( 'page' !== get_post_type( $page_id ) ) {
+					wp_send_json_error( __( 'Invalid page selected for chat widget visibility!', 'supportcandy' ), 400 );
+				}
+			}
+
+			$visibility_types = isset( $_POST['visibility-types'] ) ? array_values( array_unique( array_filter( array_map( 'sanitize_key', wp_unslash( (array) $_POST['visibility-types'] ) ) ) ) ) : array();
+			$content_types = self::get_content_types();
+			foreach ( $visibility_types as $type ) {
+				if ( ! isset( $content_types[ $type ] ) ) {
+					wp_send_json_error( __( 'Invalid content type selected for chat widget visibility!', 'supportcandy' ), 400 );
+				}
+			}
+
+			// "Show only on selected" with nothing selected would hide the chat widget everywhere, and "Hide on selected" would do nothing.
+			if ( 'all' !== $visibility_mode && empty( $visibility_pages ) && empty( $visibility_types ) ) {
+				wp_send_json_error( __( 'Select at least one page or content type, or choose "Show on all pages".', 'supportcandy' ), 400 );
+			}
+
+			// Nothing to apply the mode to when showing everywhere.
+			if ( 'all' === $visibility_mode ) {
+				$visibility_pages = array();
+				$visibility_types = array();
+			}
+
+			$widget_position = isset( $_POST['widget-position'] ) ? sanitize_text_field( wp_unslash( $_POST['widget-position'] ) ) : 'right';
+			if ( ! in_array( $widget_position, array( 'right', 'left' ), true ) ) {
+				wp_send_json_error( __( 'Invalid widget position!', 'supportcandy' ), 400 );
+			}
+
 			$acb_settings = array(
+				'widget-position'         => $widget_position,
+				'visibility-mode'         => $visibility_mode,
+				'visibility-pages'        => $visibility_pages,
+				'visibility-types'        => $visibility_types,
 				'status'                  => $status,
 				'delete-acb-session-time' => $retention_policy_time,
 				'delete-acb-session-unit' => $retention_policy_unit,
@@ -278,6 +408,10 @@ if ( ! class_exists( 'WPSC_ACB_General_Setting' ) ) :
 			update_option(
 				'wpsc-ps-acb-chatbot-settings',
 				array(
+					'widget-position'         => 'right',
+					'visibility-mode'         => 'all',
+					'visibility-pages'        => array(),
+					'visibility-types'        => array(),
 					'status'                  => '0',
 					'delete-acb-session-time' => 1,
 					'delete-acb-session-unit' => 'year',

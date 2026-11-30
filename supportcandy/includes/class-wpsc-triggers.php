@@ -64,6 +64,7 @@ if ( ! class_exists( 'WPSC_Triggers' ) ) :
 		public static function print( $name, $hook, $value = '', $is_required = false, $label = '', $is_disabled = false, $desc = '' ) {
 
 			$label = $label ? $label : __( 'Trigger', 'supportcandy' );
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Hook name is supplied by internal callers; every call site passes a literal wpsc_* name.
 			$triggers = apply_filters( $hook, self::$triggers );
 			?>
 			<div class="wpsc-input-group">
@@ -104,6 +105,7 @@ if ( ! class_exists( 'WPSC_Triggers' ) ) :
 		 */
 		public static function is_valid( $hook, $value ) {
 
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Hook name is supplied by internal callers; every call site passes a literal wpsc_* name.
 			$triggers = apply_filters( $hook, self::$triggers );
 			return isset( $triggers[ $value ] );
 		}

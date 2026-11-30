@@ -272,12 +272,11 @@ if ( ! class_exists( 'WPSC_Archive_Ticket' ) ) :
 			$ad_settings = get_option( 'wpsc-ms-advanced-settings' );
 			if ( ! isset( $data['id'] ) && $ad_settings['ticket-id-format'] === 'random' ) {
 
-				$range = self::get_ticket_id_range();
-				do {
-					$id     = wp_rand( $range['start_range'], $range['end_range'] );
-					$sql    = "select id from {$wpdb->prefix}psmsc_archived_tickets where id=" . $id;
-					$result = $wpdb->get_var( $sql );
-				} while ( $result );
+				$id = WPSC_Ticket::generate_random_id();
+				if ( ! $id ) {
+					// Random id range is exhausted. Do not create ticket.
+					return false;
+				}
 				$data['id'] = $id;
 			}
 
@@ -426,7 +425,7 @@ if ( ! class_exists( 'WPSC_Archive_Ticket' ) ) :
 		 * Get where for find method
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_where( $filter ) {
 
@@ -902,7 +901,7 @@ if ( ! class_exists( 'WPSC_Archive_Ticket' ) ) :
 		public static function get_ticket_id_range() {
 
 			$ad_settings = get_option( 'wpsc-ms-advanced-settings' );
-			$length      = $ad_settings['random-id-length'];
+			$length      = max( 1, intval( $ad_settings['random-id-length'] ) );
 
 			$start = '1';
 			for ( $i = 1; $i < $length; $i++ ) {

@@ -3,9 +3,9 @@ Contributors: supportcandy,pradeepmakone07,nsgawli
 License: GPL v3
 Tags: helpdesk, ticket system, customer support, chatbot, support ticket
 Requires at least: 5.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.5.6
+Stable tag: 3.5.7
 
 Free WordPress helpdesk & support ticket system with AI chatbot, AI reply assistant, unlimited tickets and agents, Elementor and Gutenberg blocks.
 
@@ -275,6 +275,22 @@ SupportCandy Helpdesk allows unlimited file attachments to tickets and replies, 
 16. Reports – response delay (Premium)
 
 == Changelog ==
+
+= 3.5.7 (November 30, 2026) =
+* New: REST API v2 endpoints for customers, tags, agent roles, bulk ticket actions, ticket search, dashboard stats, ticket restore, and thread edit and history; agents endpoints can include role and workload
+* New: AI chatbot widget position and page visibility settings
+* New: AI chatbot can read the current page and shows WooCommerce product details on product pages
+* Fix: Security - uploaded files containing HTML or script are rejected
+* Fix: Security - Ticket URL authentication setting is now enforced when a ticket is opened
+* Fix: Security - create ticket form can no longer change the saved profile of an existing customer unless the requester is verified
+* Fix: Selected ticket list filter lost on sites with many custom fields
+* Fix: Ticket creation hanging when the random ticket ID range is full, with an admin notice when it is nearly full
+* Fix: Create ticket form spinner never stopping when the server returns a non-JSON error
+* Fix: Faster ticket list and open ticket with fewer redundant queries and add-on AJAX calls
+* Fix: Better error handling for file attachments
+* Fix: Updates no longer change the configured AI model, and AI error handling improved
+* Fix: Global functions and hooks now use the wpsc_ prefix (old hook names still work)
+* Fix: Direct file access protection, text domain and directory creation corrections
 
 = 3.5.6 (November 17, 2026) =
 * Fix: Fixed status dropdown closing on touch devices

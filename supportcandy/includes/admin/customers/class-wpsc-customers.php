@@ -1061,7 +1061,7 @@ if ( ! class_exists( 'WPSC_Customers' ) ) :
 						foreach ( $tickets as $ticket ) {
 							// Backend link (view = 0) so it opens the ticket in wp-admin, regardless
 							// of how the frontend "open ticket page" is configured.
-							$ticket_url = WPSC_Functions::get_ticket_url( $ticket->id, 0 );
+							$ticket_url = WPSC_Functions::get_ticket_url( $ticket->id, 0, $ticket );
 							?>
 							<tr class="wpsc-cust-ticket-row" onclick="window.open('<?php echo esc_url( $ticket_url ); ?>', '_blank');" title="<?php esc_attr_e( 'Open ticket', 'supportcandy' ); ?>">
 							<?php
@@ -1244,7 +1244,9 @@ if ( ! class_exists( 'WPSC_Customers' ) ) :
 				if ( $logs['total_items'] ) {
 					foreach ( $logs['results'] as $log ) {
 
-						$url = WPSC_Functions::get_ticket_url( $log->ticket->id, $view );
+						$log_ticket = $log->ticket;
+
+						$url = WPSC_Functions::get_ticket_url( $log_ticket->id, $view, $log_ticket );
 						$time_ago = WPSC_Functions::date_interval_highest_unit_ago( $log->date_created->diff( $now ) );
 
 						if ( $log->type == 'report' ) {

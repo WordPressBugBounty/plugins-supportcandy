@@ -169,6 +169,7 @@ if ( ! class_exists( 'WPSC_CF_Time' ) ) :
 
 			// ticket form.
 			add_action( 'wpsc_js_validate_ticket_form', array( __CLASS__, 'js_validate_ticket_form' ) );
+			add_filter( 'wpsc_create_ticket_data', array( __CLASS__, 'validate_create_ticket_data' ), 5, 3 );
 			add_filter( 'wpsc_create_ticket_data', array( __CLASS__, 'set_create_ticket_data' ), 10, 3 );
 			add_action( 'wpsc_js_clear_value_hidden_fields', array( __CLASS__, 'js_clear_value_hidden_fields' ) );
 
@@ -291,7 +292,7 @@ if ( ! class_exists( 'WPSC_CF_Time' ) ) :
 		public static function get_tff_value( $slug, $cf = false ) {
 
 			$value = isset( $_POST[ $slug ] ) ? sanitize_text_field( wp_unslash( $_POST[ $slug ] ) ) : ''; // phpcs:ignore
-			return $value && preg_match( '/\d{2}:\d{2}/', $value ) ? $value : '';
+			return $value && preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/', $value ) ? $value : '';
 		}
 
 		/**
@@ -303,6 +304,41 @@ if ( ! class_exists( 'WPSC_CF_Time' ) ) :
 		public static function get_default_value( $cf ) {
 
 			return $cf->default_value ? $cf->default_value[0] : '';
+		}
+
+		/**
+		 * Reject malformed values before anything is saved. Runs before the customer record is created so that
+		 * an invalid submission does not leave a half saved profile behind.
+		 *
+		 * @param array   $data - Array of values to to stored in ticket in an insert function.
+		 * @param array   $custom_fields - Array containing all applicable custom fields indexed by unique custom field types.
+		 * @param boolean $is_my_profile - Whether it is called from my-profile.
+		 * @return array
+		 */
+		public static function validate_create_ticket_data( $data, $custom_fields, $is_my_profile ) {
+
+			if ( isset( $custom_fields[ self::$slug ] ) ) {
+				foreach ( $custom_fields[ self::$slug ] as $cf ) {
+					self::validate_posted_value( $cf, self::get_tff_value( $cf->slug ) );
+				}
+			}
+			return $data;
+		}
+
+		/**
+		 * Send a validation error when a value was submitted but could not be parsed.
+		 * Agent only fields ignore submitted values, so they are not validated.
+		 * Ignore phpcs nonce issue as we already checked where it is called from.
+		 *
+		 * @param WPSC_Custom_Field $cf - custom field object.
+		 * @param mixed             $value - parsed value.
+		 * @return void
+		 */
+		private static function validate_posted_value( $cf, $value ) {
+
+			if ( ! $value && $cf->field != 'agentonly' && ! empty( $_POST[ $cf->slug ] ) ) { // phpcs:ignore
+				wp_send_json_error( new WP_Error( 'WPSC_CF_Time', 'Invalid time value!' ), 400 );
+			}
 		}
 
 		/**
@@ -320,6 +356,7 @@ if ( ! class_exists( 'WPSC_CF_Time' ) ) :
 			if ( isset( $custom_fields[ self::$slug ] ) ) {
 				foreach ( $custom_fields[ self::$slug ] as $cf ) {
 					$value = self::get_tff_value( $cf->slug );
+					self::validate_posted_value( $cf, $value );
 					if ( $cf->field == 'ticket' ) {
 
 						$default_val       = self::get_default_value( $cf );
@@ -335,6 +372,12 @@ if ( ! class_exists( 'WPSC_CF_Time' ) ) :
 						if ( ! $is_my_profile && ! isset( $tff[ $cf->slug ] ) ) {
 							continue;
 						}
+
+						// Email in the ticket form is not verified. Do not change the saved profile of an existing customer unless the requester is verified.
+						if ( ! $is_my_profile && ! WPSC_DF_Customer::can_update_profile( $data['customer'] ) ) {
+							WPSC_DF_Customer::hold_profile_value( $cf, $value );
+							continue;
+						}
 						$customer = new WPSC_Customer( $data['customer'] );
 						$prev_val = $customer->{$cf->slug} ? $customer->{$cf->slug} : '';
 						if ( $customer->{$cf->slug} != $value ) {
@@ -346,7 +389,7 @@ if ( ! class_exists( 'WPSC_CF_Time' ) ) :
 								array(
 									'type'         => 'customer',
 									'ref_id'       => $customer->id,
-									'modified_by'  => WPSC_Current_User::$current_user->customer->id,
+									'modified_by'  => WPSC_Current_User::$current_user->customer ? WPSC_Current_User::$current_user->customer->id : $customer->id,
 									'body'         => wp_json_encode(
 										array(
 											'slug' => $cf->slug,
@@ -1621,7 +1664,9 @@ if ( ! class_exists( 'WPSC_CF_Time' ) ) :
 		 */
 		public static function print_activity( $cf, $recent_logs, $body, $view ) {
 
-			$url = WPSC_Functions::get_ticket_url( $recent_logs->ticket->id, $view );
+			$log_ticket = $recent_logs->ticket;
+
+			$url = WPSC_Functions::get_ticket_url( $log_ticket->id, $view, $log_ticket );
 			$new_val = DateTime::createFromFormat( 'H:i', $body->new );
 			if ( $new_val ) {
 				$log = $cf->time_format == 12 ? esc_attr( $new_val->format( 'h:i A' ) ) : esc_attr( $new_val->format( 'H:i' ) );

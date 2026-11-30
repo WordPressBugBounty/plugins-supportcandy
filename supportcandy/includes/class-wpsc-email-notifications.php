@@ -73,28 +73,28 @@ if ( ! class_exists( 'WPSC_Email_Notifications' ) ) :
 		/**
 		 * Email notification template
 		 *
-		 * @var Array
+		 * @var array
 		 */
 		public $template;
 
 		/**
 		 * Email notification template key
 		 *
-		 * @var Array
+		 * @var string
 		 */
 		public $template_key;
 
 		/**
 		 * Attachments of email notification
 		 *
-		 * @var Array
+		 * @var array
 		 */
 		public $attachments = array();
 
 		/**
 		 * Blocked email array
 		 *
-		 * @var Array
+		 * @var array
 		 */
 		public static $block_emails = array();
 
@@ -215,7 +215,7 @@ if ( ! class_exists( 'WPSC_Email_Notifications' ) ) :
 					}
 					$filepath = $upload_dir['basedir'] . '/wpsc/temp/' . $attachment->id;
 					if ( ! file_exists( $filepath ) ) {
-						mkdir( $filepath, 0777, true );
+						wp_mkdir_p( $filepath );
 					}
 					$filepath .= '/' . $attachment->name;
 
@@ -249,7 +249,7 @@ if ( ! class_exists( 'WPSC_Email_Notifications' ) ) :
 				}
 				foreach ( $this->attachments as $attachment ) {
 					if ( is_dir( $upload_dir['basedir'] . '/wpsc/temp/' . $attachment->id ) ) {
-						rmdir( $upload_dir['basedir'] . '/wpsc/temp/' . $attachment->id );
+						rmdir( $upload_dir['basedir'] . '/wpsc/temp/' . $attachment->id ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- removing the plugin's own temp folder; WP_Filesystem credentials flow is unreliable in cron/front-end mail sends.
 					}
 				}
 			}

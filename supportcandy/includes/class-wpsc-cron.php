@@ -38,14 +38,15 @@ if ( ! class_exists( 'WPSC_Cron' ) ) :
 		 */
 		public static function custom_interval( $schedules ) {
 
+			// cron_schedules can run before translations are loadable (WP 6.7+ warns), so labels stay untranslated here.
 			$schedules['wpsc_1min'] = array(
 				'interval' => 60,
-				'display'  => esc_attr__( 'Every one minute', 'supportcandy' ),
+				'display'  => 'Every one minute',
 			);
 
 			$schedules['wpsc_5min'] = array(
 				'interval' => 300,
-				'display'  => esc_attr__( 'Every five minutes', 'supportcandy' ),
+				'display'  => 'Every five minutes',
 			);
 
 			return $schedules;

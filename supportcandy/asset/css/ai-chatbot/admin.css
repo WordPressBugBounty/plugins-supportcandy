@@ -167,6 +167,11 @@
   gap: 12px;
 }
 
+/* Customer on the left, chatbot on the right: the chatbot's avatar sits at the outer edge. */
+.wpsc-acb-message.bot {
+  flex-direction: row-reverse;
+}
+
 .wpsc-acb-avatar {
   width: 36px;
   height: 36px;
@@ -387,9 +392,8 @@
 /* Sessions split view: session list on the left, conversation on the right */
 .wpsc-acb-split {
   display: flex;
-  height: calc(100vh - 190px);
-  min-height: 520px;
-  max-height: 960px;
+  height: var(--wpsc-acb-split-h, calc(100vh - 190px));
+  min-height: 380px;
   background: #fff;
   border: 1px solid #dcdcde;
   border-radius: 8px;
@@ -793,8 +797,8 @@
 /* Mobile: one pane at a time, like WhatsApp */
 @media (max-width: 767px) {
   .wpsc-acb-split {
-    height: calc(100vh - 150px);
-    min-height: 460px;
+    height: var(--wpsc-acb-split-h, calc(100vh - 150px));
+    min-height: 400px;
     border-radius: 6px;
   }
 
@@ -969,15 +973,17 @@
 
 .wpsc-acb-split-detail .wpsc-acb-message {
   display: flex;
+  flex-direction: row; /* no avatar in this pane: sides come from justify-content below */
   margin: 5px 0;
 }
 
+/* The customer's messages sit on the left, the chatbot's replies on the right (like a messaging app seen from the chatbot's side). */
 .wpsc-acb-split-detail .wpsc-acb-message.bot {
-  justify-content: flex-start;
+  justify-content: flex-end;
 }
 
 .wpsc-acb-split-detail .wpsc-acb-message.user {
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 
 .wpsc-acb-split-detail .wpsc-acb-avatar {
@@ -1004,14 +1010,14 @@
 .wpsc-acb-split-detail .wpsc-acb-message.bot .wpsc-acb-bubble {
   background: #fff;
   color: inherit;
-  border-bottom-left-radius: 1px;
+  border-end-end-radius: 1px;
 }
 
 .wpsc-acb-split-detail .wpsc-acb-message.user .wpsc-acb-bubble {
   background: #2271b1;
   color: #fff;
-  justify-content: flex-end;
-  border-bottom-right-radius: 1px;
+  justify-content: flex-start;
+  border-end-start-radius: 1px;
 }
 
 .wpsc-acb-split-detail .wpsc-acb-content {
@@ -1091,12 +1097,12 @@
   content: " \25BE";
   display: inline-block;
   transition: transform 0.2s ease;
-  padding-left: 5px;
+  padding-inline-start: 5px;
 }
 
 .wpsc-acb-more[open] .wpsc-acb-more-label::after {
   transform: rotate(180deg);
-  padding-right: 5px;
+  padding-inline-end: 5px;
 }
 /* Sessions screen: no body padding, arrow-only pager, slim scrollbars */
 .wpsc-setting-section-body.wpsc-acb-sessions-body {

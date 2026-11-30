@@ -8,6 +8,14 @@ if ( ! class_exists( 'WPSC_MS_Recaptcha' ) ) :
 	final class WPSC_MS_Recaptcha {
 
 		/**
+		 * Cloudflare Turnstile verification endpoint
+		 *
+		 * @var string
+		 */
+		// phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Server-to-server call to Cloudflare's Turnstile verification API
+		const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+
+		/**
 		 * Initialize this class
 		 *
 		 * @return void
@@ -331,7 +339,7 @@ if ( ! class_exists( 'WPSC_MS_Recaptcha' ) ) :
 			}
 
 			$response = wp_remote_post(
-				'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+				self::TURNSTILE_VERIFY_URL,
 				array(
 					'timeout' => 10,
 					'body'    => array(
@@ -586,7 +594,7 @@ if ( ! class_exists( 'WPSC_MS_Recaptcha' ) ) :
 
 				$server_http_host = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
 				$turnstile_token = isset( $_POST['cf-turnstile-response'] ) ? sanitize_text_field( wp_unslash( $_POST['cf-turnstile-response'] ) ) : ''; // phpcs:ignore
-				$url = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+				$url = self::TURNSTILE_VERIFY_URL;
 				$response = wp_remote_post(
 					$url,
 					array(

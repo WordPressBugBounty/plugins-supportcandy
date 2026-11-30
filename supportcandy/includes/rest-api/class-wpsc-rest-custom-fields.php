@@ -180,11 +180,35 @@ if ( ! class_exists( 'WPSC_REST_Custom_Fields' ) ) :
 					$filters = apply_filters( 'wpsc_rest_cf_query_filter', $filters, $filter );
 			}
 
+			// Fields whose type class is not loaded (for example fields of a deactivated add-on) are treated as nonexistent.
+			// Fetch all matching rows, drop unusable ones and paginate the rest so that the counts match what is returned.
+			$per_page = (int) $filters['items_per_page'];
+			$page     = (int) $filters['page_no'];
+
+			$filters['items_per_page'] = 0;
+			unset( $filters['page_no'] );
+
 			$custom_fields = WPSC_Custom_Field::find( $filters, false );
-			$custom_fields['results'] = array_values(
-				array_map(
-					fn( $cf ) => self::modify_response( $cf ),
-					array_filter( $custom_fields['results'], array( __CLASS__, 'is_allowed' ) )
+			$usable        = array_values(
+				array_filter(
+					$custom_fields['results'],
+					fn( $cf ) => WPSC_Custom_Field::get_cf_by_slug( $cf['slug'] ) && self::is_allowed( $cf )
+				)
+			);
+
+			$offset = $per_page ? ( max( $page, 1 ) - 1 ) * $per_page : 0;
+			if ( ! is_int( $offset ) ) { // a huge page number overflows to float.
+				$offset = PHP_INT_MAX;
+			}
+			$results = $per_page ? array_slice( $usable, $offset, $per_page ) : $usable;
+			$results = array_map( fn( $cf ) => self::modify_response( $cf ), $results );
+
+			$custom_fields = WPSC_Functions::parse_response(
+				$results,
+				count( $usable ),
+				array(
+					'items_per_page' => $per_page,
+					'page_no'        => $page,
 				)
 			);
 
@@ -267,6 +291,10 @@ if ( ! class_exists( 'WPSC_REST_Custom_Fields' ) ) :
 				return true;
 			}
 
+			if ( is_object( $cf ) && ! class_exists( $cf->type ) ) {
+				return false;
+			}
+
 			$cf = is_object( $cf ) ? $cf : WPSC_Custom_Field::get_cf_by_slug( $cf['slug'] );
 			if ( ! $cf ) {
 				return false;
@@ -336,7 +364,7 @@ if ( ! class_exists( 'WPSC_REST_Custom_Fields' ) ) :
 				}
 			}
 
-			$cf['has_options'] = $object->type::$has_options;
+			$cf['has_options'] = $object ? (bool) $object->type::$has_options : false;
 
 			return $cf;
 		}
@@ -377,7 +405,9 @@ if ( ! class_exists( 'WPSC_REST_Custom_Fields' ) ) :
 
 			$error = new WP_Error( 'invalid_id', 'Invalid custom field id', array( 'status' => 400 ) );
 			$cf = new WPSC_Custom_Field( $param );
-			return $cf->id ? true : $error;
+
+			// a field whose type class is not loaded (deactivated add-on) is treated as nonexistent.
+			return $cf->id && WPSC_Custom_Field::get_cf_by_slug( $cf->slug ) ? true : $error;
 		}
 
 		/**
@@ -391,7 +421,7 @@ if ( ! class_exists( 'WPSC_REST_Custom_Fields' ) ) :
 		public static function validate_option_id( $param, $request, $key ) {
 
 			$cf = new WPSC_Custom_Field( $request->get_param( 'id' ) );
-			if ( ! $cf->id ) {
+			if ( ! $cf->id || ! WPSC_Custom_Field::get_cf_by_slug( $cf->slug ) ) {
 				return new WP_Error( 'invalid_id', 'Invalid custom field id', array( 'status' => 400 ) );
 			}
 			if ( ! $cf->type::$has_options ) {

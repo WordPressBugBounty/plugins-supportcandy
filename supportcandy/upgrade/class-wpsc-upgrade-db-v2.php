@@ -4708,7 +4708,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 									function ( $agent_id ) use ( $map ) {
 										return $agent_id && array_key_exists( $agent_id, $map ) ? $map[ $agent_id ] : '';
 									},
-									get_ticket_meta( $ticket->id, $prev->slug )
+									wpsc_upgrade_get_ticket_meta( $ticket->id, $prev->slug )
 								)
 							);
 							$data[ $cf->slug ] = implode( '|', $val );
@@ -4716,26 +4716,26 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 
 						case 'sf_rating':
 							$map = get_option( 'wpsc_upgrade_sf_rating_map' );
-							$val = get_ticket_meta( $ticket->id, $prev->slug, true );
+							$val = wpsc_upgrade_get_ticket_meta( $ticket->id, $prev->slug, true );
 							if ( is_numeric( $val ) ) {
 								$data[ $cf->slug ] = $map[ $val ];
 							}
 							break;
 
 						case 'sla':
-							$val = get_ticket_meta( $ticket->id, $prev->slug, true );
+							$val = wpsc_upgrade_get_ticket_meta( $ticket->id, $prev->slug, true );
 							if ( $val && $val != '3099-01-01 00:00:00' ) {
 								$policy_map = get_option( 'wpsc_upgrade_sla_policy_map' );
 								$data[ $cf->slug ] = $val;
 
-								$policy_id = get_ticket_meta( $ticket->id, 'sla_term', true );
+								$policy_id = wpsc_upgrade_get_ticket_meta( $ticket->id, 'sla_term', true );
 								if ( $policy_id ) {
-									$data['sla_policy'] = $policy_map[ get_ticket_meta( $ticket->id, 'sla_term', true ) ];
+									$data['sla_policy'] = $policy_map[ wpsc_upgrade_get_ticket_meta( $ticket->id, 'sla_term', true ) ];
 								}
 
-								$od_email = get_ticket_meta( $ticket->id, 'wpsp_out_of_sla_email_send', true );
+								$od_email = wpsc_upgrade_get_ticket_meta( $ticket->id, 'wpsp_out_of_sla_email_send', true );
 								if ( $policy_id ) {
-									$data['od_email'] = get_ticket_meta( $ticket->id, 'wpsp_out_of_sla_email_send', true );
+									$data['od_email'] = wpsc_upgrade_get_ticket_meta( $ticket->id, 'wpsp_out_of_sla_email_send', true );
 								}
 							}
 							break;
@@ -4755,13 +4755,13 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 						case 13:
 						case 14:
 						case 18:
-							$data[ $cf->slug ] = get_ticket_meta( $ticket->id, $prev->slug, true );
+							$data[ $cf->slug ] = wpsc_upgrade_get_ticket_meta( $ticket->id, $prev->slug, true );
 							break;
 
 						case 2:
 						case 4:
 							$options = wpsc_get_cf_options( $cf->id );
-							$val = get_ticket_meta( $ticket->id, $prev->slug, true );
+							$val = wpsc_upgrade_get_ticket_meta( $ticket->id, $prev->slug, true );
 							foreach ( $options as $option ) {
 								if ( $option->name == $val ) {
 									$data[ $cf->slug ] = $option->id;
@@ -4772,7 +4772,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 
 						case 3:
 							$options = wpsc_get_cf_options( $cf->id );
-							$prev_val = get_ticket_meta( $ticket->id, $prev->slug );
+							$prev_val = wpsc_upgrade_get_ticket_meta( $ticket->id, $prev->slug );
 							$new_val = array();
 							foreach ( $options as $option ) {
 								if ( in_array( $option->name, $prev_val ) ) {
@@ -4783,7 +4783,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 							break;
 
 						case 10:
-							$prev_val = array_filter( get_ticket_meta( $ticket->id, $prev->slug ) );
+							$prev_val = array_filter( wpsc_upgrade_get_ticket_meta( $ticket->id, $prev->slug ) );
 							$new_val = array();
 							$upload_dir = wp_upload_dir();
 							foreach ( $prev_val as $item ) {
@@ -4818,7 +4818,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 							break;
 
 						case 21:
-							$val = get_ticket_meta( $ticket->id, $prev->slug, true );
+							$val = wpsc_upgrade_get_ticket_meta( $ticket->id, $prev->slug, true );
 							if ( $val ) {
 								$val = new DateTime( $val );
 								$data[ $cf->slug ] = $val->format( 'H:i' );
@@ -4844,7 +4844,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 			$data['ip_address'] = $ticket->ip_address;
 
 			// Additional recipients.
-			$ad_recep = get_ticket_meta( $ticket->id, 'extra_ticket_users' );
+			$ad_recep = wpsc_upgrade_get_ticket_meta( $ticket->id, 'extra_ticket_users' );
 			$data['add_recipients'] = implode( '|', $ad_recep );
 
 			// Auth code.
@@ -5083,7 +5083,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 						function ( $ug_id ) use ( $ug_map ) {
 							return $ug_id ? $ug_map[ $ug_id ] : '';
 						},
-						get_ticket_meta( $ticket->id, 'usergroups' )
+						wpsc_upgrade_get_ticket_meta( $ticket->id, 'usergroups' )
 					)
 				);
 				$ticket_data['ar_usergroups'] = implode( '|', $u_groups );
@@ -5091,18 +5091,18 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 
 			// import en_from email piping.
 			if ( $installed_addons[3]['is_installed'] ) {
-				$ticket_data['en_from'] = get_ticket_meta( $ticket->id, 'to_email', true );
+				$ticket_data['en_from'] = wpsc_upgrade_get_ticket_meta( $ticket->id, 'to_email', true );
 			}
 
 			// import Private credentials.
 			if ( $installed_addons[17]['is_installed'] ) {
 
 				$new_pc = array();
-				$pc = get_ticket_meta( $ticket->id, 'private_credentials' );
+				$pc = wpsc_upgrade_get_ticket_meta( $ticket->id, 'private_credentials' );
 				if ( $pc ) {
 
-					$new_pc['secure_key'] = get_ticket_meta( $ticket->id, 'secure_key', true );
-					$new_pc['secure_iv'] = get_ticket_meta( $ticket->id, 'secure_iv', true );
+					$new_pc['secure_key'] = wpsc_upgrade_get_ticket_meta( $ticket->id, 'secure_key', true );
+					$new_pc['secure_iv'] = wpsc_upgrade_get_ticket_meta( $ticket->id, 'secure_iv', true );
 					$data = array();
 					$index = 1;
 					foreach ( $pc as $crd ) {
@@ -5151,7 +5151,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 						$time_spent = 'PT0M';
 						$status = 'running';
 						if ( ! $log->timer_status ) {
-							$time_spent = convert_sec_to_date_interval_string( $log->time_spend );
+							$time_spent = wpsc_upgrade_convert_sec_to_date_interval_string( $log->time_spend );
 							if ( $time_spent != 'PT0M' ) {
 								$temp_ts[] = new DateInterval( $time_spent );
 							}
@@ -5292,7 +5292,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 
 				$prev_conditions = get_term_meta( $template->term_id, 'conditions', true );
 				$new_template = $new_templates[ $en_template_map[ $template->term_id ] ];
-				$new_template['conditions'] = upgrade_conditions( $prev_conditions );
+				$new_template['conditions'] = wpsc_upgrade_conditions( $prev_conditions );
 				$new_templates[ $en_template_map[ $template->term_id ] ] = $new_template;
 			}
 
@@ -5331,7 +5331,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 				$prev_conditions = get_term_meta( $prev->term_id, 'conditions', true );
 
 				$new_rule = $new_rules[ $rules_map[ $prev->term_id ] ];
-				$new_rule['conditions'] = upgrade_conditions( $prev_conditions );
+				$new_rule['conditions'] = wpsc_upgrade_conditions( $prev_conditions );
 				$new_rules[ $rules_map[ $prev->term_id ] ] = $new_rule;
 			}
 
@@ -5372,7 +5372,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V2' ) ) :
 				$prev_conditions = get_term_meta( $prev->term_id, 'conditions', true );
 
 				$new_policy = $new_policies[ $map[ $prev->term_id ] ];
-				$new_policy['conditions'] = upgrade_conditions( $prev_conditions );
+				$new_policy['conditions'] = wpsc_upgrade_conditions( $prev_conditions );
 				$new_policies[ $map[ $prev->term_id ] ] = $new_policy;
 			}
 

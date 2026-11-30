@@ -76,7 +76,7 @@ if ( ! class_exists( 'WPSC_REST_Tickets' ) ) :
 								return sanitize_text_field( $param );
 							},
 						),
-					),
+					) + WPSC_REST_Ticket_Query::get_route_args(),
 					'permission_callback' => 'is_user_logged_in',
 				)
 			);
@@ -270,8 +270,14 @@ if ( ! class_exists( 'WPSC_REST_Tickets' ) ) :
 
 			$current_user = WPSC_Current_User::$current_user;
 
+			// the deleted filter turns this flag off; reset it so that earlier requests in the same process cannot leak into this one.
+			WPSC_Ticket_List::$is_active = 1;
+
 			// triggers loading of prevent ticket data property.
 			do_action( 'wpsc_rest_load_ticket_prevent_data' );
+
+			// optional query parameters (status, assigned_agent, dates, cust_<n>, fields, etc.).
+			$query = WPSC_REST_Ticket_Query::build( $request, $current_user );
 
 			// We need to use functions from WPSC_Ticket_List class. Initialize required static fields.
 			$current_user_filters = $current_user->get_tl_filters();
@@ -306,17 +312,16 @@ if ( ! class_exists( 'WPSC_REST_Tickets' ) ) :
 				$meta_query  = array_merge( $meta_query, WPSC_Ticket_Conditions::get_meta_query( $filters_str, true ) );
 			} elseif ( preg_match( '/default-(\d*)$/', $request->get_param( 'filter' ), $matches ) ) {
 
+				$default = $current_user_filters['default'][ $matches[1] ];
+
 				// parent meta query.
 				$meta_query = array_merge(
 					$meta_query,
-					WPSC_Ticket_List::get_parent_meta_query( $current_user_filters['default'][ $matches[1] ]['parent-filter'] )
+					WPSC_Ticket_List::get_parent_meta_query( $default['parent-filter'] )
 				);
 
-				// filter meta query.
-				$filters_arr = json_decode( html_entity_decode( $current_user_filters['default'][ $matches[1] ]['filters'] ), true );
-				$filters_str = $current_user_filters['saved'][ $matches[1] ]['filters'];
-				$filters_str = str_replace( '^^', '\n', $filters_str );
-				$meta_query  = array_merge( $meta_query, WPSC_Ticket_Conditions::get_meta_query( $filters_str, true ) );
+				// filter meta query. Admin defined filters are not level checked (same as the ticket list in admin).
+				$meta_query = array_merge( $meta_query, WPSC_Ticket_Conditions::get_meta_query( $default['filters'] ) );
 			} else {
 
 				$meta_query = array_merge(
@@ -324,6 +329,9 @@ if ( ! class_exists( 'WPSC_REST_Tickets' ) ) :
 					WPSC_Ticket_List::get_parent_meta_query( $request->get_param( 'filter' ) )
 				);
 			}
+
+			// optional query parameters narrow the result (AND).
+			$meta_query = array_merge( $meta_query, $query['leaves'] );
 
 			// set meta query.
 			$filters['meta_query'] = $meta_query;
@@ -338,7 +346,23 @@ if ( ! class_exists( 'WPSC_REST_Tickets' ) ) :
 				$tickets['results']
 			);
 
-			return new WP_REST_Response( $tickets, 200 );
+			// field selection. Applied after modify_response() so hidden fields stay hidden; id is always returned.
+			if ( $query['fields'] ) {
+				$keep = array_flip( array_merge( array( 'id' ), $query['fields'] ) );
+				$tickets['results'] = array_map(
+					fn( $ticket ) => array_intersect_key( $ticket, $keep ),
+					$tickets['results']
+				);
+			}
+
+			$response = new WP_REST_Response( $tickets, 200 );
+
+			// names of filter parameters that could not be applied (the body stays exactly as before).
+			if ( $query['ignored'] ) {
+				$response->header( 'X-WPSC-Ignored-Params', implode( ',', $query['ignored'] ) );
+			}
+
+			return $response;
 		}
 
 		/**

@@ -230,8 +230,8 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V1' ) ) :
 
 			// check WordPress version.
 			$wp_version = get_bloginfo( 'version' );
-			if ( $wp_version < '5.6' ) {
-				$errors[] = 'WordPress version must be 5.2 and above, current version is ' . $wp_version;
+			if ( version_compare( $wp_version, '5.6', '<' ) ) {
+				$errors[] = 'WordPress version must be 5.6 and above, current version is ' . $wp_version;
 			}
 
 			// check add-on versions.
@@ -240,7 +240,7 @@ if ( ! class_exists( 'WPSC_Upgrade_DB_V1' ) ) :
 
 			$plugins_url = admin_url( 'plugins.php' );
 			foreach ( $installed_addons as $addon ) {
-				if ( $addon['is_installed'] && $addon['version'] < '3.0.0' ) {
+				if ( $addon['is_installed'] && version_compare( $addon['version'], '3.0.0', '<' ) ) {
 
 					$errors[] = '<strong>' . $addon['name'] . '</strong> must be v3.0 and above. <a href="' . $plugins_url . '">Click here</a> to see updates.';
 

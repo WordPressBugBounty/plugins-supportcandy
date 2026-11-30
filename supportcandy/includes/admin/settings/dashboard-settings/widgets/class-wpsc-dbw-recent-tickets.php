@@ -126,7 +126,7 @@ if ( ! class_exists( 'WPSC_DBW_Recent_Tickets' ) ) :
 					<?php
 					if ( $tickets ) {
 						foreach ( $tickets as $ticket ) {
-							$url = WPSC_Functions::get_ticket_url( $ticket->id, $view );
+							$url = WPSC_Functions::get_ticket_url( $ticket->id, $view, $ticket );
 							?>
 							<tr>
 								<td>

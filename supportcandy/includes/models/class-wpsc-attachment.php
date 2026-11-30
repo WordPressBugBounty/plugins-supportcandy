@@ -100,7 +100,7 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 			$today = new DateTime();
 			$file_path = $param['basedir'] . '/wpsc/' . $today->format( 'Y' ) . '/' . $today->format( 'm' );
 			if ( ! file_exists( $file_path ) ) {
-				mkdir( $file_path, 0755, true );
+				wp_mkdir_p( $file_path );
 			}
 
 			$param['path'] = $file_path;
@@ -148,6 +148,73 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 			}
 
 			return $existing_mimes;
+		}
+
+		/**
+		 * Extensions that are treated as "image" attachments (eligible for
+		 * inline/open-in-browser download) and the single, hard-coded content
+		 * type each is ever served as. This list - not whatever libmagic/
+		 * mime_content_type() reports for the file's bytes - decides the
+		 * Content-Type header used when serving such a file inline, so a file
+		 * whose content was crafted/misidentified to look like HTML, SVG, etc.
+		 * can never be served as anything other than this fixed, inert type.
+		 *
+		 * @return array extension => mime type.
+		 */
+		public static function get_image_ext_mimes() {
+
+			return array(
+				'png'  => 'image/png',
+				'jpg'  => 'image/jpeg',
+				'jpeg' => 'image/jpeg',
+				'gif'  => 'image/gif',
+				'bmp'  => 'image/bmp',
+				'pdf'  => 'application/pdf',
+			);
+		}
+
+		/**
+		 * Detect whether a just-uploaded file's real content (as sniffed by
+		 * the fileinfo extension, independent of its extension/declared type)
+		 * is something a browser would treat as an active document rather
+		 * than inert image/pdf data. Used to catch polyglot files (e.g. a
+		 * BMP-signature header followed by an HTML/JS document) that pass
+		 * WordPress's own lightweight image-type checks.
+		 *
+		 * @param string $file_path - full path to the file on disk.
+		 * @return boolean
+		 */
+		public static function has_disallowed_real_mime( $file_path ) {
+
+			if ( ! extension_loaded( 'fileinfo' ) || ! file_exists( $file_path ) ) {
+				return false;
+			}
+
+			// Only files that can be served inline (images/pdf) need this check. Every other type is always
+			// served as a forced download, and libmagic reports text/html or xml for legitimate files such as
+			// .eml, .txt, .log or .xls exports, which must not be rejected.
+			$ext = strtolower( pathinfo( $file_path, PATHINFO_EXTENSION ) );
+			if ( ! isset( self::get_image_ext_mimes()[ $ext ] ) ) {
+				return false;
+			}
+
+			$real_mime = function_exists( 'mime_content_type' ) ? mime_content_type( $file_path ) : false;
+			if ( ! $real_mime ) {
+				return false;
+			}
+
+			$disallowed = array(
+				'text/html',
+				'application/xhtml+xml',
+				'image/svg+xml',
+				'text/xml',
+				'application/xml',
+				'text/javascript',
+				'application/javascript',
+				'application/x-javascript',
+			);
+
+			return in_array( $real_mime, $disallowed, true );
 		}
 
 		/**
@@ -480,7 +547,7 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 		 * Get where for find method
 		 *
 		 * @param array $filter - user filter.
-		 * @return array
+		 * @return string
 		 */
 		private static function get_where( $filter ) {
 
@@ -590,7 +657,7 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 
 			$file = isset( $_FILES['wpscFileAttachment'] ) ? $_FILES['wpscFileAttachment'] : false; // phpcs:ignore
 			if ( ! $file ) {
-				wp_send_json_error( 'File not found!', 400 );
+				wp_send_json_error( __( 'File not found!', 'supportcandy' ), 400 );
 			}
 
 			$file_settings = get_option( 'wpsc-gs-file-attachments' );
@@ -605,13 +672,13 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 			$allowed_file_extensions = array_map( 'trim', $allowed_file_extensions );
 			$allowed_file_extensions = array_map( 'strtolower', $allowed_file_extensions );
 			if ( ! ( in_array( $extension, $allowed_file_extensions ) ) ) {
-				wp_send_json_error( 'File extension not allowed!', 400 );
+				wp_send_json_error( __( 'File extension not allowed!', 'supportcandy' ), 400 );
 			}
 
 			// Allowed file size.
 			$allowed_file_size = self::get_max_filesize();
 			if ( ! ( isset( $file['size'] ) && $file['size'] <= $allowed_file_size ) ) {
-				wp_send_json_error( 'File size exceeds allowed limit!', 400 );
+				wp_send_json_error( __( 'File size exceeds allowed limit!', 'supportcandy' ), 400 );
 			}
 
 			// Init attachment data.
@@ -645,9 +712,20 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 			// Insert record in database.
 			if ( $uploaded_file && empty( $uploaded_file['error'] ) ) {
 
+				// Re-validate the stored file's actual content, regardless of the
+				// extension it was uploaded/renamed with. A file whose real content
+				// is HTML/script (e.g. a "BM"-signed BMP header followed by an HTML
+				// document - a valid-looking image to WordPress's lightweight type
+				// sniffing, but one browsers will render as a page) must never be
+				// kept, since it would later be served inline from our own origin.
+				if ( self::has_disallowed_real_mime( $uploaded_file['file'] ) ) {
+					wp_delete_file( $uploaded_file['file'] );
+					wp_send_json_error( __( 'File content not allowed!', 'supportcandy' ), 400 );
+				}
+
 				$pos = strpos( $uploaded_file['file'], 'wpsc/' );
 				if ( $pos === false ) {
-					wp_send_json_error( 'Something went wrong!', 500 );
+					wp_send_json_error( __( 'Something went wrong!', 'supportcandy' ), 500 );
 				}
 				$new_path = substr( $uploaded_file['file'], $pos );
 				if ( $new_path[0] !== '/' ) {
@@ -656,7 +734,7 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 				$data['file_path'] = $new_path;
 				$attachment = self::insert( $data );
 				if ( ! $attachment->id ) {
-					wp_send_json_error( 'Something went wrong!', 500 );
+					wp_send_json_error( __( 'Something went wrong!', 'supportcandy' ), 500 );
 				}
 
 				// Record who uploaded it, and hand them a per-attachment token,
@@ -672,7 +750,7 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 
 			} else {
 
-				$error_message = isset( $uploaded_file['error'] ) ? $uploaded_file['error'] : 'Something went wrong!';
+				$error_message = isset( $uploaded_file['error'] ) ? $uploaded_file['error'] : __( 'Something went wrong!', 'supportcandy' );
 				wp_send_json_error( $error_message, 500 );
 			}
 		}
@@ -1065,6 +1143,79 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 		}
 
 		/**
+		 * Check whether the attachment, the reply it belongs to or its ticket has been deleted.
+		 *
+		 * @param WPSC_Attachment $attachment - attachment object.
+		 * @return boolean
+		 */
+		private static function is_removed( $attachment ) {
+
+			// Destroyed attachments wait for the garbage collector to remove the file.
+			if ( ! $attachment->is_active ) {
+				return true;
+			}
+
+			// Deleted ticket (archive tickets are not found here and are not affected).
+			$ticket = new WPSC_Ticket( $attachment->ticket_id );
+			if ( $ticket->id && ! $ticket->is_active ) {
+				return true;
+			}
+
+			// Deleted reply, note or ticket description.
+			if ( in_array( $attachment->source, array( 'reply', 'report', 'note', 'img_editor' ), true ) ) {
+				$thread = new WPSC_Thread( $attachment->source_id );
+				if ( $thread->id && ! $thread->is_active ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		/**
+		 * Check whether the current user is an agent who may open the file of a deleted item. Same rules as the ticket screen:
+		 * ticket view permission, plus deleted-ticket access for a deleted ticket and "view log" for a deleted reply.
+		 *
+		 * @param WPSC_Attachment   $attachment - attachment object.
+		 * @param WPSC_Current_User $current_user - current user object.
+		 * @return boolean
+		 */
+		private static function is_agent_viewer( $attachment, $current_user ) {
+
+			// Destroyed attachments are waiting for the file to be removed.
+			if ( ! $attachment->is_active || ! $current_user || ! $current_user->is_agent || ! $current_user->agent ) {
+				return false;
+			}
+
+			$ticket = new WPSC_Ticket( $attachment->ticket_id );
+			if ( $ticket->id ) {
+
+				WPSC_Individual_Ticket::$ticket = $ticket;
+				if ( ! WPSC_Individual_Ticket::has_ticket_cap( 'view' ) ) {
+					return false;
+				}
+				if ( ! $ticket->is_active && ! $current_user->agent->has_cap( 'dtt-access' ) ) {
+					return false;
+				}
+				if ( in_array( $attachment->source, array( 'reply', 'report', 'note', 'img_editor' ), true ) ) {
+					$thread = new WPSC_Thread( $attachment->source_id );
+					if ( $thread->id && ! $thread->is_active && ! WPSC_Individual_Ticket::has_ticket_cap( 'vl' ) ) {
+						return false;
+					}
+				}
+				return true;
+			}
+
+			$ticket = new WPSC_Archive_Ticket( $attachment->ticket_id );
+			if ( $ticket->id ) {
+				WPSC_Individual_Archive_Ticket::$ticket = $ticket;
+				return WPSC_Individual_Archive_Ticket::has_ticket_cap( 'view' );
+			}
+
+			return false;
+		}
+
+		/**
 		 * Check download file
 		 *
 		 * @return void
@@ -1097,6 +1248,12 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 					return;
 				}
 				$auth_code = isset($_REQUEST['auth_code']) ? sanitize_text_field( $_REQUEST['auth_code'] ) : ''; // phpcs:ignore
+
+				// Files of deleted tickets/replies are not available to customers or auth-code links, only to agents who can view the ticket.
+				if ( self::is_removed( $attachment ) && ! self::is_agent_viewer( $attachment, $current_user ) ) {
+					wp_send_json_error( __( 'Unauthorized!', 'supportcandy' ), 401 );
+				}
+
 				switch ( $attachment->source ) {
 
 					case 'cf':
@@ -1306,8 +1463,17 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 
 			// Check whether attachment is of image type.
 			$attach_settings = get_option( 'wpsc-gs-file-attachments' );
-			if ( $attachment->is_image && $attach_settings['image-download-behaviour'] == 'open-browser' ) {
-				header( 'Content-Type: ' . mime_content_type( $file_path ) );
+			// Look up the Content-Type to serve from a small, fixed allow-list keyed
+			// by the file's own (stored) extension - never from mime_content_type()/
+			// libmagic's sniffed verdict on the file's bytes. A file's real content
+			// does not get to decide it should be served as text/html, svg, etc.;
+			// only a handful of known-inert image/pdf types are ever served inline.
+			$ext              = strtolower( pathinfo( $file_path, PATHINFO_EXTENSION ) );
+			$image_ext_mimes  = self::get_image_ext_mimes();
+			$inline_mime      = isset( $image_ext_mimes[ $ext ] ) ? $image_ext_mimes[ $ext ] : false;
+			if ( $attachment->is_image && $inline_mime && $attach_settings['image-download-behaviour'] == 'open-browser' ) {
+				header( 'Content-Type: ' . $inline_mime );
+				header( 'X-Content-Type-Options: nosniff' );
 
 				// Keep the original file name when the browser saves the file (otherwise it falls back to "download").
 				$ascii_name = str_replace( array( '"', '\\', '/' ), '_', preg_replace( '/[^\x20-\x7E]/', '_', $attachment->name ) );
@@ -1320,7 +1486,11 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 			header( 'Content-Description: File Transfer' );
 			header( 'Cache-Control: public' );
 			header( 'Content-Type: application/force-download' );
-			header( 'Content-Disposition: attachment;filename="' . $attachment->name . '"' );
+			header( 'X-Content-Type-Options: nosniff' );
+
+			// Keep the original file name for every file type (ASCII fallback + UTF-8 name for non-ASCII characters).
+			$ascii_name = str_replace( array( '"', '\\', '/' ), '_', preg_replace( '/[^\x20-\x7E]/', '_', $attachment->name ) );
+			header( 'Content-Disposition: attachment; filename="' . $ascii_name . '"; filename*=UTF-8\'\'' . rawurlencode( $attachment->name ) );
 			header( 'Content-Length: ' . filesize( $file_path ) );
 			flush();
 			readfile( $file_path ); // phpcs:ignore
@@ -1383,6 +1553,12 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 			$uploaded_file = wp_handle_upload( $file, $upload_overrides );
 			// Insert record in database.
 			if ( $uploaded_file && empty( $uploaded_file['error'] ) ) {
+
+				// See the matching check in file_upload() above.
+				if ( self::has_disallowed_real_mime( $uploaded_file['file'] ) ) {
+					wp_delete_file( $uploaded_file['file'] );
+					wp_send_json_error( __( 'File content not allowed!', 'supportcandy' ), 400 );
+				}
 
 				$pos = strpos( $uploaded_file['file'], '/wpsc/' );
 				if ( $pos === false ) {

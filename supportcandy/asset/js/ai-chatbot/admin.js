@@ -76,6 +76,55 @@ function wpsc_get_acb_general_setting() {
       "change",
       wpsc_acb_toggle_dependent_settings,
     );
+    jQuery("#wpsc-acb-visibility-mode").on(
+      "change",
+      wpsc_acb_toggle_dependent_settings,
+    );
+    jQuery(
+      "#wpsc-acb-visibility-mode, #wpsc-acb-visibility-pages, #wpsc-acb-visibility-types",
+    ).on("change", function () {
+      jQuery(".wpsc-acb-visibility-error").hide();
+    });
+    wpsc_acb_init_visibility_selects();
+  });
+}
+
+/**
+ * Initialize the page (ajax search) and content type selects of the
+ * chat widget visibility setting.
+ */
+function wpsc_acb_init_visibility_selects() {
+  const pages = jQuery(".wpsc-acb-select-wp-page");
+  pages.selectWoo({
+    ajax: {
+      url: supportcandy.ajax_url,
+      dataType: "json",
+      delay: 250,
+      data: function (params) {
+        return {
+          q: params.term,
+          action: "wpsc_search_wp_pages",
+          _ajax_nonce: pages.data("nonce"),
+        };
+      },
+      processResults: function (data) {
+        const results = [];
+        if (data) {
+          jQuery.each(data, function (i, page) {
+            results.push({ id: page.id, text: page.title });
+          });
+        }
+        return { results: results };
+      },
+      cache: true,
+    },
+    minimumInputLength: 1,
+    allowClear: true,
+    placeholder: "",
+  });
+  jQuery(".wpsc-acb-select-content-type").selectWoo({
+    allowClear: true,
+    placeholder: "",
   });
 }
 
@@ -92,6 +141,9 @@ function wpsc_acb_toggle_dependent_settings() {
   jQuery(".wpsc-acb-popup-delay-dependent").toggle(
     jQuery("#wpsc-acb-sessions-popup-delay-status").val() === "1",
   );
+  jQuery(".wpsc-acb-visibility-dependent").toggle(
+    jQuery("#wpsc-acb-visibility-mode").val() !== "all",
+  );
 }
 
 /**
@@ -99,7 +151,24 @@ function wpsc_acb_toggle_dependent_settings() {
  */
 function wpsc_set_acb_settings(el) {
   var form = jQuery(".wpsc-frm-acb-settings")[0];
+
+  // "Show only on selected" and "Hide on selected" both need at least one page or content type: with nothing selected
+  // the first would hide the widget everywhere and the second would do nothing.
+  var visibilityError = jQuery(".wpsc-acb-visibility-error");
+  visibilityError.hide();
+  if (
+    jQuery("#wpsc-acb-visibility-mode").val() !== "all" &&
+    !jQuery("#wpsc-acb-visibility-pages").val()?.length &&
+    !jQuery("#wpsc-acb-visibility-types").val()?.length
+  ) {
+    visibilityError.show();
+    jQuery("#wpsc-acb-visibility-pages").closest(".wpsc-input-group")[0]
+      .scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+
   var dataform = new FormData(form);
+  var buttonText = jQuery(el).text();
 
   jQuery(el).text(supportcandy.translations.please_wait);
   jQuery
@@ -112,6 +181,14 @@ function wpsc_set_acb_settings(el) {
     })
     .done(function (res) {
       wpsc_get_acb_general_setting();
+    })
+    .fail(function (xhr) {
+      // The server rejected the settings (e.g. an invalid selection): show why and let the admin try again.
+      jQuery(el).text(buttonText);
+      var message = xhr.responseJSON && xhr.responseJSON.data;
+      if (typeof message === "string" && message) {
+        alert(message);
+      }
     });
 }
 
@@ -287,6 +364,25 @@ function wpsc_acb_mark_active_session() {
   });
 }
 
+/**
+ * Size the Chat Sessions split view to the screen. The space above it (admin bar, notices, page title) differs
+ * from site to site and laptop to laptop, so a fixed "100vh minus N" cannot be right everywhere: measure where the
+ * box really starts and give it the rest of the window. When too little is left (many notices push it below the
+ * fold) it fills the window instead, so it is a full screen once scrolled into view.
+ */
+function wpsc_acb_fit_split() {
+  var split = document.querySelector(".wpsc-acb-split");
+  if (!split) {
+    return;
+  }
+  var minHeight = 380;
+  var top = split.getBoundingClientRect().top + window.pageYOffset;
+  var available = window.innerHeight - top - 24;
+  var height = available >= minHeight ? available : Math.max(minHeight, window.innerHeight - 56);
+  split.style.setProperty("--wpsc-acb-split-h", Math.round(height) + "px");
+}
+jQuery(window).on("resize orientationchange", wpsc_acb_fit_split);
+
 // DataTable redraws (paging, sorting, filters) replace the rows: re-apply highlight and keyboard access.
 jQuery(document).on("draw.dt", ".wpsc_session_info_list", function () {
   jQuery(this).find("tbody tr").each(function () {
@@ -295,6 +391,7 @@ jQuery(document).on("draw.dt", ".wpsc_session_info_list", function () {
     }
   });
   wpsc_acb_mark_active_session();
+  wpsc_acb_fit_split();
 });
 jQuery(document).on("keydown", "#wpsc-session-list tbody tr", function (e) {
   if ((e.key === "Enter" || e.key === " ") && e.target === this) {
