@@ -1,5 +1,8 @@
 == Changelog ==
 
+= 3.5.8 (December 04, 2026) =
+* Fix: Pasted screenshots disappear from the ticket reply editor
+
 = 3.5.7 (November 30, 2026) =
 * New: REST API v2 endpoints for customers, tags, agent roles, bulk ticket actions, ticket search, dashboard stats, ticket restore, and thread edit and history; agents endpoints can include role and workload
 * New: AI chatbot widget position and page visibility settings

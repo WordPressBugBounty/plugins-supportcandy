@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv3 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: SupportCandy 3.5.7\n"
+"Project-Id-Version: SupportCandy 3.5.8\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/supportcandy\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T05:09:17+00:00\n"
+"POT-Creation-Date: 2026-12-04T05:32:32+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: supportcandy\n"
@@ -1191,11 +1191,11 @@ msgstr ""
 #: includes/class-wpsc-ticket-conditions.php:372
 #: includes/class-wpsc-ticket-conditions.php:381
 #: includes/models/class-wpsc-attachment.php:1238
-#: includes/models/class-wpsc-attachment.php:1262
-#: includes/models/class-wpsc-attachment.php:1271
-#: includes/models/class-wpsc-attachment.php:1330
-#: includes/models/class-wpsc-attachment.php:1367
-#: includes/models/class-wpsc-attachment.php:1400
+#: includes/models/class-wpsc-attachment.php:1264
+#: includes/models/class-wpsc-attachment.php:1273
+#: includes/models/class-wpsc-attachment.php:1332
+#: includes/models/class-wpsc-attachment.php:1369
+#: includes/models/class-wpsc-attachment.php:1402
 #: includes/models/class-wpsc-custom-field.php:778
 msgid "Bad request!"
 msgstr ""
@@ -2430,10 +2430,10 @@ msgid "Unauthorized request!"
 msgstr ""
 
 #: includes/admin/ai-assistant/admin/auto-draft/class-wpsc-ps-ai-auto-draft.php:69
-#: includes/models/class-wpsc-attachment.php:1254
-#: includes/models/class-wpsc-attachment.php:1301
-#: includes/models/class-wpsc-attachment.php:1356
-#: includes/models/class-wpsc-attachment.php:1388
+#: includes/models/class-wpsc-attachment.php:1256
+#: includes/models/class-wpsc-attachment.php:1303
+#: includes/models/class-wpsc-attachment.php:1358
+#: includes/models/class-wpsc-attachment.php:1390
 msgid "Unauthorized!"
 msgstr ""
 
@@ -9772,7 +9772,7 @@ msgid "File size exceeds allowed limit!"
 msgstr ""
 
 #: includes/models/class-wpsc-attachment.php:723
-#: includes/models/class-wpsc-attachment.php:1560
+#: includes/models/class-wpsc-attachment.php:1562
 msgid "File content not allowed!"
 msgstr ""
 
@@ -9799,7 +9799,7 @@ msgstr ""
 msgid "Edit image"
 msgstr ""
 
-#: includes/models/class-wpsc-attachment.php:1423
+#: includes/models/class-wpsc-attachment.php:1425
 msgid "Invalid ticket type."
 msgstr ""
 

@@ -5,7 +5,7 @@ Tags: helpdesk, ticket system, customer support, chatbot, support ticket
 Requires at least: 5.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.5.7
+Stable tag: 3.5.8
 
 Free WordPress helpdesk & support ticket system with AI chatbot, AI reply assistant, unlimited tickets and agents, Elementor and Gutenberg blocks.
 
@@ -276,6 +276,9 @@ SupportCandy Helpdesk allows unlimited file attachments to tickets and replies, 
 
 == Changelog ==
 
+= 3.5.8 (December 04, 2026) =
+* Fix: Pasted screenshots disappear from the ticket reply editor
+
 = 3.5.7 (November 30, 2026) =
 * New: REST API v2 endpoints for customers, tags, agent roles, bulk ticket actions, ticket search, dashboard stats, ticket restore, and thread edit and history; agents endpoints can include role and workload
 * New: AI chatbot widget position and page visibility settings
@@ -367,17 +370,5 @@ SupportCandy Helpdesk allows unlimited file attachments to tickets and replies, 
 * Fix: Agent collision widget shows names with avatars
 * Fix: WPML pages issue with custom script loading
 * Fix: Ticket list search not working
-
-= 3.5.0 (June 30, 2026) =
-* Fix: Tickets going to archived unexpectedly
-
-= 3.4.9 (June 30, 2026) =
-* New: Added AI chatbot in Productivity Suite (Pro)
-* Fix: Addressed reported security vulnerability
-* New: Introduced new developer hook
-
-= 3.4.8 (June 04, 2026) =
-* New: Added Cloudflare CAPTCHA integration
-* Fix: Resolved PHP notice issues
 
 [See changelog for all versions](https://plugins.svn.wordpress.org/supportcandy/trunk/changelog.txt).

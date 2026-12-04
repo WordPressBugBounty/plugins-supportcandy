@@ -1250,7 +1250,9 @@ if ( ! class_exists( 'WPSC_Attachment' ) ) :
 				$auth_code = isset($_REQUEST['auth_code']) ? sanitize_text_field( $_REQUEST['auth_code'] ) : ''; // phpcs:ignore
 
 				// Files of deleted tickets/replies are not available to customers or auth-code links, only to agents who can view the ticket.
-				if ( self::is_removed( $attachment ) && ! self::is_agent_viewer( $attachment, $current_user ) ) {
+				// Temporary editor images are inactive by design until the reply is submitted; the img_editor_tmp branch below authorizes them.
+				$is_pending_editor_img = 'img_editor_tmp' === $attachment->source && ! $attachment->ticket_id;
+				if ( ! $is_pending_editor_img && self::is_removed( $attachment ) && ! self::is_agent_viewer( $attachment, $current_user ) ) {
 					wp_send_json_error( __( 'Unauthorized!', 'supportcandy' ), 401 );
 				}
 
